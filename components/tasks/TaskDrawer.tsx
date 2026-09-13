@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
@@ -14,7 +13,6 @@ const STATUS: { v: TaskStatus; l: string }[] = [{ v: "todo", l: "Не начат
 
 /** Панель задачи (glass): статус, категория, приоритет, дедлайн, подзадачи — прогресс пересчитывается сам. */
 export function TaskDrawer({ task, all, categories, today, onClose }: { task: Task; all: Task[]; categories: Category[]; today: string; onClose: () => void }) {
-  const reduce = useReducedMotion();
   const [newSub, setNewSub] = useState("");
   const kids = all.filter((t) => t.parentId === task.id && !t.deletedAt).sort((a, b) => a.order - b.order);
   const progress = taskProgress(task, all);
@@ -22,9 +20,8 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
   const addSub = async () => { if (!newSub.trim()) return; await createTask({ title: newSub.trim(), parentId: task.id, categoryId: task.categoryId }); setNewSub(""); };
   return (
     <div className="fixed inset-0 z-[var(--z-dialog)] flex justify-end bg-bg-0/50" onClick={onClose} role="presentation">
-      <motion.aside initial={reduce ? false : { x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title}
-        className="glass m-3 flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5">
+      <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title}
+        className="glass anim-drawer m-3 flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5">
         <div className="relative flex items-start gap-3">
           <ProgressRing ratio={progress.ratio} size={48} />
           <div className="min-w-0 flex-1">
@@ -88,7 +85,7 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
           <Button variant="danger" size="sm" onClick={() => { softDeleteTask(task.id); onClose(); }}><Trash2 className="size-4" /> Удалить</Button>
           <Button variant="primary" size="sm" onClick={onClose}>Готово</Button>
         </div>
-      </motion.aside>
+      </aside>
     </div>
   );
 }

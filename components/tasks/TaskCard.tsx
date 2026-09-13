@@ -1,5 +1,4 @@
 "use client";
-import { motion, useReducedMotion } from "motion/react";
 import { Checkbox, Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
 import { AttachmentBadge, useFileDrop } from "@/components/tasks/Attachments";
 import { toggleTaskDone } from "@/lib/db/actions";
@@ -9,13 +8,12 @@ import { deadlineLabel, deadlineTone, taskProgress } from "@/lib/domain/tasks";
 const PRIORITY: Record<NonNullable<Task["priority"]>, string> = { A: "A · срочно и важно", B: "B · важно", C: "C · срочно", D: "D · шум" };
 
 export function TaskCard({ task, all, category, today, onOpen, dense }: { task: Task; all: Task[]; category?: Category; today: string; onOpen?: (t: Task) => void; dense?: boolean }) {
-  const reduce = useReducedMotion();
   const done = task.status === "done";
   const progress = taskProgress(task, all);
   const tone = deadlineTone(task.due?.date, today, done);
   const { over, handlers } = useFileDrop(task.id);
   return (
-    <motion.article layout={!reduce} initial={false} {...handlers} className={cx("surface lift flex items-center gap-3 px-3.5", dense ? "py-2.5" : "py-3", done && "opacity-60", over && "border-accent bg-accent-soft")} aria-dropeffect="copy">
+    <article {...handlers} className={cx("surface lift flex items-center gap-3 px-3.5", dense ? "py-2.5" : "py-3", done && "opacity-60", over && "border-accent bg-accent-soft")} aria-dropeffect="copy">
       <Checkbox checked={done} onChange={() => toggleTaskDone(task.id)} label={done ? `Вернуть «${task.title}» в работу` : `Выполнить «${task.title}»`} />
       <button type="button" onClick={() => onOpen?.(task)} className="min-w-0 flex-1 text-left">
         <div className={cx("truncate font-medium", done && "line-through decoration-text-subtle")}>{task.title}</div>
@@ -29,6 +27,6 @@ export function TaskCard({ task, all, category, today, onOpen, dense }: { task: 
         </div>
       </button>
       {(progress.total > 0 || task.kind === "goal") && <ProgressRing ratio={progress.ratio} size={40} label={`${task.title}: выполнено ${Math.round(progress.ratio * 100)}%`} />}
-    </motion.article>
+    </article>
   );
 }

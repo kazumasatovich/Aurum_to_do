@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Plus, Sparkles } from "lucide-react";
 import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
@@ -14,6 +14,13 @@ import { currentMinutes, fmtDay, hhmmToMinutes, todayISO, addISODays, mondayOf }
 import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
 import { deadlineTone, tasksSummary } from "@/lib/domain/tasks";
 import { WorkoutCard } from "@/components/today/WorkoutCard";
+import { Hero } from "@/components/shell/Hero";
+import { Orbital } from "@/components/three/Orbital";
+import { Tilt } from "@/components/three/Tilt";
+
+const noop = () => () => {};
+/** true только после гидратации — дата/приветствие не попадают в статический HTML (иначе mismatch). */
+const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
 function useClock() {
   const [now, setNow] = useState(() => new Date());
@@ -23,6 +30,7 @@ function useClock() {
 
 export function TodayView() {
   const ready = useDbReady();
+  const mounted = useMounted();
   const now = useClock();
   const today = todayISO(now);
   const minutes = currentMinutes(now);
@@ -64,26 +72,29 @@ export function TodayView() {
   const parity = semester ? weekParity(today, semester.parityAnchor) : 1;
   const greeting = minutes < 12 * 60 ? "Доброе утро" : minutes < 18 * 60 ? "Добрый день" : "Добрый вечер";
 
-  if (!ready) return <div className="animate-pulse space-y-3"><div className="h-8 w-64 rounded-md bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div>;
+  const dateTitle = (() => { const d = fmtDay(today, "EEEE, d MMMM"); return d[0].toUpperCase() + d.slice(1); })();
+  const hero = (
+    <Hero art={<Orbital size={148} className="hidden sm:block" />}>
+      <p className="text-sm text-text-muted">{mounted ? `${greeting}, Вячеслав` : "Aurum"}</p>
+      <h1 className="font-display text-2xl font-bold md:text-3xl">{mounted ? dateTitle : "Мой день"}</h1>
+      <p className="mt-1 text-sm text-text-muted">{ready ? `${semester?.parityLabels[String(parity) as "1" | "2"] ?? ""} · ${occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · ${focus.length} ${focus.length === 1 ? "дедлайн" : "дедлайнов"} на неделе` : "Расписание, дедлайны и привычки — загружаем…"}</p>
+      <div className="mt-3"><Button variant="primary" onClick={() => setAdding(true)} disabled={!ready}><Plus className="size-4" aria-hidden /> Новая задача <span className="kbd bg-accent-fg/10 text-accent-fg" aria-hidden>N</span></Button></div>
+    </Hero>
+  );
+
+  if (!ready) return <div className="space-y-6">{hero}<div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div></div>;
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-text-muted">{greeting}, Вячеслав</p>
-          <h1 className="font-display text-2xl font-bold md:text-3xl">{(() => { const d = fmtDay(today, "EEEE, d MMMM"); return d[0].toUpperCase() + d.slice(1); })()}</h1>
-          <p className="mt-1 text-sm text-text-muted">{semester?.parityLabels[String(parity) as "1" | "2"] ?? ""} · {occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · {focus.length} {focus.length === 1 ? "дедлайн" : "дедлайнов"} на неделе</p>
-        </div>
-        <Button variant="primary" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> Новая задача <span className="kbd bg-accent-fg/10 text-accent-fg" aria-hidden>N</span></Button>
-      </header>
+      {hero}
 
       {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Показатели">
-        <KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" />
-        <KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} />
-        <KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" />
-        <KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} />
+        <Tilt><KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" /></Tilt>
+        <Tilt><KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} /></Tilt>
+        <Tilt><KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" /></Tilt>
+        <Tilt><KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} /></Tilt>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

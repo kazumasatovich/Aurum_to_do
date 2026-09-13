@@ -4,8 +4,11 @@ import { KpiTile, cx } from "@/components/ui/primitives";
 import { BalanceByMonth, ExpenseStructure, PlanVsFact } from "@/components/finance/charts";
 import { useFinance } from "@/components/finance/FinanceShell";
 import { QuickTransaction } from "@/components/finance/QuickTransaction";
+import { Coin } from "@/components/three/Coin";
+import { Hero } from "@/components/shell/Hero";
+import { Tilt } from "@/components/three/Tilt";
 import { useFinSettings, useTransactions } from "@/lib/db/hooks";
-import { fmtMoney } from "@/lib/domain/dates";
+import { fmtDay, fmtMoney } from "@/lib/domain/dates";
 import { GROUP_LABEL, yearDynamics } from "@/lib/domain/finance";
 
 const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
@@ -14,20 +17,23 @@ export function Overview() {
   const { summary, month, ready } = useFinance();
   const settings = useFinSettings();
   const txs = useTransactions();
-  if (!ready || !summary || !settings) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
+  const monthTitle = (() => { const t = fmtDay(`${month}-01`, "LLLL yyyy"); return t[0].toUpperCase() + t.slice(1); })();
+  if (!ready || !summary || !settings) return <div className="space-y-5"><Hero art={<Coin size={64} className="hidden sm:block" />}><h1 className="font-display text-2xl font-bold md:text-3xl">{monthTitle}</h1><p className="text-sm text-text-muted">Бюджет, транзакции и цели — загружаем…</p></Hero><div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
   const s = summary;
   const rateOk = s.savingsRate >= settings.savingsGoal;
   const year = yearDynamics(Number(month.slice(0, 4)), txs);
   return (
     <div className="space-y-5">
+      <Hero art={<Coin size={64} className="hidden sm:block" />}>
+        <h1 className="font-display text-2xl font-bold md:text-3xl">{monthTitle}</h1>
+        <p className={cx("mt-1 text-sm", s.planBalance === 0 && s.totals.income.planned ? "text-ok-fg" : s.planBalance < 0 ? "text-danger-fg" : "text-warning-fg")}>{s.planMessage} <Link href="/finance/budget" className="underline underline-offset-2">Открыть бюджет →</Link></p>
+      </Hero>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Показатели месяца">
-        <KpiTile label="Доход за месяц" value={fmtMoney(s.incomeFact)} hint={`план ${fmtMoney(s.totals.income.planned)}`} />
-        <KpiTile label="Расходы факт" value={fmtMoney(s.expensesFact)} hint={`план ${fmtMoney(s.totals.needs.planned + s.totals.wants.planned)}`} />
-        <KpiTile label="Свободные средства" value={fmtMoney(s.free)} hint="осталось до конца месяца" className={s.free < 0 ? "border-danger-fg/40" : undefined} />
-        <KpiTile label="Норма сбережений" value={pct(s.savingsRate)} hint={`цель: не ниже ${Math.round(settings.savingsGoal * 100)} %`} gold={rateOk} className={!rateOk ? "border-caution-fg/40" : undefined} />
+        <Tilt><KpiTile label="Доход за месяц" value={fmtMoney(s.incomeFact)} hint={`план ${fmtMoney(s.totals.income.planned)}`} /></Tilt>
+        <Tilt><KpiTile label="Расходы факт" value={fmtMoney(s.expensesFact)} hint={`план ${fmtMoney(s.totals.needs.planned + s.totals.wants.planned)}`} /></Tilt>
+        <Tilt><KpiTile label="Свободные средства" value={fmtMoney(s.free)} hint="осталось до конца месяца" className={s.free < 0 ? "border-danger-fg/40" : undefined} /></Tilt>
+        <Tilt><KpiTile label="Норма сбережений" value={pct(s.savingsRate)} hint={`цель: не ниже ${Math.round(settings.savingsGoal * 100)} %`} gold={rateOk} className={!rateOk ? "border-caution-fg/40" : undefined} /></Tilt>
       </section>
-
-      <p className={cx("rounded-md px-3 py-2 text-sm", s.planBalance === 0 && s.totals.income.planned ? "bg-ok-bg text-ok-fg" : s.planBalance < 0 ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{s.planMessage} <Link href="/finance/budget" className="underline underline-offset-2">Открыть бюджет →</Link></p>
 
       <QuickTransaction />
 

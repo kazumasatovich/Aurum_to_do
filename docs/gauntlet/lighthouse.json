@@ -1,0 +1,57 @@
+{
+  "base": "http://localhost:3211",
+  "form": "mobile",
+  "at": "2026-09-13T10:27:17.091Z",
+  "rows": [
+    {
+      "route": "/today",
+      "performance": 78,
+      "accessibility": 96,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 4604,
+      "cls": 0,
+      "tbtMs": 279
+    },
+    {
+      "route": "/calendar",
+      "performance": 91,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 3418,
+      "cls": 0.02,
+      "tbtMs": 118
+    },
+    {
+      "route": "/list",
+      "performance": 89,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 3329,
+      "cls": 0.099,
+      "tbtMs": 131
+    },
+    {
+      "route": "/finance",
+      "performance": 81,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 3703,
+      "cls": 0.026,
+      "tbtMs": 360
+    },
+    {
+      "route": "/training",
+      "performance": 93,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "lcpMs": 3205,
+      "cls": 0,
+      "tbtMs": 40
+    }
+  ]
+}

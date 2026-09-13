@@ -1,7 +1,5 @@
 // Первый запуск: заполняем IndexedDB из seed-файлов (расписание группы 5382, финансовый планер).
 import { db } from "./index";
-import scheduleSeed from "@/data/schedule/leti-5382-2026-autumn.json";
-import financeSeed from "@/data/finance/planner-import.json";
 import { DEFAULT_CATEGORIES, mapFinance, mapPlanner, mapSchedule, type FinanceSeed, type ScheduleSeed } from "@/lib/seed/mappers";
 import { todayISO } from "@/lib/domain/dates";
 
@@ -13,6 +11,11 @@ export async function ensureSeeded(): Promise<boolean> {
   if (current >= SEED_VERSION) return false;
   if (current > 0) { await migrate(current); return true; }
   const now = new Date().toISOString();
+  // Сид-данные грузятся отдельным чанком только при первом запуске — не тянем ~50 кБ в каждый маршрут.
+  const [{ default: scheduleSeed }, { default: financeSeed }] = await Promise.all([
+    import("@/data/schedule/leti-5382-2026-autumn.json"),
+    import("@/data/finance/planner-import.json"),
+  ]);
   const { semester, courses, rules } = mapSchedule(scheduleSeed as unknown as ScheduleSeed);
   const fin = mapFinance(financeSeed as unknown as FinanceSeed, now);
   const planner = mapPlanner(financeSeed as unknown as FinanceSeed, now, todayISO());

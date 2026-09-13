@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Hero } from "@/components/shell/Hero";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { CalendarDnd, DraggableTask, DroppableDay, isoMinutes, justDragged } from "@/components/calendar/dnd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
@@ -42,23 +43,27 @@ export function WeekView() {
   const nowMin = currentMinutes();
   const top = (min: number) => ((min - DAY_START) / 60) * HOUR_H;
 
-  if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
+  const hero = (
+    <Hero>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold md:text-3xl">Календарь</h1>
+          <p className="text-sm text-text-muted">{fmtDay(monday, "d MMM")} — {fmtDay(sunday, "d MMM yyyy")}{ready && semester ? ` · ${semester.parityLabels[String(parity) as "1" | "2"]}` : ""}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setMonday(addISODays(monday, -7))} aria-label="Предыдущая неделя"><ChevronLeft className="size-4" /></Button>
+          <Button size="sm" onClick={() => setMonday(mondayOf(today))}>Сегодня</Button>
+          <Button size="sm" onClick={() => setMonday(addISODays(monday, 7))} aria-label="Следующая неделя"><ChevronRight className="size-4" /></Button>
+        </div>
+      </div>
+    </Hero>
+  );
+  if (!ready) return <div className="space-y-4">{hero}<div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
 
   return (
-    <CalendarDnd dayStart={DAY_START} hourHeight={HOUR_H} tasks={tops}>
-      <div className="space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-bold md:text-3xl">Календарь</h1>
-            <p className="text-sm text-text-muted">{fmtDay(monday, "d MMM")} — {fmtDay(sunday, "d MMM yyyy")} · {semester?.parityLabels[String(parity) as "1" | "2"]}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button size="sm" onClick={() => setMonday(addISODays(monday, -7))} aria-label="Предыдущая неделя"><ChevronLeft className="size-4" /></Button>
-            <Button size="sm" onClick={() => setMonday(mondayOf(today))}>Сегодня</Button>
-            <Button size="sm" onClick={() => setMonday(addISODays(monday, 7))} aria-label="Следующая неделя"><ChevronRight className="size-4" /></Button>
-          </div>
-        </header>
-
+    <div className="space-y-4">
+      {hero}
+      <CalendarDnd dayStart={DAY_START} hourHeight={HOUR_H} tasks={tops}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="surface overflow-x-auto" tabIndex={0} aria-label="Сетка недели (прокручивается)">
             <div className="min-w-[860px]">
@@ -144,7 +149,7 @@ export function WeekView() {
         </div>
         <p className="text-xs text-text-subtle">Клик по паре — «не пойду» (и обратно). Задачи в сетке можно перетаскивать; × — снять с календаря.</p>
         {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
-      </div>
-    </CalendarDnd>
+      </CalendarDnd>
+    </div>
   );
 }

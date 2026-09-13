@@ -1,0 +1,90 @@
+/* Aurum · 3D-акценты на чистом CSS (transform-style: preserve-3d).
+   Ноль JS на критическом пути: анимации идут через keyframes до гидратации.
+   Правила дозировки: не больше одного «объекта» на экран; все цвета — из токенов;
+   prefers-reduced-motion → статичная поза; hover-tilt только для pointer: fine. */
+
+@property --tilt-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --tilt-y { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+:root {
+  --au-gold-hi: color-mix(in oklab, var(--color-gold) 55%, white);
+  --au-gold-lo: color-mix(in oklab, var(--color-gold) 60%, black);
+  --au-accent-hi: color-mix(in oklab, var(--color-accent) 60%, white);
+  --au-shadow: color-mix(in oklab, var(--color-bg-0) 70%, transparent);
+}
+
+/* ---------- Орбиталь (Мой день) ---------- */
+.o3d { --s: 160px; width: var(--s); height: var(--s); position: relative; flex: none; contain: layout paint; }
+.o3d-scene { position: absolute; inset: 0; perspective: 520px; perspective-origin: 50% 40%; }
+.o3d-glow { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--color-accent) 40%, transparent), transparent 70%); filter: blur(14px); animation: o3d-breathe 5.2s ease-in-out infinite; }
+.o3d-core {
+  position: absolute; inset: 31%; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, white 0, var(--au-gold-hi) 8%, var(--color-accent) 36%, var(--color-gold) 58%, var(--au-gold-lo) 82%, color-mix(in oklab, var(--au-gold-lo) 60%, black) 100%);
+  box-shadow: inset -6px -8px 14px rgb(0 0 0 / 0.45), 0 10px 26px -8px color-mix(in oklab, var(--color-accent) 60%, transparent);
+  transform: translateZ(0);
+}
+.o3d-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 78%, color-mix(in oklab, var(--color-accent) 35%, transparent), transparent 45%); }
+.o3d-world { position: absolute; inset: 0; transform-style: preserve-3d; animation: o3d-tumble 22s ease-in-out infinite alternate; }
+.o3d-ring {
+  position: absolute; border-radius: 50%; border: 2px solid var(--color-gold);
+  border-color: var(--au-gold-hi) var(--color-gold) var(--au-gold-lo) var(--color-gold);
+  transform-style: preserve-3d;
+  box-shadow: 0 0 6px -2px var(--color-accent);
+}
+.o3d-ring--1 { inset: 6%;  transform: rotateX(72deg) rotateZ(0deg);   animation: o3d-spin-1 9s linear infinite; }
+.o3d-ring--2 { inset: 13%; transform: rotateX(72deg) rotateY(60deg);  animation: o3d-spin-2 14s linear infinite; opacity: .85; }
+.o3d-ring--3 { inset: 20%; transform: rotateX(72deg) rotateY(-55deg); animation: o3d-spin-3 19s linear infinite reverse; opacity: .7; border-width: 1.5px; }
+.o3d-mote { position: absolute; top: -5px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, white, var(--au-accent-hi) 30%, var(--color-accent) 70%); box-shadow: 0 0 8px var(--color-accent); }
+.o3d-ring--3 .o3d-mote { width: 7px; height: 7px; top: -4px; left: calc(50% - 3.5px); }
+
+@keyframes o3d-tumble { from { transform: rotateY(-14deg) rotateX(6deg); } to { transform: rotateY(14deg) rotateX(-6deg); } }
+@keyframes o3d-spin-1 { to { transform: rotateX(72deg) rotateZ(360deg); } }
+@keyframes o3d-spin-2 { to { transform: rotateX(72deg) rotateY(60deg) rotateZ(360deg); } }
+@keyframes o3d-spin-3 { to { transform: rotateX(72deg) rotateY(-55deg) rotateZ(360deg); } }
+@keyframes o3d-breathe { 0%, 100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
+
+/* ---------- Монета (Финансы) ---------- */
+.coin { --s: 72px; --d: 7px; width: var(--s); height: var(--s); position: relative; flex: none; perspective: 420px; contain: layout paint; }
+.coin-body { position: absolute; inset: 0; transform-style: preserve-3d; animation: coin-spin 7s cubic-bezier(.45,.05,.55,.95) infinite; }
+.coin-face, .coin-slice {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, var(--au-gold-hi), var(--color-accent) 38%, var(--color-gold) 68%, var(--au-gold-lo) 100%);
+}
+.coin-face { display: grid; place-items: center; font-family: var(--font-manrope); font-weight: 700; font-size: calc(var(--s) * .44); color: color-mix(in oklab, var(--au-gold-lo) 80%, black); text-shadow: 0 1px 0 var(--au-gold-hi); backface-visibility: hidden; }
+.coin-face::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--au-gold-lo) 70%, transparent); }
+.coin-face--front { transform: translateZ(calc(var(--d) / 2)); }
+.coin-face--back { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.coin-slice { background: linear-gradient(90deg, var(--au-gold-lo), var(--color-gold), var(--au-gold-lo)); }
+@keyframes coin-spin { 0% { transform: rotateY(0) rotateX(8deg); } 50% { transform: rotateY(180deg) rotateX(-6deg); } 100% { transform: rotateY(360deg) rotateX(8deg); } }
+
+/* ---------- Блины на грифе (Тренировки) ---------- */
+.plates { --s: 88px; width: calc(var(--s) * 1.5); height: var(--s); position: relative; flex: none; perspective: 600px; contain: layout paint; }
+.plates-rig { position: absolute; inset: 0; transform-style: preserve-3d; animation: plates-turn 16s ease-in-out infinite alternate; }
+.plates-bar { position: absolute; top: calc(50% - 3px); left: 0; right: 0; height: 6px; border-radius: 3px; background: linear-gradient(180deg, var(--color-text-subtle), var(--color-surface-3) 55%, var(--color-bg-0)); transform: rotateY(90deg) translateZ(0); transform-origin: 50% 50%; }
+.plate { position: absolute; top: 50%; left: 50%; border-radius: 50%; transform-style: preserve-3d; margin: calc(var(--p) / -2) 0 0 calc(var(--p) / -2); width: var(--p); height: var(--p); }
+.plate > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 36%, var(--pl-hi), var(--pl) 45%, var(--pl-lo) 100%); box-shadow: inset 0 0 0 calc(var(--p) * .16) var(--pl), inset 0 0 0 calc(var(--p) * .17) var(--pl-lo); }
+.plate > i::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--color-surface-3); box-shadow: inset 0 1px 3px rgb(0 0 0 / .5); }
+.plate > i:nth-child(1) { transform: translateZ(0); }
+.plate > i:nth-child(2) { transform: translateZ(4px); }
+.plate > i:nth-child(3) { transform: translateZ(8px); }
+.plate--gold { --pl: var(--color-gold); --pl-hi: var(--au-gold-hi); --pl-lo: var(--au-gold-lo); }
+.plate--accent { --pl: var(--color-accent); --pl-hi: var(--au-accent-hi); --pl-lo: color-mix(in oklab, var(--color-accent) 55%, black); }
+.plate--iron { --pl: var(--color-surface-3); --pl-hi: var(--color-text-subtle); --pl-lo: var(--color-bg-0); }
+@keyframes plates-turn { from { transform: rotateY(-58deg) rotateX(10deg); } to { transform: rotateY(-22deg) rotateX(6deg); } }
+
+/* ---------- Tilt (параллакс карточек от курсора) ---------- */
+.tilt { transform: perspective(900px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x)); transition: transform .45s cubic-bezier(.22,1,.36,1), --tilt-x .45s, --tilt-y .45s; will-change: transform; }
+.tilt:hover { transition-duration: .12s; }
+
+/* ---------- Аура (фон героя, LCP-картинка) ---------- */
+/* Фиксированная высота картинки: LCP-кандидат не меняет размер, когда контент героя растёт после гидратации. */
+.hero { position: relative; overflow: hidden; isolation: isolate; min-height: var(--hero-h, 168px); }
+.hero-aura { position: absolute; top: 0; left: 0; width: 100%; height: var(--hero-h, 168px); object-fit: cover; object-position: right center; pointer-events: none; z-index: -1; opacity: .9; }
+[data-theme="light"] .hero-aura { opacity: .55; mix-blend-mode: multiply; }
+
+@media (prefers-reduced-motion: reduce) {
+  .o3d-world, .o3d-ring, .o3d-glow, .coin-body, .plates-rig { animation: none !important; }
+  .tilt { transform: none; }
+}
+@media (hover: none) { .tilt { transform: none; } }

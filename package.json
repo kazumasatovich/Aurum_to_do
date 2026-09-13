@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "figma:payload": "node scripts/figma-variables-payload.mjs > .figma-payload.json",
     "gauntlet": "playwright test e2e/gauntlet.spec.ts",
-    "gauntlet:report": "node scripts/gauntlet-report.mjs"
+    "gauntlet:report": "node scripts/gauntlet-report.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs http://localhost:3211 mobile",
+    "lighthouse:devtools": "node scripts/lighthouse-devtools.mjs /today,/calendar,/list,/finance,/training 2",
+    "start:prod": "next start -p 3211"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -27,7 +30,6 @@
     "dexie-react-hooks": "^4.4.0",
     "ical.js": "^2.2.1",
     "lucide-react": "^1.45.0",
-    "motion": "^13.2.0",
     "nanoid": "^6.0.1",
     "next": "16.3.5",
     "react": "19.2.8",
@@ -45,9 +47,11 @@
     "@types/node": "^22.20.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "chrome-launcher": "^1.2.1",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "js-yaml": "^5.4.1",
+    "lighthouse": "^13.4.1",
     "prettier": "^3.9.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",

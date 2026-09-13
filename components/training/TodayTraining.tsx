@@ -2,6 +2,9 @@
 import { useState } from "react";
 import { Play, Timer } from "lucide-react";
 import { Button, KpiTile, cx } from "@/components/ui/primitives";
+import { Plates } from "@/components/three/Plates";
+import { Hero } from "@/components/shell/Hero";
+import { Tilt } from "@/components/three/Tilt";
 import { SessionRun } from "@/components/training/SessionRun";
 import { useTraining } from "@/components/training/TrainingShell";
 import type { TrainingDayId } from "@/lib/db/types";
@@ -17,7 +20,7 @@ export function TodayTraining() {
   const { ready, settings, sessions, week, plan, toNextWeek, history } = useTraining();
   const active = useActiveSession();
   const [pick, setPick] = useState<TrainingDayId | null>(null);
-  if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
+  if (!ready) return <div className="space-y-5"><Hero art={<Plates size={72} className="hidden sm:block" />}><h1 className="font-display text-2xl font-bold md:text-3xl">Тренировки</h1><p className="text-sm text-text-muted">Мезоцикл набора массы — загружаем дневник…</p></Hero><div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
   if (active) return <SessionRun session={active} />;
   const finished = sessions.filter((s) => s.finishedAt !== null);
   const dayId = pick ?? nextDayId(finished);
@@ -25,11 +28,15 @@ export function TodayTraining() {
   const daysLeft = daysLeftInCycle(settings, todayISO());
   return (
     <div className="space-y-5">
+      <Hero art={<Plates size={72} className="hidden sm:block" />}>
+        <h1 className="font-display text-2xl font-bold md:text-3xl">Тренировки</h1>
+        <p className="text-sm text-text-muted">Неделя {week} из {MESOCYCLE_WEEKS} · мезоцикл {settings.mesocycle} · следующая — {day.title}{plan.isDeload ? " · разгрузка" : ""}</p>
+      </Hero>
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Мезоцикл">
-        <KpiTile label="Неделя" value={`${week} / ${MESOCYCLE_WEEKS}`} hint={plan.isDeload ? "разгрузка" : `${plan.volume.toLowerCase()}`} gold={plan.isDeload} />
-        <KpiTile label="RIR" value={`${plan.rirBase} / ${plan.rirIso}`} hint="база / изоляция" />
-        <KpiTile label="До след. недели" value={toNextWeek} hint={toNextWeek === 1 ? "тренировка" : "тренировки"} />
-        <KpiTile label="Дней в цикле" value={daysLeft} hint={`старт ${settings.cycleStart}`} />
+        <Tilt><KpiTile label="Неделя" value={`${week} / ${MESOCYCLE_WEEKS}`} hint={plan.isDeload ? "разгрузка" : `${plan.volume.toLowerCase()}`} gold={plan.isDeload} /></Tilt>
+        <Tilt><KpiTile label="RIR" value={`${plan.rirBase} / ${plan.rirIso}`} hint="база / изоляция" /></Tilt>
+        <Tilt><KpiTile label="До след. недели" value={toNextWeek} hint={toNextWeek === 1 ? "тренировка" : "тренировки"} /></Tilt>
+        <Tilt><KpiTile label="Дней в цикле" value={daysLeft} hint={`старт ${settings.cycleStart}`} /></Tilt>
       </section>
       <div className="surface p-4">
         <div className="caps text-text-muted">Неделя {week} · что делать</div>

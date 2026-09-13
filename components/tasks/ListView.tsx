@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
+import { Hero } from "@/components/shell/Hero";
 import { Button, EmptyState, cx } from "@/components/ui/primitives";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
 import type { Category, Task } from "@/lib/db/types";
@@ -42,23 +43,28 @@ export function ListView() {
   const plain = tops.filter((t) => t.kind !== "goal").sort((a, b) => (a.due?.date ?? "9") < (b.due?.date ?? "9") ? -1 : 1);
   const summary = tasksSummary(tasks, today);
   const total = tasks.filter((t) => !t.parentId).length;
-  if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
-
-  return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+  const hero = (
+    <Hero>
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold md:text-3xl">Список</h1>
-          <p className="text-sm text-text-muted">{summary.total} дел · выполнено {summary.done} · средний прогресс {Math.round(summary.avgProgress * 100)}% · просрочено {summary.overdue}</p>
+          <p className="text-sm text-text-muted">{ready ? `${summary.total} дел · выполнено ${summary.done} · средний прогресс ${Math.round(summary.avgProgress * 100)}% · просрочено ${summary.overdue}` : "Цели, задачи и матрица приоритетов"}</p>
         </div>
         <div className="flex items-center gap-2">
           <div role="tablist" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
             {(["list", "matrix"] as Mode[]).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cx("rounded-pill px-3 py-1 font-medium", mode === m ? "bg-accent text-accent-fg" : "text-text-muted")}>{m === "list" ? "Список" : "Матрица"}</button>)}
           </div>
           <label className="flex items-center gap-1.5 text-xs text-text-muted"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-[var(--color-accent)]" /> показывать готовые</label>
-          <Button variant="primary" onClick={() => setAdding(true)}><Plus className="size-4" /> Новое дело</Button>
+          <Button variant="primary" onClick={() => setAdding(true)} disabled={!ready}><Plus className="size-4" /> Новое дело</Button>
         </div>
-      </header>
+      </div>
+    </Hero>
+  );
+  if (!ready) return <div className="space-y-5">{hero}<div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
+
+  return (
+    <div className="space-y-5">
+      {hero}
       {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
       {mode === "list" ? (
         <div className="grid gap-6 lg:grid-cols-2">

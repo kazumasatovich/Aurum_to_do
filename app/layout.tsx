@@ -5,7 +5,7 @@ import { PwaRegister } from "@/components/shell/PwaRegister";
 
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"], weight: ["500", "600", "700"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "cyrillic"] });
-const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin", "cyrillic"], weight: ["400", "500"] });
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin", "cyrillic"], weight: ["400", "500"], preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Aurum", template: "%s · Aurum" },
