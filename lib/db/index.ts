@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
   Attachment, BodyWeight, BudgetPlan, Measurement, NutritionDay, TrainingSession, TrainingSet, CalendarEvent, Category, ClassAttendance, ClassException, ClassRule, Course, FinCategory, FinSettings,
-  Habit, HabitCheck, Outbox, Semester, Setting, SinkingFund, Task, Transaction,
+  Habit, HabitCheck, Outbox, Pomodoro, Semester, Setting, SinkingFund, Task, Transaction,
 } from "./types";
 
 export class AurumDB extends Dexie {
@@ -28,6 +28,7 @@ export class AurumDB extends Dexie {
   trBodyWeights!: EntityTable<BodyWeight, "date">;
   trMeasurements!: EntityTable<Measurement, "date">;
   trNutrition!: EntityTable<NutritionDay, "date">;
+  pomodoros!: EntityTable<Pomodoro, "id">;
 
   constructor() {
     super("aurum");
@@ -60,6 +61,7 @@ export class AurumDB extends Dexie {
       trMeasurements: "date",
       trNutrition: "date",
     });
+    this.version(4).stores({ pomodoros: "++id, date, taskId, kind" });
   }
 }
 

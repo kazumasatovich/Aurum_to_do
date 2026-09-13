@@ -243,6 +243,19 @@ export interface BodyWeight { date: ISODate; kg: number }
 export interface Measurement { date: ISODate; chest: number | null; waist: number | null; arm: number | null; thigh: number | null; hips: number | null; bodyFat: number | null }
 export interface NutritionDay { date: ISODate; eaten: string[]; extraKcal: number; water: number }
 
+/** Помидор: фокус-сессия (или перерыв) с привязкой к задаче; minutes — фактически отработанные. */
+export interface Pomodoro {
+  id?: number;
+  date: ISODate;
+  taskId?: Id;
+  kind: "focus" | "break";
+  plannedMin: number;
+  minutes: number;
+  startedAt: ISODateTime;
+  endedAt: ISODateTime;
+  completed: boolean; // дошёл до конца, а не остановлен вручную
+}
+
 export interface TrainingSettings {
   cycleStart: ISODate;
   /** Дни недели тренировок: 1 — понедельник … 7 — воскресенье. */

@@ -15,6 +15,7 @@ import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
 import { deadlineTone, tasksSummary } from "@/lib/domain/tasks";
 import { WorkoutCard } from "@/components/today/WorkoutCard";
 import { Hero } from "@/components/shell/Hero";
+import { FocusStats } from "@/components/focus/FocusStats";
 import { Orbital } from "@/components/three/Orbital";
 import { Tilt } from "@/components/three/Tilt";
 
@@ -133,6 +134,7 @@ export function TodayView() {
             <div className="space-y-2">{focus.map((t) => <TaskCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} />)}</div>
           )}
           <Habits today={today} />
+          <FocusStats today={today} tasks={tasks} categories={categories} />
         </section>
       </div>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bell, Plus, Trash2, X } from "lucide-react";
+import { Bell, Play, Plus, Trash2, X } from "lucide-react";
 import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
@@ -10,6 +10,7 @@ import { taskProgress } from "@/lib/domain/tasks";
 import { RRULE_PRESETS, formatRRule, parseRRule, presetKey, describeRRule } from "@/lib/domain/recurrence";
 import { REMINDER_PRESETS, fmtReminder } from "@/lib/reminders/presets";
 import { notificationState, requestNotifications } from "@/lib/reminders/notify";
+import { startFocus, useFocus } from "@/lib/focus/store";
 import { isoMinutes, minutesToIso } from "@/components/calendar/dnd";
 
 const STATUS: { v: TaskStatus; l: string }[] = [{ v: "todo", l: "Не начато" }, { v: "doing", l: "В работе" }, { v: "done", l: "Готово" }, { v: "deferred", l: "Отложено" }];
@@ -22,6 +23,7 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const addSub = async () => { if (!newSub.trim()) return; await createTask({ title: newSub.trim(), parentId: task.id, categoryId: task.categoryId }); setNewSub(""); };
   const rule = parseRRule(task.rrule);
+  const focus = useFocus();
   const [customAt, setCustomAt] = useState("");
   const [notif, setNotif] = useState(notificationState);
   const addReminder = async (at: string | null) => {
@@ -122,8 +124,9 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
           </form>
         </section>
         <Attachments task={task} />
-        <div className="relative mt-auto flex justify-between pt-2">
+        <div className="relative mt-auto flex flex-wrap justify-between gap-2 pt-2">
           <Button variant="danger" size="sm" onClick={() => { softDeleteTask(task.id); onClose(); }}><Trash2 className="size-4" /> Удалить</Button>
+          <Button size="sm" disabled={focus.status !== "idle"} onClick={() => { startFocus({ minutes: 25, taskId: task.id, taskTitle: task.title }); onClose(); }} title="Помидор 25 минут по этой задаче"><Play className="size-4" /> Фокус 25 мин</Button>
           <Button variant="primary" size="sm" onClick={onClose}>Готово</Button>
         </div>
       </aside>
