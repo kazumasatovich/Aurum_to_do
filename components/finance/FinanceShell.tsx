@@ -15,6 +15,8 @@ const NAV = [
   { href: "/finance/transactions", label: "Транзакции" },
   { href: "/finance/budget", label: "Бюджет" },
   { href: "/finance/year", label: "Год" },
+  { href: "/finance/funds", label: "Фонды" },
+  { href: "/finance/settings", label: "Настройки" },
 ];
 
 interface Ctx { month: string; setMonth: (m: string) => void; summary: MonthSummary | null; ready: boolean }

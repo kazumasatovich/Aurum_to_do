@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { appendFileSync, mkdirSync } from "node:fs";
 
-const ROUTES = ["/today", "/calendar", "/list", "/settings", "/finance", "/finance/transactions", "/finance/budget", "/finance/year", "/training", "/training/diary", "/training/progress", "/training/nutrition", "/training/guide", "/training/settings"];
+const ROUTES = ["/today", "/calendar", "/list", "/settings", "/finance", "/finance/transactions", "/finance/budget", "/finance/year", "/finance/funds", "/finance/settings", "/training", "/training/diary", "/training/progress", "/training/nutrition", "/training/guide", "/training/settings"];
 const VIEWPORTS = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } } as const;
 const THEMES = ["dark", "light"] as const;
 const OUT = "docs/gauntlet/shots";

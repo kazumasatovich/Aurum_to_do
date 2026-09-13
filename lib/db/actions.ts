@@ -181,3 +181,33 @@ export async function setCourseEnabled(code: string, enabled: boolean) {
     await db.classRules.where("courseCode").equals(code).modify({ enabled });
   });
 }
+
+// ---------- Финансы: фонды, категории, настройки ----------
+export async function upsertFund(input: Partial<import("./types").SinkingFund> & { name: string; target: number; due: string }) {
+  const { id: given, ...rest } = input;
+  const id = given ?? nanoid();
+  const prev = await db.sinkingFunds.get(id);
+  await db.sinkingFunds.put({ saved: 0, ...prev, ...rest, id });
+  return id;
+}
+export const archiveFund = (id: string) => db.sinkingFunds.update(id, { archived: true });
+
+/** Пополнение фонда — операция «сбережение» с fundId; сумма фонда = база из Excel + все такие операции. */
+export async function contributeToFund(fund: import("./types").SinkingFund, amount: number, date: string, categoryId: string, note?: string) {
+  return addTransaction({ date, type: "saving", categoryId, amount, method: "transfer", note: note ?? `Фонд «${fund.name}»`, tags: ["фонд"], fundId: fund.id });
+}
+
+export async function upsertFinCategory(input: Partial<import("./types").FinCategory> & { name: string; group: import("./types").FinGroup }) {
+  const { id: given, ...rest } = input;
+  const id = given ?? nanoid();
+  const prev = await db.finCategories.get(id);
+  const order = prev?.order ?? (await db.finCategories.count());
+  await db.finCategories.put({ order, ...prev, ...rest, id });
+  return id;
+}
+export const archiveFinCategory = (id: string, archived = true) => db.finCategories.update(id, { archived });
+
+export async function updateFinSettings(patch: Partial<Omit<import("./types").FinSettings, "key">>) {
+  const cur = await db.finSettings.get("default");
+  await db.finSettings.put({ key: "default", currency: "RUB", rule: { needs: 0.5, wants: 0.3, savings: 0.2 }, savingsGoal: 0.2, monthStartDay: 1, ...cur, ...patch });
+}

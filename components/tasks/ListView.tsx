@@ -46,8 +46,8 @@ export function ListView() {
     const id = sp.get("open"); const t = id ? tasks.find((x) => x.id === id) : undefined;
     if (t) setOpen(t);
     if (sp.get("new")) setAdding(true);
-    if (id || sp.get("new")) window.history.replaceState(null, "", "/list");
   }
+  useEffect(() => { if (consumed && window.location.search) window.history.replaceState(null, "", "/list"); }, [consumed]);
   useEffect(() => {
     const rows = () => [...document.querySelectorAll<HTMLElement>("article button.min-w-0")];
     const onKey = (e: KeyboardEvent) => {
