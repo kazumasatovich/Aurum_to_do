@@ -38,7 +38,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId }: { on
         <div className="flex flex-wrap items-center gap-2">
         {parsed.due && <DeadlineBadge tone={deadlineTone(parsed.due, today)} label={`${deadlineLabel(parsed.due, today)}${parsed.time ? ` · ${parsed.time}` : ""}`} />}
         {parsed.priority && <span className="rounded-sm bg-surface-3 px-1.5 py-px font-medium">приоритет {parsed.priority}</span>}
-        {parsed.rrule && <span className="rounded-sm bg-gold-soft px-1.5 py-px font-medium text-gold-text">↻ {describeRRule(parseRRule(parsed.rrule))}</span>}
+        {parsed.rrule && <span className="rounded-sm bg-nebula-bg px-1.5 py-px font-medium text-nebula-fg">↻ {describeRRule(parseRRule(parsed.rrule))}</span>}
         </div>
         <CategoryPicker categories={categories} value={effectiveCat} onChange={setCategoryId} />
         <span className="flex justify-end gap-2">

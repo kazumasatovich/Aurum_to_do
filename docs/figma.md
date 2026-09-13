@@ -35,3 +35,4 @@
 - [ ] Синк переменных (tokens v0.2.2): light-fg для danger/ok/warning/caution/info/accentText/focus, dark textSubtle/dangerFg, категория `category/other` (+`-ink`, `-fill`) и новая палитра `chart/*` (OKLCH) — перегнать `npm run figma:payload` → 4 вызова `use_figma` после сброса лимита.
 
 Правило пайплайна: реализация в коде сверяется с этими компонентами (`get_design_context` по id); визуальные расхождения фиксируются в `docs/gauntlet/`.
+- [ ] Синк переменных v0.3.0: `nebula/plasma/ember/comet/star` (fg/bg, dark/light), `--nebula` градиент; обновить Foundations после сброса лимита MCP.

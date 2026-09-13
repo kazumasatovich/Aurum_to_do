@@ -31,6 +31,16 @@
   --color-ok-bg: rgba(143, 191, 143, 0.16);
   --color-info-fg: #7FA7C9;
   --color-info-bg: rgba(127, 167, 201, 0.16);
+  --color-nebula-fg: #B8A6FF;
+  --color-nebula-bg: rgba(140, 110, 255, 0.16);
+  --color-plasma-fg: #F08BD0;
+  --color-plasma-bg: rgba(216, 90, 180, 0.16);
+  --color-ember-fg: #FF8A6E;
+  --color-ember-bg: rgba(255, 110, 80, 0.16);
+  --color-comet-fg: #5BD0D8;
+  --color-comet-bg: rgba(60, 200, 210, 0.16);
+  --color-star-fg: #8FB5FF;
+  --color-star-bg: rgba(100, 150, 255, 0.16);
   --color-glass-bg: rgba(34, 29, 26, 0.55);
   --color-glass-border: rgba(250, 247, 242, 0.14);
   --color-glass-highlight: linear-gradient(135deg, rgba(250,247,242,0.10) 0%, rgba(250,247,242,0.02) 40%, rgba(232,163,61,0.06) 100%);
@@ -71,6 +81,7 @@
   --shadow-2: 0 6px 18px -6px rgba(10, 8, 6, 0.55), 0 2px 6px rgba(10, 8, 6, 0.25);
   --shadow-3: 0 24px 48px -16px rgba(10, 8, 6, 0.65), 0 8px 20px -8px rgba(232, 163, 61, 0.10);
   --shadow-glow: 0 0 0 1px rgba(232, 163, 61, 0.35), 0 8px 32px -8px rgba(232, 163, 61, 0.35);
+  --nebula: radial-gradient(60% 50% at 85% 0%, rgba(120, 80, 255, 0.22), transparent 70%), radial-gradient(45% 40% at 0% 100%, rgba(200, 60, 160, 0.14), transparent 70%), radial-gradient(35% 30% at 45% 55%, rgba(232, 163, 61, 0.06), transparent 70%);
   color-scheme: dark;
   --space-0: 0;
   --space-1: 4px;
@@ -151,6 +162,16 @@
   --color-ok-bg: rgba(62, 122, 71, 0.14);
   --color-info-fg: #2C5779;
   --color-info-bg: rgba(53, 102, 143, 0.14);
+  --color-nebula-fg: #5A3DB8;
+  --color-nebula-bg: rgba(120, 90, 220, 0.16);
+  --color-plasma-fg: #A0307E;
+  --color-plasma-bg: rgba(190, 70, 150, 0.16);
+  --color-ember-fg: #B33A24;
+  --color-ember-bg: rgba(220, 90, 60, 0.18);
+  --color-comet-fg: #0A6670;
+  --color-comet-bg: rgba(40, 170, 180, 0.18);
+  --color-star-fg: #2D5BB5;
+  --color-star-bg: rgba(80, 130, 230, 0.18);
   --color-glass-bg: rgba(255, 255, 255, 0.55);
   --color-glass-border: rgba(43, 36, 32, 0.12);
   --color-glass-highlight: linear-gradient(135deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0.15) 40%, rgba(232,163,61,0.10) 100%);
@@ -191,6 +212,7 @@
   --shadow-2: 0 6px 18px -6px rgba(43, 36, 32, 0.18), 0 2px 6px rgba(43, 36, 32, 0.06);
   --shadow-3: 0 24px 48px -16px rgba(43, 36, 32, 0.28);
   --shadow-glow: 0 0 0 1px rgba(232, 163, 61, 0.35), 0 8px 32px -8px rgba(232, 163, 61, 0.35);
+  --nebula: radial-gradient(60% 50% at 85% 0%, rgba(120, 80, 255, 0.14), transparent 70%), radial-gradient(45% 40% at 0% 100%, rgba(200, 60, 160, 0.10), transparent 70%);
   color-scheme: light;
 }
 @theme inline {
@@ -226,6 +248,16 @@
   --color-ok-bg: var(--color-ok-bg);
   --color-info-fg: var(--color-info-fg);
   --color-info-bg: var(--color-info-bg);
+  --color-nebula-fg: var(--color-nebula-fg);
+  --color-nebula-bg: var(--color-nebula-bg);
+  --color-plasma-fg: var(--color-plasma-fg);
+  --color-plasma-bg: var(--color-plasma-bg);
+  --color-ember-fg: var(--color-ember-fg);
+  --color-ember-bg: var(--color-ember-bg);
+  --color-comet-fg: var(--color-comet-fg);
+  --color-comet-bg: var(--color-comet-bg);
+  --color-star-fg: var(--color-star-fg);
+  --color-star-bg: var(--color-star-bg);
   --color-glass-bg: var(--color-glass-bg);
   --color-glass-border: var(--color-glass-border);
   --color-glass-fallback: var(--color-glass-fallback);

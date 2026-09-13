@@ -19,7 +19,7 @@ export function TaskCard({ task, all, category, today, onOpen, dense }: { task: 
       <button type="button" onClick={() => onOpen?.(task)} className="min-w-0 flex-1 text-left">
         <div className={cx("truncate font-medium", done && "line-through decoration-text-subtle")}>{task.title}</div>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-          {task.kind === "goal" && <span className="rounded-sm bg-gold-soft px-1.5 py-px text-[11px] font-medium text-gold-text">цель</span>}
+          {task.kind === "goal" && <span className="rounded-sm bg-nebula-bg px-1.5 py-px text-[11px] font-medium text-nebula-fg">цель</span>}
           {category && <Chip color={category.color}>{category.name}</Chip>}
           {(task.due || done) && <DeadlineBadge tone={tone} label={deadlineLabel(task.due?.date, today, done)} />}
           {task.priority && <span title={PRIORITY[task.priority]} className="font-medium text-text-subtle">{task.priority}</span>}

@@ -76,3 +76,7 @@
   .anim-ring, .anim-check, .anim-pill { transition-duration: var(--duration-reduced-max); }
   .anim-drawer { animation-duration: var(--duration-reduced-max); }
 }
+
+/* Туманность на фоне страницы: фиксированный декоративный слой, цвета из --nebula по теме. */
+body { position: relative; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--nebula); }

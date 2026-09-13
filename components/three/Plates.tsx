@@ -1,14 +1,16 @@
 import { cx } from "@/components/ui/primitives";
 
-const STACK: { tone: "gold" | "accent" | "iron"; p: number; z: number }[] = [
-  { tone: "iron", p: 0.62, z: -30 },
-  { tone: "accent", p: 0.8, z: -16 },
-  { tone: "gold", p: 1, z: 0 },
-  { tone: "accent", p: 0.8, z: 16 },
-  { tone: "iron", p: 0.62, z: 30 },
+// Цвета IPF: зелёный 10 · золото 15 · синий 20 · красный 25 — тяжёлые ближе к центру.
+const STACK: { tone: "red" | "blue" | "gold" | "green" | "iron"; p: number; z: number }[] = [
+  { tone: "green", p: 0.6, z: -34 },
+  { tone: "gold", p: 0.74, z: -20 },
+  { tone: "blue", p: 0.88, z: -6 },
+  { tone: "red", p: 1, z: 8 },
+  { tone: "blue", p: 0.88, z: 22 },
+  { tone: "green", p: 0.6, z: 34 },
 ];
 
-/** Гриф с блинами: диски разного диаметра на оси Z, медленный поворот. */
+/** Гриф с блинами в цветах IPF: диски разного диаметра на оси Z, медленный поворот. */
 export function Plates({ size = 88, className }: { size?: number; className?: string }) {
   return (
     <div className={cx("plates", className)} style={{ "--s": `${size}px` } as React.CSSProperties} aria-hidden>

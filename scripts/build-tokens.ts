@@ -20,6 +20,7 @@ const themeVars = (theme: "dark" | "light") => {
     gold: "gold", goldText: "gold-text", goldSoft: "gold-soft", beigeInk: "beige-ink", focus: "focus", selection: "selection",
     dangerFg: "danger-fg", dangerBg: "danger-bg", warningFg: "warning-fg", warningBg: "warning-bg", cautionFg: "caution-fg", cautionBg: "caution-bg",
     okFg: "ok-fg", okBg: "ok-bg", infoFg: "info-fg", infoBg: "info-bg",
+    nebulaFg: "nebula-fg", nebulaBg: "nebula-bg", plasmaFg: "plasma-fg", plasmaBg: "plasma-bg", emberFg: "ember-fg", emberBg: "ember-bg", cometFg: "comet-fg", cometBg: "comet-bg", starFg: "star-fg", starBg: "star-bg",
     glassBg: "glass-bg", glassBorder: "glass-border", glassHighlight: "glass-highlight", glassFallback: "glass-fallback",
   };
   for (const [k, css] of Object.entries(map)) {
@@ -38,6 +39,7 @@ const themeVars = (theme: "dark" | "light") => {
   const sh = t.shadow;
   const s = theme === "dark" ? ["1", "2", "3"] : ["light1", "light2", "light3"];
   out.push(`  --shadow-1: ${v(sh[s[0]])};`, `  --shadow-2: ${v(sh[s[1]])};`, `  --shadow-3: ${v(sh[s[2]])};`, `  --shadow-glow: ${v(sh.glow)};`);
+  out.push(`  --nebula: ${v(t.color.nebula[theme])};`);
   out.push(`  color-scheme: ${theme};`);
   return out.join("\n");
 };
@@ -57,6 +59,7 @@ const colorNames = [
   "bg-0", "bg-1", "surface-1", "surface-2", "surface-3", "border", "border-strong", "text", "text-muted", "text-subtle",
   "accent", "accent-hover", "accent-fg", "accent-soft", "accent-text", "gold", "gold-text", "gold-soft", "beige-ink", "focus", "selection",
   "danger-fg", "danger-bg", "warning-fg", "warning-bg", "caution-fg", "caution-bg", "ok-fg", "ok-bg", "info-fg", "info-bg",
+  "nebula-fg", "nebula-bg", "plasma-fg", "plasma-bg", "ember-fg", "ember-bg", "comet-fg", "comet-bg", "star-fg", "star-bg",
   "glass-bg", "glass-border", "glass-fallback",
   ...Object.keys(t.color.category).filter((k) => !k.startsWith("$")).flatMap((k) => [`cat-${k}`, `cat-${k}-fill`]),
   ...Object.keys(t.color.chart).filter((k) => !k.startsWith("$")).map((k) => `chart-${k}`),

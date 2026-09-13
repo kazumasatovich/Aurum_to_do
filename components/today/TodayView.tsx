@@ -118,9 +118,9 @@ export function TodayView() {
           <WorkoutCard today={today} windows={windows} />
           {windows.length > 0 && (
             <div className="surface flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-sm">
-              <Sparkles className="size-4 text-gold" aria-hidden />
+              <Sparkles className="size-4 text-comet-fg" aria-hidden />
               <span className="text-text-muted">Окна для дел:</span>
-              {windows.map((w) => <span key={w.start} className="rounded-pill bg-gold-soft px-2 py-0.5 text-xs font-medium tnum text-gold-text">{w.start}–{w.end} · {Math.round(w.minutes / 60 * 10) / 10} ч</span>)}
+              {windows.map((w) => <span key={w.start} className="rounded-pill bg-comet-bg px-2 py-0.5 text-xs font-medium tnum text-comet-fg">{w.start}–{w.end} · {Math.round(w.minutes / 60 * 10) / 10} ч</span>)}
             </div>
           )}
         </section>

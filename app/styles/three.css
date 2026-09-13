@@ -13,39 +13,44 @@
   --au-shadow: color-mix(in oklab, var(--color-bg-0) 70%, transparent);
 }
 
-/* ---------- Орбиталь (Мой день) ---------- */
+/* ---------- Планета (Мой день) ---------- */
 .o3d { --s: 160px; width: var(--s); height: var(--s); position: relative; flex: none; contain: layout paint; }
-.o3d-scene { position: absolute; inset: 0; perspective: 520px; perspective-origin: 50% 40%; }
-.o3d-glow { position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--color-accent) 40%, transparent), transparent 70%); filter: blur(14px); animation: o3d-breathe 5.2s ease-in-out infinite; }
-.o3d-core {
-  position: absolute; inset: 31%; border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 30%, white 0, var(--au-gold-hi) 8%, var(--color-accent) 36%, var(--color-gold) 58%, var(--au-gold-lo) 82%, color-mix(in oklab, var(--au-gold-lo) 60%, black) 100%);
-  box-shadow: inset -6px -8px 14px rgb(0 0 0 / 0.45), 0 10px 26px -8px color-mix(in oklab, var(--color-accent) 60%, transparent);
-  transform: translateZ(0);
-}
-.o3d-core::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 70% 78%, color-mix(in oklab, var(--color-accent) 35%, transparent), transparent 45%); }
-.o3d-world { position: absolute; inset: 0; transform-style: preserve-3d; animation: o3d-tumble 22s ease-in-out infinite alternate; }
-.o3d-ring {
-  position: absolute; border-radius: 50%; border: 2px solid var(--color-gold);
-  border-color: var(--au-gold-hi) var(--color-gold) var(--au-gold-lo) var(--color-gold);
-  transform-style: preserve-3d;
-  box-shadow: 0 0 6px -2px var(--color-accent);
-}
-.o3d-ring--1 { inset: 6%;  transform: rotateX(72deg) rotateZ(0deg);   animation: o3d-spin-1 9s linear infinite; }
-.o3d-ring--2 { inset: 13%; transform: rotateX(72deg) rotateY(60deg);  animation: o3d-spin-2 14s linear infinite; opacity: .85; }
-.o3d-ring--3 { inset: 20%; transform: rotateX(72deg) rotateY(-55deg); animation: o3d-spin-3 19s linear infinite reverse; opacity: .7; border-width: 1.5px; }
-.o3d-mote { position: absolute; top: -5px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, white, var(--au-accent-hi) 30%, var(--color-accent) 70%); box-shadow: 0 0 8px var(--color-accent); }
-.o3d-ring--3 .o3d-mote { width: 7px; height: 7px; top: -4px; left: calc(50% - 3.5px); }
+.o3d-scene { position: absolute; inset: 0; perspective: 560px; perspective-origin: 50% 42%; }
+.o3d-glow { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--color-nebula-fg) 45%, transparent), color-mix(in oklab, var(--color-plasma-fg) 18%, transparent) 45%, transparent 72%); filter: blur(16px); animation: o3d-breathe 6s ease-in-out infinite; }
+.o3d-stars { position: absolute; inset: 0; }
+.o3d-stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--color-text); box-shadow: 0 0 6px var(--color-text); opacity: .7; animation: o3d-twinkle 3.2s ease-in-out infinite; }
+.o3d-stars i:nth-child(1) { left: 8%; top: 18%; }
+.o3d-stars i:nth-child(2) { left: 86%; top: 12%; width: 2px; height: 2px; animation-delay: .6s; }
+.o3d-stars i:nth-child(3) { left: 92%; top: 62%; animation-delay: 1.4s; }
+.o3d-stars i:nth-child(4) { left: 14%; top: 78%; width: 2px; height: 2px; animation-delay: 2.1s; }
+.o3d-stars i:nth-child(5) { left: 50%; top: 4%; width: 2px; height: 2px; animation-delay: .9s; background: var(--color-accent); box-shadow: 0 0 6px var(--color-accent); }
+.o3d-stars i:nth-child(6) { left: 72%; top: 90%; animation-delay: 1.8s; background: var(--color-plasma-fg); box-shadow: 0 0 6px var(--color-plasma-fg); }
+.o3d-world { position: absolute; inset: 0; transform-style: preserve-3d; animation: o3d-tumble 26s ease-in-out infinite alternate; }
+/* планета: полосы газового гиганта + терминатор + атмосфера */
+.o3d-planet { position: absolute; inset: 27%; border-radius: 50%; overflow: hidden; transform: translateZ(0) rotate(-14deg); box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-nebula-fg) 40%, transparent), 0 12px 30px -10px color-mix(in oklab, var(--color-nebula-fg) 70%, transparent); }
+.o3d-bands { position: absolute; inset: -20%; background:
+  repeating-linear-gradient(180deg,
+    #6D4FD6 0 9%, #4B3AA6 9% 15%, #8C5BE0 15% 21%, #3A2C86 21% 26%, #B04AA0 26% 30%, #5A44C4 30% 40%, #7A55DA 40% 46%, #2F2570 46% 52%, #9C6BE8 52% 58%, #C458B0 58% 61%, #4E3BAA 61% 74%, #6D4FD6 74% 82%, #3A2C86 82% 100%);
+  animation: o3d-bands 14s linear infinite; }
+.o3d-shade { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 30%, rgb(255 255 255 / .22), transparent 38%), radial-gradient(circle at 75% 80%, rgb(10 6 30 / .85), rgb(10 6 30 / .35) 45%, transparent 68%); }
+.o3d-atmo { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 14px 4px color-mix(in oklab, var(--color-star-fg) 55%, transparent), inset -8px -10px 18px rgb(0 0 0 / .45); }
+/* золотое кольцо: наклон + вращение; половина за планетой скрывается пересечением плоскостей */
+.o3d-ring { position: absolute; border-radius: 50%; transform-style: preserve-3d; }
+.o3d-ring--main { inset: 2%; border: 5px solid; border-color: var(--au-gold-hi) var(--color-gold) var(--au-gold-lo) var(--color-gold); box-shadow: 0 0 10px -4px var(--color-accent), inset 0 0 0 2px color-mix(in oklab, var(--color-gold) 35%, transparent); transform: rotateX(74deg) rotateZ(0deg); animation: o3d-spin-1 16s linear infinite; }
+/* орбита луны: невидимое кольцо, на котором сидит красная луна */
+.o3d-orbit { position: absolute; inset: -6%; border-radius: 50%; transform-style: preserve-3d; transform: rotateX(70deg) rotateY(-30deg); animation: o3d-orbit 9s linear infinite; }
+.o3d-moon { position: absolute; top: -7px; left: calc(50% - 7px); width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFD3C4, var(--color-ember-fg) 40%, #7A2A1C 100%); box-shadow: 0 0 10px color-mix(in oklab, var(--color-ember-fg) 60%, transparent); transform: rotateX(-70deg); }
 
-@keyframes o3d-tumble { from { transform: rotateY(-14deg) rotateX(6deg); } to { transform: rotateY(14deg) rotateX(-6deg); } }
-@keyframes o3d-spin-1 { to { transform: rotateX(72deg) rotateZ(360deg); } }
-@keyframes o3d-spin-2 { to { transform: rotateX(72deg) rotateY(60deg) rotateZ(360deg); } }
-@keyframes o3d-spin-3 { to { transform: rotateX(72deg) rotateY(-55deg) rotateZ(360deg); } }
-@keyframes o3d-breathe { 0%, 100% { opacity: .7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
+@keyframes o3d-tumble { from { transform: rotateY(-12deg) rotateX(4deg); } to { transform: rotateY(12deg) rotateX(-4deg); } }
+@keyframes o3d-spin-1 { to { transform: rotateX(74deg) rotateZ(360deg); } }
+@keyframes o3d-orbit { to { transform: rotateX(70deg) rotateY(-30deg) rotateZ(360deg); } }
+@keyframes o3d-bands { to { transform: translateY(-12%) rotate(0.001deg); } }
+@keyframes o3d-breathe { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes o3d-twinkle { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 
 /* ---------- Монета (Финансы) ---------- */
 .coin { --s: 72px; --d: 7px; width: var(--s); height: var(--s); position: relative; flex: none; perspective: 420px; contain: layout paint; }
+.coin::before { content: ""; position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--color-nebula-fg) 40%, transparent), transparent 70%); filter: blur(10px); }
 .coin-body { position: absolute; inset: 0; transform-style: preserve-3d; animation: coin-spin 7s cubic-bezier(.45,.05,.55,.95) infinite; }
 .coin-face, .coin-slice {
   position: absolute; inset: 0; border-radius: 50%;
@@ -61,15 +66,17 @@
 /* ---------- Блины на грифе (Тренировки) ---------- */
 .plates { --s: 88px; width: calc(var(--s) * 1.5); height: var(--s); position: relative; flex: none; perspective: 600px; contain: layout paint; }
 .plates-rig { position: absolute; inset: 0; transform-style: preserve-3d; animation: plates-turn 16s ease-in-out infinite alternate; }
-.plates-bar { position: absolute; top: calc(50% - 3px); left: 0; right: 0; height: 6px; border-radius: 3px; background: linear-gradient(180deg, var(--color-text-subtle), var(--color-surface-3) 55%, var(--color-bg-0)); transform: rotateY(90deg) translateZ(0); transform-origin: 50% 50%; }
+.plates-bar { position: absolute; top: calc(50% - 3px); left: 0; right: 0; height: 6px; border-radius: 3px; background: linear-gradient(180deg, var(--color-text-muted), var(--color-surface-3) 55%, var(--color-bg-0)); transform: rotateY(90deg) translateZ(0); transform-origin: 50% 50%; }
 .plate { position: absolute; top: 50%; left: 50%; border-radius: 50%; transform-style: preserve-3d; margin: calc(var(--p) / -2) 0 0 calc(var(--p) / -2); width: var(--p); height: var(--p); }
 .plate > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 36%, var(--pl-hi), var(--pl) 45%, var(--pl-lo) 100%); box-shadow: inset 0 0 0 calc(var(--p) * .16) var(--pl), inset 0 0 0 calc(var(--p) * .17) var(--pl-lo); }
 .plate > i::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--color-surface-3); box-shadow: inset 0 1px 3px rgb(0 0 0 / .5); }
 .plate > i:nth-child(1) { transform: translateZ(0); }
 .plate > i:nth-child(2) { transform: translateZ(4px); }
 .plate > i:nth-child(3) { transform: translateZ(8px); }
+.plate--red { --pl: #C6342A; --pl-hi: #F07A6A; --pl-lo: #6E1B14; }
+.plate--blue { --pl: #2B5FCC; --pl-hi: #7FA6FF; --pl-lo: #172F73; }
 .plate--gold { --pl: var(--color-gold); --pl-hi: var(--au-gold-hi); --pl-lo: var(--au-gold-lo); }
-.plate--accent { --pl: var(--color-accent); --pl-hi: var(--au-accent-hi); --pl-lo: color-mix(in oklab, var(--color-accent) 55%, black); }
+.plate--green { --pl: #2E8B57; --pl-hi: #7ED3A0; --pl-lo: #164A2C; }
 .plate--iron { --pl: var(--color-surface-3); --pl-hi: var(--color-text-subtle); --pl-lo: var(--color-bg-0); }
 @keyframes plates-turn { from { transform: rotateY(-58deg) rotateX(10deg); } to { transform: rotateY(-22deg) rotateX(6deg); } }
 
@@ -84,7 +91,7 @@
 [data-theme="light"] .hero-aura { opacity: .55; mix-blend-mode: multiply; }
 
 @media (prefers-reduced-motion: reduce) {
-  .o3d-world, .o3d-ring, .o3d-glow, .coin-body, .plates-rig { animation: none !important; }
+  .o3d-world, .o3d-ring, .o3d-orbit, .o3d-bands, .o3d-glow, .o3d-stars i, .coin-body, .plates-rig { animation: none !important; }
   .tilt { transform: none; }
 }
 @media (hover: none) { .tilt { transform: none; } }

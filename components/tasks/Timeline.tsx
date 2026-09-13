@@ -32,7 +32,7 @@ export function Timeline({ tasks, catMap, today, onOpen }: { tasks: Task[]; catM
             <button key={t.id} type="button" onClick={() => onOpen(t)} className="flex h-11 w-full items-center gap-2 border-b border-border/60 px-3 text-left text-sm hover:bg-surface-2">
               <span className="size-2 shrink-0 rounded-full" style={{ background: t.categoryId && catMap.get(t.categoryId) ? `var(--color-cat-${catMap.get(t.categoryId)!.color}-fill)` : "var(--color-text-subtle)" }} aria-hidden />
               <span className={cx("min-w-0 flex-1 truncate", t.status === "done" && "text-text-subtle line-through")}>{t.title}</span>
-              {t.kind === "goal" && <span className="rounded-sm bg-gold-soft px-1 text-[10px] font-medium text-gold-text">цель</span>}
+              {t.kind === "goal" && <span className="rounded-sm bg-nebula-bg px-1 text-[10px] font-medium text-nebula-fg">цель</span>}
             </button>
           ))}
         </div>
@@ -51,7 +51,7 @@ export function Timeline({ tasks, catMap, today, onOpen }: { tasks: Task[]; catM
               return (
                 <div key={t.id} className="relative h-11 border-b border-border/60">
                   <button type="button" onClick={() => onOpen(t)} aria-label={`${t.title}: ${fmtDay(start, "d MMM")} — ${fmtDay(end, "d MMM")}, ${Math.round(p.ratio * 100)}%`}
-                    className={cx("absolute top-2.5 h-6 overflow-hidden rounded-pill border text-left text-[11px] leading-6", t.status === "done" ? "border-border bg-surface-3 text-text-subtle" : overdue ? "border-danger-fg/50 bg-danger-bg text-danger-fg" : t.kind === "goal" ? "border-gold/60 bg-gold-soft text-gold-text" : "border-accent/50 bg-accent-soft text-text")}
+                    className={cx("absolute top-2.5 h-6 overflow-hidden rounded-pill border text-left text-[11px] leading-6", t.status === "done" ? "border-border bg-surface-3 text-text-subtle" : overdue ? "border-danger-fg/50 bg-danger-bg text-danger-fg" : t.kind === "goal" ? "border-nebula-fg/50 bg-nebula-bg text-nebula-fg" : "border-accent/50 bg-accent-soft text-text")}
                     style={{ left, width: w }}>
                     <span className="absolute inset-y-0 left-0 bg-current/20" style={{ width: `${Math.round(p.ratio * 100)}%` }} aria-hidden />
                     <span className="relative truncate px-2">{w > 60 ? `${Math.round(p.ratio * 100)} %` : ""}</span>
