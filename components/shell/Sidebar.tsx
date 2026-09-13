@@ -93,7 +93,16 @@ export function Sidebar() {
           </button>
         </div>
       </aside>
-      <nav className="glass fixed inset-x-3 bottom-3 z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
+      <MobileNav />
+    </>
+  );
+}
+
+/** Нижняя навигация для телефона — общая для основного приложения, тренировок и финансов. */
+export function MobileNav() {
+  const path = usePathname();
+  return (
+    <nav className="glass fixed inset-x-3 bottom-3 z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
         {[...NAV.filter((n) => n.href !== "/settings"), { href: "/finance", label: "Финансы", key: "F", icon: Wallet }].map(({ href, label, icon: Icon }) => {
           const active = path?.startsWith(href);
           return (
@@ -102,7 +111,6 @@ export function Sidebar() {
             </Link>
           );
         })}
-      </nav>
-    </>
+    </nav>
   );
 }
