@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
-import { CalendarDays, ListChecks, Sun, Wallet, Moon, SunMedium, ExternalLink, Settings, Dumbbell } from "lucide-react";
+import { CalendarDays, ListChecks, Sun, Wallet, Moon, SunMedium, ExternalLink, Settings, Dumbbell, SquareKanban } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 
 const NAV = [
   { href: "/today", label: "Мой день", key: "T", icon: Sun },
   { href: "/calendar", label: "Календарь", key: "C", icon: CalendarDays },
   { href: "/list", label: "Список", key: "L", icon: ListChecks },
+  { href: "/board", label: "Доска", key: "B", icon: SquareKanban },
   { href: "/training", label: "Тренировки", key: "W", icon: Dumbbell },
   { href: "/settings", label: "Настройки", key: "S", icon: Settings },
 ] as const;
@@ -40,7 +41,7 @@ export function useNavHotkeys() {
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (e.key === "g" || e.key === "G") { armed = true; clearTimeout(timer); timer = setTimeout(() => (armed = false), 1200); return; }
       if (!armed) return;
-      const map: Record<string, string> = { t: "/today", c: "/calendar", l: "/list", f: "/finance", s: "/settings", w: "/training" };
+      const map: Record<string, string> = { t: "/today", c: "/calendar", l: "/list", b: "/board", f: "/finance", s: "/settings", w: "/training" };
       const to = map[e.key.toLowerCase()];
       if (to) { e.preventDefault(); router.push(to); }
       armed = false;
@@ -91,7 +92,7 @@ export function Sidebar() {
         {[...NAV.filter((n) => n.href !== "/settings"), { href: "/finance", label: "Финансы", key: "F", icon: Wallet }].map(({ href, label, icon: Icon }) => {
           const active = path?.startsWith(href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-w-14 flex-col items-center gap-0.5 rounded-md px-1.5 py-1.5 text-[11px]", active ? "text-accent-text" : "text-text-muted")}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-w-12 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px]", active ? "text-accent-text" : "text-text-muted")}>
               <Icon className="size-5" aria-hidden />{label}
             </Link>
           );

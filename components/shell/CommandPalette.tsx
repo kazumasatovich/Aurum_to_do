@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, Sun, Wallet } from "lucide-react";
+import { CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Wallet } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
 import { useTasks } from "@/lib/db/hooks";
@@ -38,6 +38,7 @@ export function CommandPalette() {
       { id: "today", label: "Мой день", hint: "G T", icon: Sun, run: go("/today"), group: "Переходы" },
       { id: "calendar", label: "Календарь", hint: "G C", icon: CalendarDays, run: go("/calendar"), group: "Переходы" },
       { id: "list", label: "Список задач", hint: "G L", icon: ListChecks, run: go("/list"), group: "Переходы" },
+      { id: "board", label: "Доска", hint: "G B", icon: SquareKanban, run: go("/board"), group: "Переходы" },
       { id: "training", label: "Тренировки", hint: "G W", icon: Dumbbell, run: go("/training"), group: "Переходы" },
       { id: "finance", label: "Финансы (отдельное окно)", hint: "G F", icon: Wallet, run: () => { setOpen(false); window.open("/finance", "aurum-finance", "width=1180,height=820"); }, group: "Переходы" },
       { id: "settings", label: "Настройки", hint: "G S", icon: Settings, run: go("/settings"), group: "Переходы" },

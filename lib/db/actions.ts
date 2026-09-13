@@ -74,6 +74,20 @@ export async function updateTask(id: string, patch: Partial<Task>) {
   });
 }
 
+/** Доска: перенос в колонку (статус) + новый порядок колонки одним батчем; при переносе в «Готово» срабатывает повтор. */
+export async function moveTaskOnBoard(id: string, status: TaskStatus, orderedIds: string[]) {
+  return db.transaction("rw", [db.tasks, db.outbox], async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return;
+    if (t.status !== status) {
+      await db.tasks.update(id, { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined });
+      if (t.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
+      if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence({ ...t, status });
+    }
+    await Promise.all(orderedIds.map((tid, i) => db.tasks.update(tid, { order: i })));
+  });
+}
+
 export async function softDeleteTask(id: string) {
   return db.tasks.update(id, { deletedAt: now(), updatedAt: now() });
 }

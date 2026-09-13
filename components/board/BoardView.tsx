@@ -1,0 +1,144 @@
+"use client";
+import { useMemo, useState } from "react";
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, Plus } from "lucide-react";
+import { Hero } from "@/components/shell/Hero";
+import { TaskDrawer } from "@/components/tasks/TaskDrawer";
+import { Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
+import { createTask, moveTaskOnBoard } from "@/lib/db/actions";
+import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
+import type { Category, Task, TaskStatus } from "@/lib/db/types";
+import { todayISO } from "@/lib/domain/dates";
+import { deadlineLabel, deadlineTone, taskProgress } from "@/lib/domain/tasks";
+
+const COLUMNS: { id: TaskStatus; title: string; hint: string }[] = [
+  { id: "todo", title: "Не начато", hint: "бэклог" },
+  { id: "doing", title: "В работе", hint: "не больше 3 — фокус" },
+  { id: "deferred", title: "Отложено", hint: "вернуться позже" },
+  { id: "done", title: "Готово", hint: "последние 30" },
+];
+const WIP_LIMIT = 3;
+
+export function BoardView() {
+  const ready = useDbReady();
+  const today = todayISO();
+  const tasks = useTasks();
+  const categories = useCategories();
+  const [open, setOpen] = useState<Task | null>(null);
+  const [cat, setCat] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [overCol, setOverCol] = useState<TaskStatus | null>(null);
+  const [adding, setAdding] = useState<{ col: TaskStatus; title: string } | null>(null);
+  const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const tops = useMemo(() => tasks.filter((t) => !t.parentId && (!cat || t.categoryId === cat)), [tasks, cat]);
+  const byCol = useMemo(() => {
+    const m: Record<TaskStatus, Task[]> = { todo: [], doing: [], deferred: [], done: [] };
+    for (const t of tops) m[t.status].push(t);
+    for (const k of Object.keys(m) as TaskStatus[]) m[k].sort((a, b) => a.order - b.order || (a.due?.date ?? "9").localeCompare(b.due?.date ?? "9"));
+    m.done = m.done.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? "")).slice(0, 30);
+    return m;
+  }, [tops]);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const active = activeId ? tasks.find((t) => t.id === activeId) : undefined;
+  const colOf = (id: string): TaskStatus | null => (COLUMNS.some((c) => c.id === id) ? (id as TaskStatus) : tasks.find((t) => t.id === id)?.status ?? null);
+
+  const onDragOver = (e: DragOverEvent) => setOverCol(e.over ? colOf(String(e.over.id)) : null);
+  const onDragEnd = async (e: DragEndEvent) => {
+    setActiveId(null); setOverCol(null);
+    if (!e.over) return;
+    const id = String(e.active.id), overId = String(e.over.id);
+    const toCol = colOf(overId); if (!toCol) return;
+    const list = byCol[toCol].filter((t) => t.id !== id).map((t) => t.id);
+    const idx = COLUMNS.some((c) => c.id === overId) ? list.length : Math.max(0, list.indexOf(overId));
+    list.splice(idx, 0, id);
+    await moveTaskOnBoard(id, toCol, list);
+  };
+  const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, categoryId: cat ?? undefined }); setAdding(null); };
+
+  const hero = (
+    <Hero>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold md:text-3xl">Доска</h1>
+          <p className="text-sm text-text-muted">{ready ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : "Kanban по статусам — загружаем…"}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Фильтр по категории">
+          <button type="button" onClick={() => setCat(null)} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
+          {categories.map((c) => <button key={c.id} type="button" onClick={() => setCat(cat === c.id ? null : c.id)} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
+        </div>
+      </div>
+    </Hero>
+  );
+  if (!ready) return <div className="space-y-4">{hero}<div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
+
+  return (
+    <div className="space-y-4">
+      {hero}
+      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e) => setActiveId(String(e.active.id))} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCol(null); }}>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {COLUMNS.map((col) => {
+            const items = byCol[col.id];
+            const overWip = col.id === "doing" && items.length > WIP_LIMIT;
+            return (
+              <Column key={col.id} id={col.id} title={col.title} hint={overWip ? `лимит ${WIP_LIMIT} превышен` : col.hint} count={items.length} highlight={overCol === col.id} warn={overWip}
+                footer={adding?.col === col.id ? (
+                  <form onSubmit={(e) => { e.preventDefault(); submitAdd(); }} className="flex gap-1.5">
+                    <input autoFocus value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setAdding(null)} placeholder="Название" aria-label={`Новое дело в «${col.title}»`} className="min-w-0 flex-1 rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm outline-none focus:border-accent" />
+                    <button type="submit" className="rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg">Добавить</button>
+                  </form>
+                ) : (
+                  <button type="button" onClick={() => setAdding({ col: col.id, title: "" })} className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-xs text-text-muted hover:bg-surface-2 hover:text-text"><Plus className="size-3.5" /> Добавить</button>
+                )}>
+                <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} />)}
+                </SortableContext>
+                {items.length === 0 && <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">Пусто — перетащи сюда</p>}
+              </Column>
+            );
+          })}
+        </div>
+        <DragOverlay dropAnimation={null}>{active ? <div className="surface rotate-1 px-3 py-2 text-sm font-medium shadow-3">{active.title}</div> : null}</DragOverlay>
+      </DndContext>
+      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется.</p>
+      {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function Column({ id, title, hint, count, highlight, warn, children, footer }: { id: TaskStatus; title: string; hint: string; count: number; highlight: boolean; warn: boolean; children: React.ReactNode; footer: React.ReactNode }) {
+  const { setNodeRef } = useDroppable({ id });
+  return (
+    <section ref={setNodeRef} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 p-2.5 transition-colors", highlight && "border-accent bg-accent-soft/40", warn && "border-caution-fg/50")}>
+      <div className="flex items-baseline justify-between px-1">
+        <h2 id={`col-${id}`} className="font-display text-base font-semibold">{title} <span className="ml-1 text-xs font-normal tnum text-text-subtle">{count}</span></h2>
+        <span className={cx("text-[11px]", warn ? "text-caution-fg" : "text-text-subtle")}>{hint}</span>
+      </div>
+      <div className="flex flex-1 flex-col gap-2">{children}</div>
+      {footer}
+    </section>
+  );
+}
+
+function BoardCard({ task, all, category, today, onOpen }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+  const progress = taskProgress(task, all);
+  const done = task.status === "done";
+  return (
+    <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", done && "opacity-70")}>
+      <button type="button" {...listeners} {...attributes} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
+      <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
+        <div className={cx("font-medium leading-snug", done && "line-through decoration-text-subtle")}>{task.title}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
+          {task.kind === "goal" && <span className="rounded-sm bg-gold-soft px-1 font-medium text-gold-text">цель</span>}
+          {category && <Chip color={category.color}>{category.name}</Chip>}
+          {task.due && <DeadlineBadge tone={deadlineTone(task.due.date, today, done)} label={deadlineLabel(task.due.date, today, done)} />}
+          {task.priority && <span className="font-medium text-text-subtle">{task.priority}</span>}
+          {task.rrule && <span aria-label="повтор">↻</span>}
+        </div>
+      </button>
+      {progress.total > 0 && <ProgressRing ratio={progress.ratio} size={30} stroke={3} label={`${task.title}: ${progress.done} из ${progress.total} подзадач`} />}
+    </article>
+  );
+}
