@@ -3,6 +3,7 @@ import { Checkbox, Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui
 import { AttachmentBadge, useFileDrop } from "@/components/tasks/Attachments";
 import { toggleTaskDone } from "@/lib/db/actions";
 import type { Category, Task } from "@/lib/db/types";
+import { describeRRule, parseRRule } from "@/lib/domain/recurrence";
 import { deadlineLabel, deadlineTone, taskProgress } from "@/lib/domain/tasks";
 
 const PRIORITY: Record<NonNullable<Task["priority"]>, string> = { A: "A · срочно и важно", B: "B · важно", C: "C · срочно", D: "D · шум" };
@@ -22,6 +23,8 @@ export function TaskCard({ task, all, category, today, onOpen, dense }: { task: 
           {category && <Chip color={category.color}>{category.name}</Chip>}
           {(task.due || done) && <DeadlineBadge tone={tone} label={deadlineLabel(task.due?.date, today, done)} />}
           {task.priority && <span title={PRIORITY[task.priority]} className="font-medium text-text-subtle">{task.priority}</span>}
+          {task.rrule && <span className="text-text-subtle" title={`Повтор: ${describeRRule(parseRRule(task.rrule))}`}>↻ {describeRRule(parseRRule(task.rrule))}</span>}
+          {task.reminders.some((r) => !r.fired) && <span className="text-text-subtle" aria-label="Есть напоминание">🔔</span>}
           {progress.total > 0 && <span className="tnum">{progress.done} из {progress.total} подзадач</span>}
           <AttachmentBadge task={task} files={task.attachmentIds.length} />
         </div>

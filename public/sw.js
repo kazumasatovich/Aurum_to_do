@@ -22,3 +22,13 @@ self.addEventListener("fetch", (e) => {
       .catch(async () => (await caches.match(req)) ?? (await caches.match("/today")) ?? (await caches.match("/offline")) ?? Response.error()));
   }
 });
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const href = (e.notification.data && e.notification.data.href) || "/today";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const c = list.find((w) => "focus" in w);
+    if (c) { c.navigate(href); return c.focus(); }
+    return self.clients.openWindow(href);
+  }));
+});

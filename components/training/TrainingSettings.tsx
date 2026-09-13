@@ -44,6 +44,7 @@ export function TrainingSettingsView() {
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" checked={settings.timerSound} onChange={(e) => setTrainingSetting("timerSound", e.target.checked)} className="accent-[var(--color-accent)]" /> звук таймера</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={settings.timerVibrate} onChange={(e) => setTrainingSetting("timerVibrate", e.target.checked)} className="accent-[var(--color-accent)]" /> вибрация</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={settings.gymReminder} onChange={(e) => setTrainingSetting("gymReminder", e.target.checked)} className="accent-[var(--color-accent)]" /> напоминать «в зал» за 15 мин до окна между парами</label>
         </div>
       </section>
       <section className="surface space-y-2 p-4" aria-labelledby="sw-h">

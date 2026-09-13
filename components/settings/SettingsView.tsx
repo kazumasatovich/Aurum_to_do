@@ -5,6 +5,7 @@ import { Button, Chip, cx } from "@/components/ui/primitives";
 import { CATEGORY_COLORS, CategoryPicker } from "@/components/tasks/CategoryPicker";
 import { ImportSchedule } from "@/components/settings/ImportSchedule";
 import { DataTools } from "@/components/settings/DataTools";
+import { Notifications } from "@/components/settings/Notifications";
 import { deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from "@/lib/db/actions";
 import { useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
 import type { CategoryKey, ClassRule } from "@/lib/db/types";
@@ -86,6 +87,8 @@ export function SettingsView() {
       </section>
 
       <ImportSchedule />
+
+      <Notifications />
 
       <section aria-labelledby="cats-h" className="space-y-3">
         <div className="flex items-baseline justify-between"><h2 id="cats-h" className="font-display text-xl font-semibold">Категории задач</h2><span className="text-xs text-text-muted">{categories.length}</span></div>

@@ -1,12 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Plus, Trash2, X } from "lucide-react";
+import { Bell, Plus, Trash2, X } from "lucide-react";
 import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
 import { createTask, softDeleteTask, toggleTaskDone, updateTask } from "@/lib/db/actions";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
 import { taskProgress } from "@/lib/domain/tasks";
+import { RRULE_PRESETS, formatRRule, parseRRule, presetKey, describeRRule } from "@/lib/domain/recurrence";
+import { REMINDER_PRESETS, fmtReminder } from "@/lib/reminders/presets";
+import { notificationState, requestNotifications } from "@/lib/reminders/notify";
 import { isoMinutes, minutesToIso } from "@/components/calendar/dnd";
 
 const STATUS: { v: TaskStatus; l: string }[] = [{ v: "todo", l: "Не начато" }, { v: "doing", l: "В работе" }, { v: "done", l: "Готово" }, { v: "deferred", l: "Отложено" }];
@@ -18,6 +21,14 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
   const progress = taskProgress(task, all);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const addSub = async () => { if (!newSub.trim()) return; await createTask({ title: newSub.trim(), parentId: task.id, categoryId: task.categoryId }); setNewSub(""); };
+  const rule = parseRRule(task.rrule);
+  const [customAt, setCustomAt] = useState("");
+  const [notif, setNotif] = useState(notificationState);
+  const addReminder = async (at: string | null) => {
+    if (!at || task.reminders.some((r) => r.at === at)) return;
+    await updateTask(task.id, { reminders: [...task.reminders, { at, fired: false }].sort((a, b) => (a.at < b.at ? -1 : 1)) });
+    if (notif === "default") setNotif(await requestNotifications());
+  };
   return (
     <div className="fixed inset-0 z-[var(--z-dialog)] flex justify-end bg-bg-0/50" onClick={onClose} role="presentation">
       <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title}
@@ -42,8 +53,38 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-text-muted">Дедлайн
-            <input type="date" value={task.due?.date ?? ""} min={today} onChange={(e) => updateTask(task.id, { due: e.target.value ? { date: e.target.value } : undefined })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum" />
+            <input type="date" value={task.due?.date ?? ""} min={today} onChange={(e) => updateTask(task.id, { due: e.target.value ? { date: e.target.value, time: task.due?.time } : undefined })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum" />
           </label>
+          <label className="flex flex-col gap-1 text-xs text-text-muted">Время
+            <input type="time" step={300} disabled={!task.due} value={task.due?.time ?? ""} onChange={(e) => task.due && updateTask(task.id, { due: { date: task.due.date, time: e.target.value || undefined } })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum disabled:opacity-50" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-text-muted">Повтор
+            <select value={presetKey(rule)} onChange={(e) => { const p = RRULE_PRESETS.find((x) => x.key === e.target.value); const r = p?.make(task.due?.date) ?? null; updateTask(task.id, { rrule: r ? formatRRule(r) : undefined, start: r ? task.start ?? task.due?.date ?? today : task.start }); }} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text">
+              {RRULE_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+              {presetKey(rule) === "custom" && <option value="custom">{describeRRule(rule)}</option>}
+            </select>
+          </label>
+          <div className="col-span-2 flex flex-col gap-1 text-xs text-text-muted"><span className="flex items-center gap-1"><Bell className="size-3.5" /> Напоминания</span>
+            {task.reminders.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {task.reminders.map((r) => (
+                  <li key={r.at} className={cx("inline-flex items-center gap-1 rounded-pill border border-border px-2 py-0.5 tnum", r.fired ? "text-text-subtle line-through" : "bg-surface-1 text-text")}>
+                    {fmtReminder(r.at)}
+                    <button type="button" onClick={() => updateTask(task.id, { reminders: task.reminders.filter((x) => x.at !== r.at) })} aria-label={`Убрать напоминание ${fmtReminder(r.at)}`} className="text-text-subtle hover:text-danger-fg"><X className="size-3" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {REMINDER_PRESETS.map((p) => { const at = p.at(task); return <button key={p.key} type="button" disabled={!at} onClick={() => addReminder(at)} className="rounded-pill border border-border bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-muted hover:border-accent hover:text-text disabled:opacity-40">{p.label}</button>; })}
+              <span className="inline-flex items-center gap-1">
+                <input type="datetime-local" value={customAt} onChange={(e) => setCustomAt(e.target.value)} aria-label="Своё время напоминания" className="rounded-md border border-border bg-surface-1 px-1.5 py-0.5 text-[11px] text-text tnum" />
+                <button type="button" disabled={!customAt} onClick={() => { addReminder(`${customAt}:00+03:00`); setCustomAt(""); }} className="rounded-pill border border-border bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-muted hover:border-accent hover:text-text disabled:opacity-40">Добавить</button>
+              </span>
+            </div>
+            {notif === "denied" && <p className="text-[11px] text-caution-fg">Системные уведомления запрещены в браузере — напоминания покажутся внутри приложения, пока оно открыто.</p>}
+            {notif === "default" && task.reminders.length > 0 && <button type="button" onClick={async () => setNotif(await requestNotifications())} className="self-start text-[11px] font-medium text-accent-text underline underline-offset-2">Разрешить системные уведомления</button>}
+          </div>
         </div>
         <fieldset className="relative grid grid-cols-3 gap-2 text-xs text-text-muted">
           <legend className="mb-1">Запланировать в календаре</legend>

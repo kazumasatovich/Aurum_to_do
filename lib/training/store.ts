@@ -10,7 +10,7 @@ import { plannedWorkouts } from "./plan";
 
 export const DEFAULT_TRAINING: TrainingSettings = {
   cycleStart: todayISO(), trainingDays: [1, 3, 5], weightKg: 72.2, bodyFatPct: 14, heightCm: 172, activityFactor: 1.5, surplusPct: 12,
-  timerSound: true, timerVibrate: true, timerVolume: 1, mesocycle: 1, startWeights: {},
+  timerSound: true, timerVibrate: true, timerVolume: 1, mesocycle: 1, startWeights: {}, gymReminder: true,
 };
 const KEYS = Object.keys(DEFAULT_TRAINING) as (keyof TrainingSettings)[];
 

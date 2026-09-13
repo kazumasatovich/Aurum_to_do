@@ -1,6 +1,7 @@
 // Мутации: одна функция = одна транзакция. Любая правка задачи со slot пишет Outbox (проекция в календарь).
 import { nanoid } from "nanoid";
 import { db } from "./index";
+import { nextOccurrence, parseRRule } from "@/lib/domain/recurrence";
 import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction } from "./types";
 
 const now = () => new Date().toISOString();
@@ -18,7 +19,32 @@ export async function setTaskStatus(id: string, status: TaskStatus) {
     const patch: Partial<Task> = { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined };
     await db.tasks.update(id, patch);
     if (t.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
+    if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence(t);
   });
+}
+
+/** Скользящий повтор: закрытая задача остаётся историей, следующая создаётся с новым дедлайном и «чистыми» подзадачами. */
+async function spawnNextOccurrence(t: Task) {
+  const rule = parseRRule(t.rrule);
+  if (!rule) return;
+  const base = t.due?.date ?? now().slice(0, 10);
+  const due = nextOccurrence(rule, base, t.start ?? base);
+  const seriesId = t.seriesId ?? t.id;
+  const exists = await db.tasks.filter((x) => x.seriesId === seriesId && x.status !== "done" && !x.deletedAt).count();
+  if (exists) return;
+  const shiftDays = Math.round((Date.parse(due) - Date.parse(base)) / 86_400_000);
+  const shiftIso = (iso: string) => { const d = new Date(iso); d.setUTCDate(d.getUTCDate() + shiftDays); return d.toISOString(); };
+  const next: Task = {
+    ...t, id: nanoid(), seriesId, status: "todo", completedAt: undefined, createdAt: now(), updatedAt: now(),
+    due: { ...(t.due ?? {}), date: due },
+    slot: t.slot ? { ...t.slot, start: shiftIso(t.slot.start), end: shiftIso(t.slot.end) } : undefined,
+    reminders: t.reminders.map((r) => ({ at: shiftIso(r.at), fired: false })),
+    attachmentIds: [], sync: undefined,
+  };
+  await db.tasks.add(next);
+  const kids = await db.tasks.filter((x) => x.parentId === t.id && !x.deletedAt).toArray();
+  if (kids.length) await db.tasks.bulkAdd(kids.map((k) => ({ ...k, id: nanoid(), parentId: next.id, status: "todo" as const, completedAt: undefined, createdAt: now(), updatedAt: now(), attachmentIds: [] })));
+  if (next.slot) await db.outbox.add({ entity: "task", entityId: next.id, op: "upsert", attempts: 0, createdAt: now() });
 }
 
 export async function toggleTaskDone(id: string) {
