@@ -1,0 +1,1471 @@
+{
+ "source": {
+  "file": "example.xlsx",
+  "reportMonth": "2026-08",
+  "currency": "RUB",
+  "note": "синтетические данные для разработки и CI"
+ },
+ "settings": {
+  "rule": {
+   "needs": 0.5,
+   "wants": 0.3,
+   "savings": 0.2
+  },
+  "savingsGoal": 0.2,
+  "monthStartDay": 1
+ },
+ "categories": [
+  {
+   "id": "cat-01",
+   "name": "Зарплата (основная)",
+   "group": "income",
+   "order": 0
+  },
+  {
+   "id": "cat-02",
+   "name": "Премия / бонусы",
+   "group": "income",
+   "order": 1
+  },
+  {
+   "id": "cat-03",
+   "name": "Подработка, фриланс",
+   "group": "income",
+   "order": 2
+  },
+  {
+   "id": "cat-04",
+   "name": "Пассивный доход (%, дивиденды)",
+   "group": "income",
+   "order": 3
+  },
+  {
+   "id": "cat-05",
+   "name": "Прочие поступления",
+   "group": "income",
+   "order": 4
+  },
+  {
+   "id": "cat-06",
+   "name": "Аренда / ипотека",
+   "group": "needs",
+   "order": 5
+  },
+  {
+   "id": "cat-07",
+   "name": "Коммунальные услуги",
+   "group": "needs",
+   "order": 6
+  },
+  {
+   "id": "cat-08",
+   "name": "Связь и интернет",
+   "group": "needs",
+   "order": 7
+  },
+  {
+   "id": "cat-09",
+   "name": "Продукты",
+   "group": "needs",
+   "order": 8
+  },
+  {
+   "id": "cat-10",
+   "name": "Транспорт / топливо",
+   "group": "needs",
+   "order": 9
+  },
+  {
+   "id": "cat-11",
+   "name": "Здоровье и лекарства",
+   "group": "needs",
+   "order": 10
+  },
+  {
+   "id": "cat-12",
+   "name": "Страхование",
+   "group": "needs",
+   "order": 11
+  },
+  {
+   "id": "cat-13",
+   "name": "Платежи по кредитам",
+   "group": "needs",
+   "order": 12
+  },
+  {
+   "id": "cat-14",
+   "name": "Дети и образование",
+   "group": "needs",
+   "order": 13
+  },
+  {
+   "id": "cat-15",
+   "name": "Хозтовары и быт",
+   "group": "needs",
+   "order": 14
+  },
+  {
+   "id": "cat-16",
+   "name": "Кафе и рестораны",
+   "group": "wants",
+   "order": 15
+  },
+  {
+   "id": "cat-17",
+   "name": "Одежда и обувь",
+   "group": "wants",
+   "order": 16
+  },
+  {
+   "id": "cat-18",
+   "name": "Развлечения и хобби",
+   "group": "wants",
+   "order": 17
+  },
+  {
+   "id": "cat-19",
+   "name": "Подписки и сервисы",
+   "group": "wants",
+   "order": 18
+  },
+  {
+   "id": "cat-20",
+   "name": "Красота и уход",
+   "group": "wants",
+   "order": 19
+  },
+  {
+   "id": "cat-21",
+   "name": "Спорт",
+   "group": "wants",
+   "order": 20
+  },
+  {
+   "id": "cat-22",
+   "name": "Путешествия",
+   "group": "wants",
+   "order": 21
+  },
+  {
+   "id": "cat-23",
+   "name": "Подарки",
+   "group": "wants",
+   "order": 22
+  },
+  {
+   "id": "cat-24",
+   "name": "Техника и гаджеты",
+   "group": "wants",
+   "order": 23
+  },
+  {
+   "id": "cat-25",
+   "name": "Прочее",
+   "group": "wants",
+   "order": 24
+  },
+  {
+   "id": "cat-26",
+   "name": "Подушка безопасности",
+   "group": "savings",
+   "order": 25
+  },
+  {
+   "id": "cat-27",
+   "name": "Инвестиции",
+   "group": "savings",
+   "order": 26
+  },
+  {
+   "id": "cat-28",
+   "name": "Крупная цель №1",
+   "group": "savings",
+   "order": 27
+  },
+  {
+   "id": "cat-29",
+   "name": "Крупная цель №2",
+   "group": "savings",
+   "order": 28
+  },
+  {
+   "id": "cat-30",
+   "name": "Досрочное погашение долга",
+   "group": "savings",
+   "order": 29
+  }
+ ],
+ "budgetPlans": [
+  {
+   "month": "2026-08",
+   "categoryId": "cat-01",
+   "planned": 25000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-02",
+   "planned": 6000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-03",
+   "planned": 30000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-04",
+   "planned": 20000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-05",
+   "planned": 5000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-06",
+   "planned": 15000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-07",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-08",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-09",
+   "planned": 12000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-10",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-11",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-12",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-13",
+   "planned": 13000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-14",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-15",
+   "planned": 1000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-16",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-17",
+   "planned": 2000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-18",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-19",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-20",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-21",
+   "planned": 3000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-22",
+   "planned": 10000,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-23",
+   "planned": 500,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-24",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-25",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-26",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-27",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-28",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-29",
+   "planned": 0,
+   "comment": null
+  },
+  {
+   "month": "2026-08",
+   "categoryId": "cat-30",
+   "planned": 0,
+   "comment": null
+  }
+ ],
+ "funds": [
+  {
+   "name": "Подушка безопасности",
+   "target": 60000,
+   "due": "2027-03-01",
+   "saved": 12000
+  }
+ ],
+ "paymentMethods": [
+  {
+   "id": "cash",
+   "name": "Наличные"
+  },
+  {
+   "id": "card",
+   "name": "Карта"
+  },
+  {
+   "id": "account",
+   "name": "Банковский счёт"
+  },
+  {
+   "id": "transfer",
+   "name": "Перевод"
+  },
+  {
+   "id": "wallet",
+   "name": "Онлайн-кошелёк"
+  },
+  {
+   "id": "credit_card",
+   "name": "Кредитная карта"
+  }
+ ],
+ "transactions": [
+  {
+   "date": "2026-07-03",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 150.0,
+   "method": "card",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-03",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 2000.0,
+   "method": "card",
+   "note": "В подушку",
+   "tags": []
+  },
+  {
+   "date": "2026-07-03",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 900.0,
+   "method": "card",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-07-04",
+   "type": "expense",
+   "categoryId": "cat-23",
+   "categoryName": "Подарки",
+   "amount": 150.0,
+   "method": "account",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-07-05",
+   "type": "expense",
+   "categoryId": "cat-21",
+   "categoryName": "Спорт",
+   "amount": 400.0,
+   "method": "card",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-07-05",
+   "type": "expense",
+   "categoryId": "cat-24",
+   "categoryName": "Техника и гаджеты",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-07-07",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 900.0,
+   "method": "cash",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-07-08",
+   "type": "expense",
+   "categoryId": "cat-11",
+   "categoryName": "Здоровье и лекарства",
+   "amount": 150.0,
+   "method": "card",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-07-09",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 1500.0,
+   "method": "card",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-12",
+   "type": "income",
+   "categoryId": "cat-04",
+   "categoryName": "Пассивный доход (%, дивиденды)",
+   "amount": 3000.0,
+   "method": "account",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-07-12",
+   "type": "expense",
+   "categoryId": "cat-21",
+   "categoryName": "Спорт",
+   "amount": 250.0,
+   "method": "account",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-13",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 1000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-07-13",
+   "type": "expense",
+   "categoryId": "cat-22",
+   "categoryName": "Путешествия",
+   "amount": 900.0,
+   "method": "account",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-14",
+   "type": "income",
+   "categoryId": "cat-02",
+   "categoryName": "Премия / бонусы",
+   "amount": 25000.0,
+   "method": "cash",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-07-15",
+   "type": "expense",
+   "categoryId": "cat-06",
+   "categoryName": "Аренда / ипотека",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Кафе",
+   "tags": []
+  },
+  {
+   "date": "2026-07-15",
+   "type": "income",
+   "categoryId": "cat-04",
+   "categoryName": "Пассивный доход (%, дивиденды)",
+   "amount": 3000.0,
+   "method": "card",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-07-17",
+   "type": "expense",
+   "categoryId": "cat-15",
+   "categoryName": "Хозтовары и быт",
+   "amount": 600.0,
+   "method": "account",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-07-17",
+   "type": "expense",
+   "categoryId": "cat-20",
+   "categoryName": "Красота и уход",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-18",
+   "type": "saving",
+   "categoryId": "cat-29",
+   "categoryName": "Крупная цель №2",
+   "amount": 1000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-07-18",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-07-18",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 1500.0,
+   "method": "account",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-07-19",
+   "type": "expense",
+   "categoryId": "cat-07",
+   "categoryName": "Коммунальные услуги",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-07-21",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 900.0,
+   "method": "card",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-07-21",
+   "type": "income",
+   "categoryId": "cat-04",
+   "categoryName": "Пассивный доход (%, дивиденды)",
+   "amount": 5000.0,
+   "method": "cash",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-07-21",
+   "type": "expense",
+   "categoryId": "cat-13",
+   "categoryName": "Платежи по кредитам",
+   "amount": 600.0,
+   "method": "account",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-07-22",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 150.0,
+   "method": "card",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-07-24",
+   "type": "income",
+   "categoryId": "cat-01",
+   "categoryName": "Зарплата (основная)",
+   "amount": 25000.0,
+   "method": "cash",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-07-25",
+   "type": "expense",
+   "categoryId": "cat-20",
+   "categoryName": "Красота и уход",
+   "amount": 900.0,
+   "method": "card",
+   "note": "Кафе",
+   "tags": []
+  },
+  {
+   "date": "2026-07-25",
+   "type": "income",
+   "categoryId": "cat-02",
+   "categoryName": "Премия / бонусы",
+   "amount": 25000.0,
+   "method": "cash",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-07-26",
+   "type": "expense",
+   "categoryId": "cat-15",
+   "categoryName": "Хозтовары и быт",
+   "amount": 400.0,
+   "method": "card",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-08-01",
+   "type": "expense",
+   "categoryId": "cat-07",
+   "categoryName": "Коммунальные услуги",
+   "amount": 400.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-08-02",
+   "type": "expense",
+   "categoryId": "cat-14",
+   "categoryName": "Дети и образование",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-08-02",
+   "type": "income",
+   "categoryId": "cat-03",
+   "categoryName": "Подработка, фриланс",
+   "amount": 3000.0,
+   "method": "cash",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-08-02",
+   "type": "expense",
+   "categoryId": "cat-21",
+   "categoryName": "Спорт",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-08-02",
+   "type": "expense",
+   "categoryId": "cat-24",
+   "categoryName": "Техника и гаджеты",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Кафе",
+   "tags": []
+  },
+  {
+   "date": "2026-08-03",
+   "type": "expense",
+   "categoryId": "cat-06",
+   "categoryName": "Аренда / ипотека",
+   "amount": 400.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-08-03",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 900.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-08-03",
+   "type": "expense",
+   "categoryId": "cat-15",
+   "categoryName": "Хозтовары и быт",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-08-03",
+   "type": "expense",
+   "categoryId": "cat-18",
+   "categoryName": "Развлечения и хобби",
+   "amount": 400.0,
+   "method": "card",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-08-06",
+   "type": "expense",
+   "categoryId": "cat-12",
+   "categoryName": "Страхование",
+   "amount": 150.0,
+   "method": "account",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-08-07",
+   "type": "expense",
+   "categoryId": "cat-13",
+   "categoryName": "Платежи по кредитам",
+   "amount": 600.0,
+   "method": "card",
+   "note": "Кафе",
+   "tags": []
+  },
+  {
+   "date": "2026-08-07",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 250.0,
+   "method": "card",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-08-08",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 2000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-08-10",
+   "type": "saving",
+   "categoryId": "cat-28",
+   "categoryName": "Крупная цель №1",
+   "amount": 2000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-08-11",
+   "type": "income",
+   "categoryId": "cat-03",
+   "categoryName": "Подработка, фриланс",
+   "amount": 5000.0,
+   "method": "card",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-08-11",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 1500.0,
+   "method": "card",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-08-13",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-08-14",
+   "type": "expense",
+   "categoryId": "cat-21",
+   "categoryName": "Спорт",
+   "amount": 600.0,
+   "method": "account",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-08-14",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 1000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-08-15",
+   "type": "income",
+   "categoryId": "cat-02",
+   "categoryName": "Премия / бонусы",
+   "amount": 5000.0,
+   "method": "card",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-08-17",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 2000.0,
+   "method": "cash",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-08-17",
+   "type": "saving",
+   "categoryId": "cat-28",
+   "categoryName": "Крупная цель №1",
+   "amount": 2000.0,
+   "method": "account",
+   "note": "В подушку",
+   "tags": []
+  },
+  {
+   "date": "2026-08-18",
+   "type": "expense",
+   "categoryId": "cat-13",
+   "categoryName": "Платежи по кредитам",
+   "amount": 250.0,
+   "method": "card",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-08-18",
+   "type": "expense",
+   "categoryId": "cat-07",
+   "categoryName": "Коммунальные услуги",
+   "amount": 1500.0,
+   "method": "card",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-08-19",
+   "type": "expense",
+   "categoryId": "cat-15",
+   "categoryName": "Хозтовары и быт",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-08-19",
+   "type": "expense",
+   "categoryId": "cat-22",
+   "categoryName": "Путешествия",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-08-22",
+   "type": "expense",
+   "categoryId": "cat-24",
+   "categoryName": "Техника и гаджеты",
+   "amount": 400.0,
+   "method": "card",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-08-23",
+   "type": "saving",
+   "categoryId": "cat-30",
+   "categoryName": "Досрочное погашение долга",
+   "amount": 1000.0,
+   "method": "account",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-08-23",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-08-23",
+   "type": "expense",
+   "categoryId": "cat-13",
+   "categoryName": "Платежи по кредитам",
+   "amount": 900.0,
+   "method": "account",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-09-01",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-09-03",
+   "type": "expense",
+   "categoryId": "cat-20",
+   "categoryName": "Красота и уход",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-09-05",
+   "type": "income",
+   "categoryId": "cat-01",
+   "categoryName": "Зарплата (основная)",
+   "amount": 25000.0,
+   "method": "cash",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-09-05",
+   "type": "expense",
+   "categoryId": "cat-25",
+   "categoryName": "Прочее",
+   "amount": 900.0,
+   "method": "account",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-09-06",
+   "type": "expense",
+   "categoryId": "cat-19",
+   "categoryName": "Подписки и сервисы",
+   "amount": 400.0,
+   "method": "cash",
+   "note": "Кафе",
+   "tags": []
+  },
+  {
+   "date": "2026-09-06",
+   "type": "saving",
+   "categoryId": "cat-26",
+   "categoryName": "Подушка безопасности",
+   "amount": 2000.0,
+   "method": "cash",
+   "note": "На цель",
+   "tags": []
+  },
+  {
+   "date": "2026-09-08",
+   "type": "expense",
+   "categoryId": "cat-06",
+   "categoryName": "Аренда / ипотека",
+   "amount": 600.0,
+   "method": "card",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-09-10",
+   "type": "expense",
+   "categoryId": "cat-17",
+   "categoryName": "Одежда и обувь",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-09-10",
+   "type": "expense",
+   "categoryId": "cat-06",
+   "categoryName": "Аренда / ипотека",
+   "amount": 400.0,
+   "method": "card",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-09-10",
+   "type": "income",
+   "categoryId": "cat-02",
+   "categoryName": "Премия / бонусы",
+   "amount": 25000.0,
+   "method": "card",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-09-11",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 150.0,
+   "method": "card",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-09-11",
+   "type": "expense",
+   "categoryId": "cat-07",
+   "categoryName": "Коммунальные услуги",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-09-11",
+   "type": "expense",
+   "categoryId": "cat-25",
+   "categoryName": "Прочее",
+   "amount": 1500.0,
+   "method": "account",
+   "note": "Такси",
+   "tags": []
+  },
+  {
+   "date": "2026-09-12",
+   "type": "income",
+   "categoryId": "cat-03",
+   "categoryName": "Подработка, фриланс",
+   "amount": 3000.0,
+   "method": "card",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-09-12",
+   "type": "income",
+   "categoryId": "cat-05",
+   "categoryName": "Прочие поступления",
+   "amount": 5000.0,
+   "method": "cash",
+   "note": "Подработка",
+   "tags": []
+  },
+  {
+   "date": "2026-09-13",
+   "type": "expense",
+   "categoryId": "cat-14",
+   "categoryName": "Дети и образование",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-09-16",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 900.0,
+   "method": "cash",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-09-16",
+   "type": "income",
+   "categoryId": "cat-01",
+   "categoryName": "Зарплата (основная)",
+   "amount": 3000.0,
+   "method": "cash",
+   "note": "Стипендия",
+   "tags": []
+  },
+  {
+   "date": "2026-09-17",
+   "type": "expense",
+   "categoryId": "cat-12",
+   "categoryName": "Страхование",
+   "amount": 150.0,
+   "method": "cash",
+   "note": "Подписка",
+   "tags": []
+  },
+  {
+   "date": "2026-09-21",
+   "type": "expense",
+   "categoryId": "cat-09",
+   "categoryName": "Продукты",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Магазин",
+   "tags": []
+  },
+  {
+   "date": "2026-09-22",
+   "type": "expense",
+   "categoryId": "cat-20",
+   "categoryName": "Красота и уход",
+   "amount": 900.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-09-23",
+   "type": "income",
+   "categoryId": "cat-04",
+   "categoryName": "Пассивный доход (%, дивиденды)",
+   "amount": 25000.0,
+   "method": "account",
+   "note": "Перевод",
+   "tags": []
+  },
+  {
+   "date": "2026-09-23",
+   "type": "expense",
+   "categoryId": "cat-21",
+   "categoryName": "Спорт",
+   "amount": 600.0,
+   "method": "account",
+   "note": "Проезд",
+   "tags": []
+  },
+  {
+   "date": "2026-09-23",
+   "type": "expense",
+   "categoryId": "cat-15",
+   "categoryName": "Хозтовары и быт",
+   "amount": 250.0,
+   "method": "cash",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-09-24",
+   "type": "expense",
+   "categoryId": "cat-16",
+   "categoryName": "Кафе и рестораны",
+   "amount": 250.0,
+   "method": "account",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-09-24",
+   "type": "expense",
+   "categoryId": "cat-12",
+   "categoryName": "Страхование",
+   "amount": 1500.0,
+   "method": "card",
+   "note": "Аптека",
+   "tags": []
+  },
+  {
+   "date": "2026-09-25",
+   "type": "expense",
+   "categoryId": "cat-07",
+   "categoryName": "Коммунальные услуги",
+   "amount": 400.0,
+   "method": "cash",
+   "note": "Книга",
+   "tags": []
+  },
+  {
+   "date": "2026-09-25",
+   "type": "expense",
+   "categoryId": "cat-10",
+   "categoryName": "Транспорт / топливо",
+   "amount": 150.0,
+   "method": "account",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-09-27",
+   "type": "expense",
+   "categoryId": "cat-22",
+   "categoryName": "Путешествия",
+   "amount": 1500.0,
+   "method": "cash",
+   "note": "Кино",
+   "tags": []
+  },
+  {
+   "date": "2026-09-28",
+   "type": "saving",
+   "categoryId": "cat-27",
+   "categoryName": "Инвестиции",
+   "amount": 1000.0,
+   "method": "card",
+   "note": "В подушку",
+   "tags": []
+  }
+ ],
+ "spheres": [
+  "Карьера",
+  "Финансы",
+  "Здоровье",
+  "Обучение",
+  "Семья",
+  "Дом",
+  "Личное",
+  "Проект",
+  "Отдых"
+ ],
+ "goals": [
+  {
+   "title": "Закрыть сессию без хвостов",
+   "kind": "goal",
+   "sphere": "Обучение",
+   "priority": "B",
+   "start": "2026-09-01",
+   "due": "2027-01-31",
+   "status": "doing",
+   "notes": null
+  },
+  {
+   "title": "Собрать подушку на 3 месяца",
+   "kind": "goal",
+   "sphere": "Финансы",
+   "priority": "A",
+   "start": "2026-09-01",
+   "due": "2027-06-01",
+   "status": "doing",
+   "notes": null
+  }
+ ],
+ "tasks": [
+  {
+   "title": "Сдать лабораторную по ОП",
+   "kind": "task",
+   "sphere": "Обучение",
+   "priority": "A",
+   "start": "2026-09-10",
+   "due": "2026-09-18",
+   "status": "todo",
+   "notes": null
+  },
+  {
+   "title": "Заполнить бюджет месяца",
+   "kind": "task",
+   "sphere": "Финансы",
+   "priority": "B",
+   "start": "2026-09-01",
+   "due": "2026-09-05",
+   "status": "done",
+   "notes": null
+  }
+ ],
+ "subtasks": [
+  {
+   "parent": "Сдать лабораторную по ОП",
+   "title": "Прочитать методичку",
+   "status": "done",
+   "due": null,
+   "notes": null
+  },
+  {
+   "parent": "Сдать лабораторную по ОП",
+   "title": "Написать код",
+   "status": "doing",
+   "due": "2026-09-16",
+   "notes": null
+  },
+  {
+   "parent": "Сдать лабораторную по ОП",
+   "title": "Оформить отчёт",
+   "status": "todo",
+   "due": "2026-09-18",
+   "notes": null
+  },
+  {
+   "parent": "Собрать подушку на 3 месяца",
+   "title": "Открыть накопительный счёт",
+   "status": "done",
+   "due": null,
+   "notes": null
+  },
+  {
+   "parent": "Собрать подушку на 3 месяца",
+   "title": "Настроить автоперевод",
+   "status": "todo",
+   "due": "2026-10-01",
+   "notes": null
+  }
+ ],
+ "habits": [
+  {
+   "name": "Зарядка 15 минут",
+   "checksThisWeek": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Чтение 20 страниц",
+   "checksThisWeek": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Записать расходы дня",
+   "checksThisWeek": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Без экрана после 22:00",
+   "checksThisWeek": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "Прогулка 8 000 шагов",
+   "checksThisWeek": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  }
+ ]
+}

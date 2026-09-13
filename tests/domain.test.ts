@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import scheduleSeed from "@/data/schedule/leti-5382-2026-autumn.json";
 import financeSeed from "@/data/finance/planner-import.json";
+
+// Сравнение с Excel имеет смысл только на настоящем planner-import.json; на примере (клон/CI) эти проверки пропускаются.
+const REAL_SEED = (financeSeed as { source: { file: string } }).source.file === "Финансовый планер.xlsx";
 import { mapFinance, mapPlanner, mapSchedule, type FinanceSeed, type ScheduleSeed } from "@/lib/seed/mappers";
 import { conflictGroups, expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
 import { deadlineLabel, deadlineTone, taskProgress, tasksSummary } from "@/lib/domain/tasks";
@@ -68,17 +71,17 @@ describe("tasks: дедлайны и прогресс (механика Excel «
     expect(deadlineTone("2026-09-11", TODAY, true)).toBe("none");
   });
   const { tasks } = mapPlanner(financeSeed as unknown as FinanceSeed, NOW, TODAY);
-  it("импорт планера: 3 цели + 3 задачи + 9 подзадач", () => {
+  it.skipIf(!REAL_SEED)("импорт планера: 3 цели + 3 задачи + 9 подзадач", () => {
     expect(tasks.filter((t) => !t.parentId)).toHaveLength(6);
     expect(tasks.filter((t) => t.parentId)).toHaveLength(9);
   });
-  it("прогресс: «Деплой бота» 1/3, «План тренировок» без подзадач и Готово → 100 %", () => {
+  it.skipIf(!REAL_SEED)("прогресс: «Деплой бота» 1/3, «План тренировок» без подзадач и Готово → 100 %", () => {
     const bot = tasks.find((t) => t.title === "Деплой бота на VPS")!;
     expect(taskProgress(bot, tasks)).toEqual({ done: 1, total: 3, ratio: 1 / 3 });
     const plan = tasks.find((t) => t.title === "Создать план тренировок")!;
     expect(taskProgress(plan, tasks).ratio).toBe(1);
   });
-  it("KPI планера: всего 6, выполнено 1, средний прогресс 5/9, просрочено (на 13.09) 3", () => {
+  it.skipIf(!REAL_SEED)("KPI планера: всего 6, выполнено 1, средний прогресс 5/9, просрочено (на 13.09) 3", () => {
     const s = tasksSummary(tasks, TODAY);
     expect(s.total).toBe(6); expect(s.done).toBe(1);
     expect(s.avgProgress).toBeCloseTo(5 / 9, 6);
@@ -87,7 +90,7 @@ describe("tasks: дедлайны и прогресс (механика Excel «
   });
 });
 
-describe("finance: суммы совпадают с Excel до рубля", () => {
+describe.skipIf(!REAL_SEED)("finance: суммы совпадают с Excel до рубля", () => {
   const { finCategories, budgetPlans, transactions, finSettings } = mapFinance(financeSeed as unknown as FinanceSeed, NOW);
   const s = monthSummary("2026-08", finCategories, budgetPlans, transactions, finSettings);
   it("август 2026: доходы 28 551, обязательные 7 850, переменные 26 512, сбережения 0, свободно −5 811", () => {

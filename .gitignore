@@ -51,3 +51,5 @@ next-env.d.ts
 /.figma-payload.json
 /docs/gauntlet/last-run.json
 /docs/gauntlet/report.json
+!/data/finance/planner-import.example.json
+/public/workers/

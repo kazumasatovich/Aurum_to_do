@@ -12,7 +12,8 @@ export async function ensureSeededOffMain(): Promise<boolean> {
   if (typeof Worker === "undefined") return ensureSeeded();
   return new Promise<boolean>((resolve) => {
     let w: Worker;
-    try { w = new Worker(new URL("./seed.worker.ts", import.meta.url)); } catch { resolve(ensureSeeded()); return; }
+    // Воркер собран отдельно (scripts/build-worker.mjs → public/workers/seed.js): new Worker(new URL(...)) вешает next build.
+    try { w = new Worker("/workers/seed.js"); } catch { resolve(ensureSeeded()); return; }
     const fallback = () => { w.terminate(); resolve(ensureSeeded()); };
     w.onmessage = (e: MessageEvent<{ ok: boolean; seeded?: boolean }>) => { w.terminate(); if (e.data.ok) resolve(Boolean(e.data.seeded)); else resolve(ensureSeeded()); };
     w.onerror = fallback;
