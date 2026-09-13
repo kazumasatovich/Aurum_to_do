@@ -16,6 +16,7 @@ import { deadlineTone, tasksSummary } from "@/lib/domain/tasks";
 import { WorkoutCard } from "@/components/today/WorkoutCard";
 import { Hero } from "@/components/shell/Hero";
 import { FocusStats } from "@/components/focus/FocusStats";
+import { Review } from "@/components/today/Review";
 import { Orbital } from "@/components/three/Orbital";
 import { Tilt } from "@/components/three/Tilt";
 
@@ -68,7 +69,8 @@ export function TodayView() {
   const windows = useMemo(() => freeWindows(occ, "08:00", "23:00"), [occ]);
   const tops = tasks.filter((t) => !t.parentId);
   const weekEnd = addISODays(mondayOf(today), 6);
-  const focus = tops.filter((t) => t.status !== "done" && t.due && t.due.date <= weekEnd).sort((a, b) => (a.due!.date < b.due!.date ? -1 : 1));
+  const focusDay = tops.filter((t) => t.status !== "done" && t.focusDate === today);
+  const focus = [...focusDay, ...tops.filter((t) => t.status !== "done" && t.due && t.due.date <= weekEnd && t.focusDate !== today).sort((a, b) => (a.due!.date < b.due!.date ? -1 : 1))];
   const overdue = focus.filter((t) => deadlineTone(t.due?.date, today) === "overdue");
   const summary = tasksSummary(tasks, today);
   const parity = semester ? weekParity(today, semester.parityAnchor) : 1;
@@ -89,6 +91,7 @@ export function TodayView() {
   return (
     <div className="space-y-6">
       {hero}
+      <Review today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />
 
       {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
 
@@ -124,7 +127,7 @@ export function TodayView() {
 
         <section aria-labelledby="tasks-h" className="space-y-3">
           <div className="flex items-baseline justify-between">
-            <h2 id="tasks-h" className="font-display text-xl font-semibold">Дедлайны недели</h2>
+            <h2 id="tasks-h" className="font-display text-xl font-semibold">{focusDay.length ? "Фокус дня и дедлайны" : "Дедлайны недели"}</h2>
             <Link href="/list" className="text-sm text-text-muted hover:text-text">Все задачи →</Link>
           </div>
           {overdue.length > 0 && <p className={cx("rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg")}>Просрочено: {overdue.length}. Начни с самой старой — «{overdue[0].title}».</p>}

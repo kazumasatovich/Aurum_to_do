@@ -227,3 +227,6 @@ export async function updateFinSettings(patch: Partial<Omit<import("./types").Fi
 }
 
 export const putSetting = (key: string, value: unknown) => db.settings.put({ key, value });
+
+/** Фокус дня: пометить/снять задачу на дату (undefined — снять). */
+export const setFocusDay = (id: string, date: string | undefined) => db.tasks.update(id, { focusDate: date, updatedAt: now() });

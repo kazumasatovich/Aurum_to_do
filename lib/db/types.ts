@@ -27,6 +27,7 @@ export interface Task {
   slot?: { start: ISODateTime; end: ISODateTime; allDay?: boolean };
   rrule?: string;
   seriesId?: Id;
+  focusDate?: ISODate; // «фокус дня» из утреннего обзора
   reminders: { at: ISODateTime; fired?: boolean }[];
   links: { url: string; title?: string }[];
   attachmentIds: Id[];
