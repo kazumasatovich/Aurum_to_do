@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
@@ -38,6 +38,33 @@ export function ListView() {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Task | null>(null);
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  // ?open=<id> из палитры/уведомления, ?new=1 — быстрое добавление; N — новое дело; J/K — по карточкам, E — открыть, X — выполнить.
+  const [consumed, setConsumed] = useState(false);
+  if (ready && !consumed && tasks.length > 0) {
+    setConsumed(true);
+    const sp = new URLSearchParams(window.location.search);
+    const id = sp.get("open"); const t = id ? tasks.find((x) => x.id === id) : undefined;
+    if (t) setOpen(t);
+    if (sp.get("new")) setAdding(true);
+    if (id || sp.get("new")) window.history.replaceState(null, "", "/list");
+  }
+  useEffect(() => {
+    const rows = () => [...document.querySelectorAll<HTMLElement>("article button.min-w-0")];
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      if (document.querySelector("[role=dialog]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "n") { e.preventDefault(); setAdding(true); return; }
+      const list = rows(); if (!list.length) return;
+      const cur = list.findIndex((b) => b === document.activeElement || b.contains(document.activeElement));
+      if (k === "j" || k === "k") { e.preventDefault(); const next = k === "j" ? Math.min(list.length - 1, cur + 1) : Math.max(0, cur - 1); list[next].focus(); list[next].scrollIntoView({ block: "nearest" }); }
+      else if (k === "e" && cur >= 0) { e.preventDefault(); list[cur].click(); }
+      else if (k === "x" && cur >= 0) { e.preventDefault(); list[cur].closest("article")?.querySelector<HTMLElement>("[role=checkbox]")?.click(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const tops = tasks.filter((t) => !t.parentId && (showDone || t.status !== "done"));
   const goals = tops.filter((t) => t.kind === "goal");
   const plain = tops.filter((t) => t.kind !== "goal").sort((a, b) => (a.due?.date ?? "9") < (b.due?.date ?? "9") ? -1 : 1);
