@@ -5,6 +5,21 @@ import { todayISO } from "@/lib/domain/dates";
 
 export const SEED_VERSION = 4;
 
+/** Как ensureSeeded, но тяжёлую часть выполняет Web Worker (главный поток свободен для первой отрисовки). Фолбэк — inline. */
+export async function ensureSeededOffMain(): Promise<boolean> {
+  const marker = await db.settings.get("seed.version");
+  if (((marker?.value as number | undefined) ?? 0) >= SEED_VERSION) return false;
+  if (typeof Worker === "undefined") return ensureSeeded();
+  return new Promise<boolean>((resolve) => {
+    let w: Worker;
+    try { w = new Worker(new URL("./seed.worker.ts", import.meta.url)); } catch { resolve(ensureSeeded()); return; }
+    const fallback = () => { w.terminate(); resolve(ensureSeeded()); };
+    w.onmessage = (e: MessageEvent<{ ok: boolean; seeded?: boolean }>) => { w.terminate(); if (e.data.ok) resolve(Boolean(e.data.seeded)); else resolve(ensureSeeded()); };
+    w.onerror = fallback;
+    w.postMessage("seed");
+  });
+}
+
 export async function ensureSeeded(): Promise<boolean> {
   const marker = await db.settings.get("seed.version");
   const current = (marker?.value as number | undefined) ?? 0;

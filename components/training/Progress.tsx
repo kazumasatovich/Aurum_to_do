@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { ChartFrame } from "@/components/finance/charts";
+import { ChartFrame } from "@/components/finance/ChartFrame";
 import { EmptyState, cx } from "@/components/ui/primitives";
 import { useTraining } from "@/components/training/TrainingShell";
 import { addISODays, fmtDay, mondayOf, todayISO } from "@/lib/domain/dates";

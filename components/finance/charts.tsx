@@ -1,30 +1,12 @@
 "use client";
 // Диаграммы финансов по правилам dataviz: тонкие марки, зазор 2px, легенда + прямые подписи, таблица-альтернатива, tooltip.
-import { useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { cx } from "@/components/ui/primitives";
+import { ChartFrame } from "@/components/finance/ChartFrame";
 import { fmtMoney } from "@/lib/domain/dates";
 
 const GROUP_COLOR = { needs: "var(--color-chart-needs)", wants: "var(--color-chart-wants)", savings: "var(--color-chart-savings)", income: "var(--color-chart-income)" } as const;
 const money = (v: unknown) => fmtMoney(Number(v ?? 0));
 const tooltipStyle = { background: "var(--color-surface-3)", border: "1px solid var(--color-border-strong)", borderRadius: 12, color: "var(--color-text)", fontSize: 12, boxShadow: "var(--shadow-2)" };
-
-export function ChartFrame({ title, subtitle, children, table }: { title: string; subtitle?: string; children: React.ReactNode; table: { head: string[]; rows: (string | number)[][] } }) {
-  const [showTable, setShowTable] = useState(false);
-  const id = useId();
-  return (
-    <figure className="surface flex flex-col gap-2 p-4" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
-      <figcaption className="flex items-start justify-between gap-2">
-        <div><div id={`${id}-t`} className="font-display text-base font-semibold">{title}</div>{subtitle && <div id={`${id}-d`} className="text-xs text-text-muted">{subtitle}</div>}</div>
-        <button type="button" onClick={() => setShowTable(!showTable)} className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline" aria-pressed={showTable}>{showTable ? "график" : "таблица"}</button>
-      </figcaption>
-      {showTable ? (
-        <table className="text-sm"><thead><tr className="text-left text-xs text-text-muted">{table.head.map((h) => <th key={h} className="py-1 pr-3 font-medium">{h}</th>)}</tr></thead>
-          <tbody>{table.rows.map((r, i) => <tr key={i} className="border-t border-border">{r.map((c, j) => <td key={j} className={cx("py-1 pr-3 tnum", j > 0 && "text-right")}>{c}</td>)}</tr>)}</tbody></table>
-      ) : children}
-    </figure>
-  );
-}
 
 /** «Структура расходов за месяц» — кольцо: обязательные / переменные / сбережения. */
 export function ExpenseStructure({ needs, wants, savings }: { needs: number; wants: number; savings: number }) {

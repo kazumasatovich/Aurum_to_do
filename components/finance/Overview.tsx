@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { KpiTile, cx } from "@/components/ui/primitives";
-import { BalanceByMonth, ExpenseStructure, PlanVsFact } from "@/components/finance/charts";
+import { BalanceByMonth, ExpenseStructure, PlanVsFact } from "@/components/finance/charts.lazy";
 import { useFinance } from "@/components/finance/FinanceShell";
 import { QuickTransaction } from "@/components/finance/QuickTransaction";
 import { Coin } from "@/components/three/Coin";

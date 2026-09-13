@@ -9,7 +9,7 @@ import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import type { Task } from "@/lib/db/types";
 import { Habits } from "@/components/today/Habits";
 import { Button, EmptyState, KpiTile, cx } from "@/components/ui/primitives";
-import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
+import { useDbReady, useTodayBundle } from "@/lib/db/hooks";
 import { currentMinutes, fmtDay, hhmmToMinutes, todayISO, addISODays, mondayOf } from "@/lib/domain/dates";
 import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
 import { deadlineTone, tasksSummary } from "@/lib/domain/tasks";
@@ -34,12 +34,13 @@ export function TodayView() {
   const now = useClock();
   const today = todayISO(now);
   const minutes = currentMinutes(now);
-  const semester = useSemester();
-  const rules = useClassRules();
-  const courses = useCourses();
-  const attendance = useAttendance(today, today);
-  const tasks = useTasks();
-  const categories = useCategories();
+  const bundle = useTodayBundle(today);
+  const semester = bundle?.semester;
+  const rules = useMemo(() => bundle?.rules ?? [], [bundle]);
+  const courses = useMemo(() => bundle?.courses ?? [], [bundle]);
+  const attendance = useMemo(() => bundle?.attendance ?? [], [bundle]);
+  const tasks = useMemo(() => bundle?.tasks ?? [], [bundle]);
+  const categories = useMemo(() => bundle?.categories ?? [], [bundle]);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Task | null>(null);
   useEffect(() => {

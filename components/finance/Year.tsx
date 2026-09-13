@@ -1,5 +1,5 @@
 "use client";
-import { BalanceByMonth } from "@/components/finance/charts";
+import { BalanceByMonth } from "@/components/finance/charts.lazy";
 import { useFinance } from "@/components/finance/FinanceShell";
 import { useTransactions } from "@/lib/db/hooks";
 import { fmtMoney } from "@/lib/domain/dates";

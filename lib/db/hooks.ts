@@ -2,14 +2,24 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "./index";
-import { ensureSeeded } from "./seed";
+import { ensureSeededOffMain } from "./seed";
 
 /** Ждём сид при первом запуске; пока не готово — показываем скелет. */
 export function useDbReady() {
   const [ready, setReady] = useState(false);
-  useEffect(() => { let on = true; ensureSeeded().finally(() => on && setReady(true)); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; ensureSeededOffMain().finally(() => on && setReady(true)); return () => { on = false; }; }, []);
   return ready;
 }
+
+/** Всё для «Моего дня» одним live-query → одна перерисовка вместо шести (Dexie следит за всеми затронутыми таблицами). */
+export const useTodayBundle = (today: string) => useLiveQuery(async () => {
+  const [semester, rules, courses, attendance, tasks, categories] = await Promise.all([
+    db.semesters.get("current"), db.classRules.toArray(), db.courses.toArray(),
+    db.classAttendance.where("date").between(today, today, true, true).toArray(),
+    db.tasks.filter((t) => !t.deletedAt).toArray(), db.categories.orderBy("order").toArray(),
+  ]);
+  return { semester, rules, courses, attendance, tasks, categories };
+}, [today]);
 
 export const useSemester = () => useLiveQuery(() => db.semesters.get("current"), []);
 export const useCourses = () => useLiveQuery(() => db.courses.toArray(), []) ?? [];
