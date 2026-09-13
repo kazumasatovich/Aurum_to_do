@@ -35,3 +35,9 @@ export const useTransactions = () => useLiveQuery(() => db.transactions.filter((
 export const useFinSettings = () => useLiveQuery(() => db.finSettings.get("default"), []);
 export const useFunds = () => useLiveQuery(() => db.sinkingFunds.filter((f) => !f.archived).toArray(), []) ?? [];
 export const useAttachments = (taskId: string) => useLiveQuery(() => db.attachments.where("taskId").equals(taskId).toArray(), [taskId]) ?? [];
+
+/** Произвольная настройка из таблицы settings (JSON-значение) с дефолтом. */
+export function useSetting<T>(key: string, fallback: T): T {
+  const row = useLiveQuery(() => db.settings.get(key), [key]);
+  return (row?.value as T | undefined) ?? fallback;
+}

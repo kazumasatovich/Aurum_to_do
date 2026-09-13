@@ -16,6 +16,8 @@ const NAV = [
   { href: "/finance/budget", label: "Бюджет" },
   { href: "/finance/year", label: "Год" },
   { href: "/finance/funds", label: "Фонды" },
+  { href: "/finance/forecast", label: "Прогноз" },
+  { href: "/finance/debts", label: "Рассрочка" },
   { href: "/finance/settings", label: "Настройки" },
 ];
 

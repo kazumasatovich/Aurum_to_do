@@ -225,3 +225,5 @@ export async function updateFinSettings(patch: Partial<Omit<import("./types").Fi
   const cur = await db.finSettings.get("default");
   await db.finSettings.put({ key: "default", currency: "RUB", rule: { needs: 0.5, wants: 0.3, savings: 0.2 }, savingsGoal: 0.2, monthStartDay: 1, ...cur, ...patch });
 }
+
+export const putSetting = (key: string, value: unknown) => db.settings.put({ key, value });

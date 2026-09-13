@@ -1,6 +1,6 @@
 "use client";
 // Диаграммы финансов по правилам dataviz: тонкие марки, зазор 2px, легенда + прямые подписи, таблица-альтернатива, tooltip.
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame } from "@/components/finance/ChartFrame";
 import { fmtMoney } from "@/lib/domain/dates";
 
@@ -71,6 +71,30 @@ export function BalanceByMonth({ rows }: { rows: { month: string; balance: numbe
               {data.map((r) => <Cell key={r.month} fill={r.balance < 0 ? "var(--color-danger-fg)" : "var(--color-chart-income)"} />)}
             </Bar>
           </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartFrame>
+  );
+}
+
+/** Прогноз: столбцы — остаток на счету по месяцам, линия — долг по рассрочке. */
+export function ForecastChart({ rows }: { rows: { month: string; balance: number; debt: number; income: number; expenses: number; payment: number }[] }) {
+  const M = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const data = rows.map((r) => ({ ...r, name: `${M[Number(r.month.slice(5, 7)) - 1]} ${r.month.slice(2, 4)}` }));
+  return (
+    <ChartFrame title="Остаток и долг по месяцам" subtitle="столбцы — остаток на счету на конец месяца, линия — долг по рассрочке" table={{ head: ["Месяц", "Доход", "Расходы", "Платёж", "Остаток", "Долг"], rows: data.map((r) => [r.name, fmtMoney(r.income), fmtMoney(r.expenses), fmtMoney(r.payment), fmtMoney(r.balance), fmtMoney(r.debt)]) }}>
+      <div className="h-60">
+        <ResponsiveContainer>
+          <ComposedChart data={data} margin={{ left: 8, right: 8, top: 8, bottom: 0 }} barCategoryGap={6}>
+            <CartesianGrid vertical={false} stroke="var(--color-chart-grid)" />
+            <XAxis dataKey="name" tick={{ fill: "var(--color-text-muted)", fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: "var(--color-text-subtle)", fontSize: 10 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
+            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--color-accent-soft)" }} formatter={money} />
+            <Bar dataKey="balance" name="Остаток" isAnimationActive={false} radius={4} barSize={16}>
+              {data.map((r) => <Cell key={r.month} fill={r.balance < 0 ? "var(--color-danger-fg)" : "var(--color-chart-income)"} />)}
+            </Bar>
+            <Line type="monotone" dataKey="debt" name="Долг" stroke="var(--color-chart-wants)" strokeWidth={2} dot={{ r: 3, fill: "var(--color-chart-wants)", strokeWidth: 0 }} isAnimationActive={false} />
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
     </ChartFrame>
