@@ -21,9 +21,10 @@ npm run dev   # http://localhost:3000 (tokens.css собирается авто�
 - [docs/gauntlet/](docs/gauntlet/) — отчёты итераций Propose → Build → Critique → Refine → Validate
 - [docs/decisions.md](docs/decisions.md) — журнал решений
 - [docs/deploy.md](docs/deploy.md) — деплой на Vercel, CI, заголовки безопасности
+- [docs/gauntlet/iter-6.md](docs/gauntlet/iter-6.md) — последняя итерация: Pomodoro, обзоры дня, подсказки, таймлайн
 - [data/schedule/README.md](data/schedule/README.md) — разбор расписания группы 5382
 - [user-profile.yaml](user-profile.yaml) — профиль пользователя (ground truth персонализации)
 - Notion-хаб: страница «Aurum · Hub» (архитектура, дизайн-система, финансы, решения, база «Модули · Gauntlet»)
 
 ## Структура кода
-`app/(app)` — Мой день / Календарь / Список / Доска / Настройки · `app/(finance)` — Финансы (обзор, транзакции, бюджет, год, фонды, прогноз, рассрочка, настройки + экспорт .xlsx; своя оболочка, отдельное окно) · `app/(training)` — Тренировки (мезоцикл из `vibecode/massanabor`, домен в `lib/training`) · `components/` — UI по компонентам Figma (`components/three` — Orbital/Coin/Plates/Tilt, `components/shell/Hero` — герой с LCP-аурой) · `lib/db` — Dexie-схема, сид, мутации · `lib/domain` — чистые правила · `lib/seed` — мапперы seed-JSON · `lib/nlp` — быстрый ввод · `lib/reminders` — уведомления и тосты · `lib/finance` — экспорт .xlsx · `scripts/` — токены, Figma-синк, анализ .ics/.xlsx · `tests/` — vitest.
+`app/(app)` — Мой день (обзоры дня, подсказки, фокус) / Календарь / Список (список · матрица · таймлайн) / Доска / Настройки · `app/(finance)` — Финансы (обзор, транзакции, бюджет, год, фонды, прогноз, рассрочка, настройки + экспорт .xlsx; своя оболочка, отдельное окно) · `app/(training)` — Тренировки (мезоцикл из `vibecode/massanabor`, домен в `lib/training`) · `components/` — UI по компонентам Figma (`components/three` — Orbital/Coin/Plates/Tilt, `components/shell/Hero` — герой с LCP-аурой) · `lib/db` — Dexie-схема, сид, мутации · `lib/domain` — чистые правила · `lib/seed` — мапперы seed-JSON · `lib/nlp` — быстрый ввод · `lib/reminders` — уведомления и тосты · `lib/focus` — Pomodoro · `lib/finance` — экспорт .xlsx · `scripts/` — токены, Figma-синк, анализ .ics/.xlsx · `tests/` — vitest.
