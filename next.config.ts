@@ -7,7 +7,7 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://icons.duckduckgo.com",
   "font-src 'self' data:",
   "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com",
   "worker-src 'self' blob:",

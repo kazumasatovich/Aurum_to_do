@@ -15,20 +15,25 @@ const NAV = [
 ] as const;
 
 type Theme = "dark" | "light";
+export type ThemePref = Theme | "system";
 const listeners = new Set<() => void>();
-const readTheme = (): Theme => { try { const s = localStorage.getItem("aurum.theme"); if (s === "light" || s === "dark") return s; } catch {} return "dark"; };
-const subscribe = (cb: () => void) => { listeners.add(cb); window.addEventListener("storage", cb); return () => { listeners.delete(cb); window.removeEventListener("storage", cb); }; };
+const readPref = (): ThemePref => { try { const s = localStorage.getItem("aurum.theme"); if (s === "light" || s === "dark" || s === "system") return s; } catch {} return "dark"; };
+const systemTheme = (): Theme => (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark");
+const resolve = (p: ThemePref): Theme => (p === "system" ? systemTheme() : p);
+const subscribe = (cb: () => void) => {
+  listeners.add(cb); window.addEventListener("storage", cb);
+  const mq = window.matchMedia?.("(prefers-color-scheme: light)"); mq?.addEventListener("change", cb);
+  return () => { listeners.delete(cb); window.removeEventListener("storage", cb); mq?.removeEventListener("change", cb); };
+};
 
-/** Тема через useSyncExternalStore: серверный снимок — dark (как в <html>), клиент читает localStorage без гидрационных расхождений. */
+/** Тема через useSyncExternalStore: серверный снимок — dark (как в <html>), клиент читает localStorage; «system» следует prefers-color-scheme. */
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
+  const pref = useSyncExternalStore(subscribe, readPref, () => "dark" as ThemePref);
+  const theme = useSyncExternalStore(subscribe, () => resolve(readPref()), () => "dark" as Theme);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  const toggle = () => {
-    const n: Theme = theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("aurum.theme", n); } catch {}
-    listeners.forEach((cb) => cb());
-  };
-  return { theme, toggle };
+  const setPref = (n: ThemePref) => { try { localStorage.setItem("aurum.theme", n); } catch {} listeners.forEach((cb) => cb()); };
+  const toggle = () => setPref(theme === "dark" ? "light" : "dark");
+  return { theme, pref, setPref, toggle };
 }
 
 /** Хоткеи навигации в стиле Linear: G затем T/C/L/F; ? — подсказка. */

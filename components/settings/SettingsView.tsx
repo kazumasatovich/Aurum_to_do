@@ -7,7 +7,10 @@ import { ImportSchedule } from "@/components/settings/ImportSchedule";
 import { DataTools } from "@/components/settings/DataTools";
 import { Notifications } from "@/components/settings/Notifications";
 import { deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from "@/lib/db/actions";
-import { useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
+import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
+import { useTheme, type ThemePref } from "@/components/shell/Sidebar";
+import { expandRules } from "@/lib/domain/schedule";
+import { todayISO } from "@/lib/domain/dates";
 import type { CategoryKey, ClassRule } from "@/lib/db/types";
 import { conflictGroups } from "@/lib/domain/schedule";
 
@@ -34,6 +37,20 @@ export function SettingsView() {
   const conflicts = useMemo(() => new Set(conflictGroups(rules.filter((r) => r.enabled)).flat().map((r) => r.id)), [rules]);
   const byCourse = useMemo(() => { const m = new Map<string, ClassRule[]>(); for (const r of rules) m.set(r.courseCode, [...(m.get(r.courseCode) ?? []), r]); return m; }, [rules]);
   const usage = useMemo(() => { const m = new Map<string, number>(); for (const t of tasks) if (t.categoryId) m.set(t.categoryId, (m.get(t.categoryId) ?? 0) + 1); return m; }, [tasks]);
+  const { pref, setPref } = useTheme();
+  const today = todayISO();
+  const attendance = useAttendance(semester?.start ?? today, today);
+  // Посещаемость: прошедшие пары предмета с начала семестра и сколько из них отмечено «не пойду».
+  const stats = useMemo(() => {
+    const m = new Map<string, { total: number; skipped: number }>();
+    if (!semester) return m;
+    for (const o of expandRules(rules, semester.start, today, semester.parityAnchor, { attendance })) {
+      const s = m.get(o.courseCode) ?? { total: 0, skipped: 0 };
+      s.total += 1; if (o.attendance === "skipping") s.skipped += 1;
+      m.set(o.courseCode, s);
+    }
+    return m;
+  }, [rules, semester, today, attendance]);
   if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
   const enabledRules = rules.filter((r) => r.enabled).length;
   return (
@@ -60,7 +77,7 @@ export function SettingsView() {
                   <span className="h-8 w-[3px] rounded-full" style={{ background: `var(--color-cat-${c.color}-fill)` }} aria-hidden />
                   <button type="button" onClick={() => setOpenCourse(open ? null : c.code)} className="min-w-0 flex-1 text-left" aria-expanded={open}>
                     <div className="flex items-center gap-2"><span className="font-display font-semibold">{c.code}</span><span className="truncate text-sm text-text-muted">{c.title}</span></div>
-                    <div className="text-xs text-text-subtle">{c.teachers.map(short).join(", ") || "преподаватель не назначен"} · {on}/{list.length} пар</div>
+                    <div className="text-xs text-text-subtle">{c.teachers.map(short).join(", ") || "преподаватель не назначен"} · {on}/{list.length} пар{(() => { const st = stats.get(c.code); if (!st || !st.total) return ""; const pct = Math.round((st.skipped / st.total) * 100); return <span className={cx("ml-1", pct >= 30 ? "text-danger-fg" : pct >= 15 ? "text-caution-fg" : "text-ok-fg")}> · пропущено {st.skipped} из {st.total} ({pct} %)</span>; })()}</div>
                   </button>
                   <Toggle on={c.enabled && on > 0} onChange={(v) => setCourseEnabled(c.code, v)} label={`Предмет ${c.code}`} />
                 </div>
@@ -84,6 +101,18 @@ export function SettingsView() {
           })}
         </div>
         <p className="text-xs text-text-subtle">Выключенные пары не показываются в «Моём дне» и календаре и не занимают окна.</p>
+      </section>
+
+      <section aria-labelledby="theme-h" className="space-y-3">
+        <h2 id="theme-h" className="font-display text-xl font-semibold">Тема</h2>
+        <div className="surface flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          <div role="radiogroup" aria-label="Тема оформления" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5">
+            {([["dark", "Тёмная"], ["light", "Светлая"], ["system", "Как в системе"]] as [ThemePref, string][]).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={pref === v} onClick={() => setPref(v)} className={cx("rounded-pill px-3 py-1 text-xs font-medium", pref === v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}>{l}</button>
+            ))}
+          </div>
+          <span className="text-xs text-text-muted">«Как в системе» следует настройке ОС и переключается сама (prefers-color-scheme).</span>
+        </div>
       </section>
 
       <ImportSchedule />

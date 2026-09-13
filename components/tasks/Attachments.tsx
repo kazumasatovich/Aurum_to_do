@@ -64,8 +64,8 @@ export function Attachments({ task }: { task: Task }) {
         <ul className="space-y-1">
           {task.links.map((l) => (
             <li key={l.url} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1.5 text-sm">
-              <Link2 className="size-4 shrink-0 text-text-muted" aria-hidden />
-              <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate hover:text-accent-text">{l.title ?? host(l.url)}<span className="ml-1 text-xs text-text-subtle">{l.title ? host(l.url) : ""}</span></a>
+              <Favicon url={l.url} />
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate hover:text-accent-text">{l.title ?? serviceName(l.url)}<span className="ml-1 text-xs text-text-subtle">{l.title ? host(l.url) : pathHint(l.url)}</span></a>
               <button onClick={() => removeLink(task.id, l.url)} aria-label="Удалить ссылку" className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
             </li>
           ))}
@@ -77,6 +77,19 @@ export function Attachments({ task }: { task: Task }) {
       </form>
     </section>
   );
+}
+
+const SERVICES: [RegExp, string][] = [[/github\.com/, "GitHub"], [/docs\.google\.com\/document/, "Google Docs"], [/docs\.google\.com\/spreadsheets/, "Google Таблицы"], [/docs\.google\.com\/presentation/, "Google Презентации"], [/drive\.google\.com/, "Google Диск"], [/youtube\.com|youtu\.be/, "YouTube"], [/figma\.com/, "Figma"], [/notion\.(so|site)/, "Notion"], [/t\.me|telegram/, "Telegram"], [/vk\.com/, "VK"], [/disk\.yandex/, "Яндекс Диск"], [/etu\.ru|leti/, "ЛЭТИ"], [/moodle/, "Moodle"], [/stepik/, "Stepik"], [/habr\.com/, "Хабр"], [/wikipedia\.org/, "Википедия"]];
+/** Имя сервиса по домену — заголовок ссылки, пока пользователь не задал свой. */
+export function serviceName(url: string) { const h = host(url); for (const [re, name] of SERVICES) if (re.test(url)) return name; return h; }
+function pathHint(url: string) { try { const u = new URL(url); const p = decodeURIComponent(u.pathname).replace(/\/+$/, ""); return p.length > 1 ? p.slice(0, 40) : ""; } catch { return ""; } }
+/** Фавикон через сервис DuckDuckGo (разрешён в CSP img-src); офлайн/ошибка → иконка ссылки. */
+function Favicon({ url }: { url: string }) {
+  const [broken, setBroken] = useState(false);
+  const h = host(url);
+  if (broken || !h) return <Link2 className="size-4 shrink-0 text-text-muted" aria-hidden />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={`https://icons.duckduckgo.com/ip3/${h}.ico`} alt="" width={16} height={16} loading="lazy" onError={() => setBroken(true)} className="size-4 shrink-0 rounded-sm" />;
 }
 
 export function AttachmentBadge({ task, files }: { task: Task; files: number }) {
