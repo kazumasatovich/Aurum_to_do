@@ -126,10 +126,10 @@ function BoardCard({ task, all, category, today, onOpen }: { task: Task; all: Ta
   const progress = taskProgress(task, all);
   const done = task.status === "done";
   return (
-    <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", done && "opacity-70")}>
+    <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40")}>
       <button type="button" {...listeners} {...attributes} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
-        <div className={cx("font-medium leading-snug", done && "line-through decoration-text-subtle")}>{task.title}</div>
+        <div className={cx("font-medium leading-snug", done && "text-text-muted line-through decoration-text-subtle")}>{task.title}</div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
           {task.kind === "goal" && <span className="rounded-sm bg-gold-soft px-1 font-medium text-gold-text">цель</span>}
           {category && <Chip color={category.color}>{category.name}</Chip>}
