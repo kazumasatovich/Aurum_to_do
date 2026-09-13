@@ -1,0 +1,44 @@
+{
+  "_comment": [
+    "Реальный набор MCP-серверов для Aurum. Что уже есть в Claude Code Desktop без конфига: встроенный браузер (скриншоты 375/768/1280, консоль, сеть, эмуляция тем) — он закрывает роль Playwright/DevTools MCP в Gauntlet Loop; файловая система и память проекта — нативно.",
+    "Секции ниже нужны, если запускать агентов вне Claude Code (Cursor / свой раннер) или хочется тех же инструментов явно.",
+    "Figma и Image-Gen сознательно не подключены: дизайн живёт в коде (docs/02-design-system.md, /dev/gallery), иконки — SVG по токенам. Подключить Figma позже: авторизовать коннектор в настройках claude.ai и добавить шаг сверки в docs/10-gauntlet.md."
+  ],
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y", "@modelcontextprotocol/server-filesystem",
+        "C:/Users/xjjdj/OneDrive/Desktop/pukikaki",
+        "C:/Users/xjjdj/OneDrive/Desktop/vibecode/planer"
+      ],
+      "_roles": ["Design", "Frontend", "Critic", "QA"]
+    },
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"],
+      "env": { "MEMORY_FILE_PATH": "C:/Users/xjjdj/OneDrive/Desktop/pukikaki/docs/memory-graph.jsonl" },
+      "_roles": ["Critic", "Orchestrator"],
+      "_note": "Дублирует docs/decisions.md; человекочитаемый журнал — первичен."
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--viewport-size=1280,800"],
+      "_roles": ["Vision", "Critic", "QA"],
+      "_note": "Не нужен внутри Claude Code Desktop — там встроенный браузер. Для CI используется @playwright/test из репо (npm run gauntlet)."
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "_roles": ["Critic"],
+      "_note": "Перф-трейсы (LCP/INP/FPS) при ручном разборе; в CI — Lighthouse CI."
+    }
+  },
+  "_permissions": {
+    "Design":    ["filesystem"],
+    "Frontend":  ["filesystem"],
+    "Critic":    ["filesystem", "memory", "playwright", "chrome-devtools"],
+    "Vision":    ["playwright"],
+    "QA":        ["filesystem", "playwright"]
+  }
+}

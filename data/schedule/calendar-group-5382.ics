@@ -1,0 +1,739 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+PRODID:adamgibbons/ics
+METHOD:PUBLISH
+X-PUBLISHED-TTL:PT1H
+BEGIN:VEVENT
+UID:Jtyf9t47b2NW9hFeqCGMw
+SUMMARY:ТФКП (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T134000
+DTEND:20260904T151000
+DESCRIPTION:4408\, Коптелов Ярослав Юрьевич\nТеория функций комплексной пер
+	еменной
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:BSAfhWxb98hoiT47krqI3
+SUMMARY:ММА (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T134000
+DTEND:20260904T151000
+DESCRIPTION:3107\, Михеев Артем Валерьевич\nМногомерный математический анал
+	из
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:wTUnkw59Q2IOwgSFh7s-W
+SUMMARY:ТФКП (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T134000
+DTEND:20260904T151000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nТеория функций комплекс
+	ной переменной
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:SuYOHwu30O_xGP47rIXjb
+SUMMARY:ММА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T153000
+DTEND:20260904T170000
+DESCRIPTION:3107\, Михеев Артем Валерьевич\nМногомерный математический анал
+	из
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:TEk9-nRwPlAKXgmbid1cp
+SUMMARY:ТФКП (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T153000
+DTEND:20260904T170000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nТеория функций комплекс
+	ной переменной
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:yiI1_Vgr7p3Q7V8WvRTbJ
+SUMMARY:ИЯ (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260915T134000
+DTEND:20260915T151000
+DESCRIPTION:3300\, Преподаватель не назначен\nИностранный язык
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:jLO_ir1GGSbFwoDFB-6vg
+SUMMARY:ИЯ (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260908T134000
+DTEND:20260908T151000
+DESCRIPTION:3300\, Преподаватель не назначен\nИностранный язык
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:G7bhWo6TomlJxqZYXaA0A
+SUMMARY:Физкультура (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260903T134000
+DTEND:20260903T151000
+DESCRIPTION:Преподаватель не назначен\nФизкультура
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:DmxiXypyFd3L54AWNbbLf
+SUMMARY:Физкультура (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260915T153000
+DTEND:20260915T170000
+DESCRIPTION:Преподаватель не назначен\nФизкультура
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:GOo3QiYtAoVXX89V7IM0W
+SUMMARY:Физкультура (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260908T153000
+DTEND:20260908T170000
+DESCRIPTION:Преподаватель не назначен\nФизкультура
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:crrDAqBZTOlkT5Pvn5ZZ9
+SUMMARY:Физкультура (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260910T134000
+DTEND:20260910T151000
+DESCRIPTION:Преподаватель не назначен\nФизкультура
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:jdBin4RmErK5qr2vhU6vz
+SUMMARY:ТПО (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260915T080000
+DTEND:20260915T093000
+DESCRIPTION:Турнецкая Елена Леонидовна\nТестирование программного обеспечен
+	ия\nФорма обучения: Онлайн-курс
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:A4qW3p9jBOOf8tkebm8Dh
+SUMMARY:ТПО (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260908T080000
+DTEND:20260908T093000
+DESCRIPTION:Турнецкая Елена Леонидовна\nТестирование программного обеспечен
+	ия\nФорма обучения: Онлайн-курс
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:196y_pgVgNn6SZdabLhWh
+SUMMARY:ОЭиС (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260902T153000
+DTEND:20260902T170000
+DESCRIPTION:3308\, Кирьянчиков Владимир Андреевич\nОрганизация ЭВМ и систем
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:kD2tt_CgqrdVY-lKLthOR
+SUMMARY:ОЭиС (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260909T153000
+DTEND:20260909T170000
+DESCRIPTION:3308\, Кирьянчиков Владимир Андреевич\nОрганизация ЭВМ и систем
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:crpA5CkOHaFQGYrX0TGEF
+SUMMARY:ОЭиС (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260914T134000
+DTEND:20260914T151000
+DESCRIPTION:3402\, Фирсов Михаил Александрович\nОрганизация ЭВМ и систем
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:7ITM75_RzJDKjKZiq7LBE
+SUMMARY:ОЭиС (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260907T134000
+DTEND:20260907T151000
+DESCRIPTION:3402\, Фирсов Михаил Александрович\nОрганизация ЭВМ и систем
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:dTK4J0B4AsQL8T4CJi_iH
+SUMMARY:ОП (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260903T172000
+DTEND:20260903T185000
+DESCRIPTION:3324\, Жангиров Тимур Рафаилович\nОбъектно-ориентированное прог
+	раммирование
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:LOpGL5pxwlIpHPezheKuC
+SUMMARY:ОП (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260910T172000
+DTEND:20260910T185000
+DESCRIPTION:3324\, Жангиров Тимур Рафаилович\nОбъектно-ориентированное прог
+	раммирование
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:LVFKQyxl_NLFIr5LJ02Fe
+SUMMARY:ТПО (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260902T080000
+DTEND:20260902T093000
+DESCRIPTION:Турнецкая Елена Леонидовна\nТестирование программного обеспечен
+	ия\nФорма обучения: Онлайн-курс
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:qf6hWBGANGxdKHdOivUKT
+SUMMARY:ТПО (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260909T080000
+DTEND:20260909T093000
+DESCRIPTION:Турнецкая Елена Леонидовна\nТестирование программного обеспечен
+	ия\nФорма обучения: Онлайн-курс
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:X-QDaqE0hMZslbM6WtWks
+SUMMARY:АиСД (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260902T134000
+DTEND:20260902T151000
+DESCRIPTION:3413\, Уткина Оксана Николаевна\nАлгоритмы и структуры данных
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:xE7V8Oabppw1Jtvrc4hs-
+SUMMARY:АиСД (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260909T134000
+DTEND:20260909T151000
+DESCRIPTION:3413\, Уткина Оксана Николаевна\nАлгоритмы и структуры данных
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:dD7GY5_GQodCNe1wCCp6k
+SUMMARY:КиТГ (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260914T114000
+DTEND:20260914T131000
+DESCRIPTION:4310\, Малютин Егор Владимирович\nКомбинаторика и теория графов
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:EOs8MEgD1TGHEwn5TgCV1
+SUMMARY:КиТГ (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260907T114000
+DTEND:20260907T131000
+DESCRIPTION:4310\, Малютин Егор Владимирович\nКомбинаторика и теория графов
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:7Vb_bMelVynR8szRx5qqS
+SUMMARY:Правоведение (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260903T153000
+DTEND:20260903T170000
+DESCRIPTION:3324\, Узлова Ирина Витальевна\nПравоведение
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:8nYZzvqchQAjaciJOFZBh
+SUMMARY:Правоведение (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260910T153000
+DTEND:20260910T170000
+DESCRIPTION:3324\, Узлова Ирина Витальевна\nПравоведение
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:A_mKyPCiIp3_pfUs0z9rp
+SUMMARY:КиТГ (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260915T114000
+DTEND:20260915T131000
+DESCRIPTION:3308\, Поздняков Сергей Николаевич\nКомбинаторика и теория граф
+	ов
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:LqaMOd6Q9w8h1IzqEqXXp
+SUMMARY:КиТГ (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260908T114000
+DTEND:20260908T131000
+DESCRIPTION:3308\, Поздняков Сергей Николаевич\nКомбинаторика и теория граф
+	ов
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TU;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:JRzPSHpkJlXvLqBOSrzmC
+SUMMARY:Экономика (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260903T114000
+DTEND:20260903T131000
+DESCRIPTION:5219\, Леонова Лариса Александровна\nЭкономика
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:q2vkn9L6KZkGuTzxAr1Kx
+SUMMARY:Экономика (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260902T114000
+DTEND:20260902T131000
+DESCRIPTION:3426\, Леонова Лариса Александровна\nЭкономика
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:SUa8WYhSm0n06y5CtFmmi
+SUMMARY:Экономика (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260909T114000
+DTEND:20260909T131000
+DESCRIPTION:3426\, Леонова Лариса Александровна\nЭкономика
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=WE;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:nVj6adRNfRJFYrjAFuKWB
+SUMMARY:АиСД (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260903T080000
+DTEND:20260903T093000
+DESCRIPTION:Иванов Дмитрий Владимирович\nАлгоритмы и структуры данных\nФорм
+	а обучения: Дистанционная
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:GG2UwBQJVDrlcll3MhriU
+SUMMARY:АиСД (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260910T080000
+DTEND:20260910T093000
+DESCRIPTION:Иванов Дмитрий Владимирович\nАлгоритмы и структуры данных\nФорм
+	а обучения: Дистанционная
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=TH;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:NAANV-YHGicotkcKzLJDg
+SUMMARY:Правоведение (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260907T153000
+DTEND:20260907T170000
+DESCRIPTION:4409\, Максина Светлана Владимировна\nПравоведение
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:-iN8C3IjvbMvciOcbPalZ
+SUMMARY:СГМАиА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T095000
+DTEND:20260911T112000
+DESCRIPTION:4210\, Коптелов Ярослав Юрьевич\nСпециальные главы математическ
+	ого анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:mTDY7t2mEs5D2gxx-jTKb
+SUMMARY:СГМАиА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T080000
+DTEND:20260911T093000
+DESCRIPTION:4210\, Коптелов Ярослав Юрьевич\nСпециальные главы математическ
+	ого анализа и алгебры\n\nКомментарий: с 8.50
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:SPG7QqJlkkk8ewMQqcstk
+SUMMARY:ПРМАиА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T134000
+DTEND:20260911T151000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nПрикладные разделы мате
+	матического анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:HshNZJKqD03-lPLKHImhR
+SUMMARY:ПРМАиА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T153000
+DTEND:20260911T170000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nПрикладные разделы мате
+	матического анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:9laC1jIFtvT1HtsKSvn6i
+SUMMARY:ОП (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260914T095000
+DTEND:20260914T112000
+DESCRIPTION:3404\, Шестопалов Роман Павлович\nОбъектно-ориентированное прог
+	раммирование
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:WHUGO3omy-9BjGD6Th-PH
+SUMMARY:ОП (Лаб)
+DTSTAMP:20260827T164700Z
+DTSTART:20260907T095000
+DTEND:20260907T112000
+DESCRIPTION:3404\, Шестопалов Роман Павлович\nОбъектно-ориентированное прог
+	раммирование
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=MO;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:TdPZ6dhGrt0M73jVHRnuV
+SUMMARY:СГМАиА (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T080000
+DTEND:20260904T093000
+DESCRIPTION:4210\, Коптелов Ярослав Юрьевич\nСпециальные главы математическ
+	ого анализа и алгебры\n\nКомментарий: с 8.50
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:_IK-06AQy17fANN100nyi
+SUMMARY:ТФКП (Пр)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T095000
+DTEND:20260904T112000
+DESCRIPTION:4210\, Коптелов Ярослав Юрьевич\nТеория функций комплексной пер
+	еменной
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:w46RVeOIv-c7H3jbd1pez
+SUMMARY:СГМАиА (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T114000
+DTEND:20260904T131000
+DESCRIPTION:4408\, Коптелов Ярослав Юрьевич\nСпециальные главы математическ
+	ого анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:DDWaqDXMvCVVIB8uQrs57
+SUMMARY:ПРМАиА (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260904T114000
+DTEND:20260904T131000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nПрикладные разделы мате
+	матического анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:Jb5NwJnR5Vqqsa-WeT6yo
+SUMMARY:СГМАиА (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T114000
+DTEND:20260911T131000
+DESCRIPTION:4408\, Коптелов Ярослав Юрьевич\nСпециальные главы математическ
+	ого анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+BEGIN:VEVENT
+UID:UsVmnI3jTfsKl8QESZMzE
+SUMMARY:ПРМАиА (Лек)
+DTSTAMP:20260827T164700Z
+DTSTART:20260911T114000
+DTEND:20260911T131000
+DESCRIPTION:3425\, Железняк Александр Владимирович\nПрикладные разделы мате
+	матического анализа и алгебры
+GEO:59.9721917;30.3226556
+LOCATION:Санкт-Петербургский государственный электротехнический университет
+	 «ЛЭТИ» им. В.И.Ульянова\, ул. Профессора Попова\, 5\, Санкт-Петербург\, Р
+	оссия\, 197022
+STATUS:CONFIRMED
+CATEGORIES:Обучение,СПбГЭТУ "ЛЭТИ"
+RRULE:INTERVAL=2;WKST=MO;FREQ=WEEKLY;BYDAY=FR;UNTIL=20261230T120000+00:00;
+END:VEVENT
+END:VCALENDAR

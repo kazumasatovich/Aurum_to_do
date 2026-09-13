@@ -1,0 +1,77 @@
+# user-profile.yaml — ground truth для персонализации Aurum.
+# Заполнено 2026-09-12 по ответам пользователя. Как это влияет на механики — колонка «→».
+# Формат: YAML. Списки — [a, b] или через «- »; строки с двоеточиями/скобками — в кавычках.
+
+basic:
+  name: "Вячеслав"
+  age: 18
+  timezone: "Europe/Moscow"
+  city: "Санкт-Петербург"
+  university: "СПбГЭТУ «ЛЭТИ»"
+  group: "5382"
+  year: 2
+  major: "ПМИ (прикладная математика и информатика)"
+  ui_languages: ["ru"]                # → язык интерфейса
+
+schedule:                             # → автогенерация пар, блокировка слотов под учёбу
+  source: "data/schedule/leti-5382-2026-autumn.json"
+  semester: { start: "2026-08-31", end: "2026-12-30" }
+  week1_starts: "2026-08-31"          # неделя 1 = неделя с 1 сентября
+  friday_track: "B"                   # B = Железняк: ПРМАиА + ТФКП (Железняк). Коптелов и Михеев выключены в seed
+  pe_slots: "both"                    # Физкультура: вт 15:30 и чт 13:40, обе недели
+  skipped_courses: ["ТПО"]            # не мой трек — выключено в seed и в настройках «Предметы» (13.09)
+  online_classes_need_presence: false # ТПО, АиСД Лек — онлайн: без «дороги», ставим ссылку
+  session_dates: null                 # TODO: сессия/зачётная неделя, когда станет известно
+  wake_up: "06:30"
+  sleep: { from: "23:00", to: "00:00" }
+  sacred_hours:                       # → защита от планирования, предупреждения
+    - { days: [sat, sun], from: null, to: null, label: "Зал", note: "возможно назначу другие дни" }
+  commute_minutes: { min: 30, max: 40 }   # дом → ЛЭТИ (ул. Профессора Попова, 5) — → «выходить в …» в Моём дне
+
+productivity:                         # → тон/частота напоминаний, вид по умолчанию, геймификация
+  decision_time: "morning"
+  procrastination: 3                  # 0–10 → напоминания мягкие, без «жёсткой» геймификации
+  procrastination_triggers: ["большие задачи без первого шага", "вечер после пар"]
+  motivators: [deadlines, gamification, visual_progress, streaks]
+  methods: [pomodoro, time_blocking, gtd, kanban, eat_the_frog]   # отмечены все — предположение из ответа «pomodoro | time_blocking | …»
+  default_view: "today"               # today | list | board | calendar — по умолчанию «Мой день»; поправь, если хочешь другое
+  tasks_per_day_realistic: 3
+  what_usually_slips: []              # TODO
+
+tech:
+  devices:
+    - { type: "laptop", os: "Windows 11" }
+    - { type: "phone", os: "Android" }       # → PWA-установка через Chrome, Web Push возможен
+  current_tools: [notion, google_calendar, linear, figma]   # notion, linear, figma подключены как коннекторы
+  accounts: { google: true, apple: null, microsoft: null }
+  annoyances: ["платные подписки", "мало категорий", "плохой дизайн", "мало инфографики", "мало персонализации"]   # → гипотезы для Critic
+  must_have: ["визуализация прогресса", "приятный дизайн", "вложения к задачам", "много категорий + свои"]   # 13.09: файлы к задачам, «Другое» и свои категории
+
+design:                               # → интенсивность стекла, плотность, анимации
+  reference_file: null                # референс не приложен; палитра из ТЗ, гармонизация — на усмотрение Aurum
+  likes: { linear: true, arc: null, notion: true, miro: true, things3: true }
+  visual_noise_threshold: 5           # 0 = аскетичный минимализм … 10 = максимально насыщенно
+  theme: "dark"                       # dark | light | auto
+  motion: "full"                      # full | reduced | off  (prefers-reduced-motion уважается всегда)
+
+integrations:
+  google_calendar:
+    has_account: true
+    oauth_client_ready: false         # OAuth-клиента в Google Cloud нет → MVP в локальном режиме, адаптер готовится заранее
+    push_schedule_to_google: null     # TODO: дублировать ли пары в отдельный календарь Google
+  google_tasks: false
+  notifications_email: "xjjdjd19@bk.ru"
+  full_export_required: true          # экспорт JSON + .ics (+ .xlsx для финансов) всегда доступен
+
+finance:                              # → модуль «Финансы» (отдельное окно), импорт из Excel-планера
+  source_workbook: "C:/Users/xjjdj/OneDrive/Desktop/vibecode/planer/Финансовый планер.xlsx"
+  currency: "RUB"
+  rule_50_30_20: { needs: 0.5, wants: 0.3, savings: 0.2 }
+  savings_rate_goal: 0.2
+  month_start_day: 1
+
+training:                             # → модуль «Тренировки» (перенос vibecode/massanabor)
+  program: "мезоцикл гипертрофии 6 недель, дни A/B/C, 3 тренировки в неделю"
+  training_days_default: [1, 3, 5]    # пн/ср/пт как в исходном приложении; свои дни — Тренировки → Настройки
+  body: { weight_kg: 72.2, body_fat_pct: 14, height_cm: 172 }
+  import: "Тренировки → Настройки → «Загрузить бэкап» (JSON из старого приложения)"

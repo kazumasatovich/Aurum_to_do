@@ -1,0 +1,129 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Plus, Sparkles } from "lucide-react";
+import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
+import { TaskCard } from "@/components/tasks/TaskCard";
+import { QuickAdd } from "@/components/tasks/QuickAdd";
+import { TaskDrawer } from "@/components/tasks/TaskDrawer";
+import type { Task } from "@/lib/db/types";
+import { Habits } from "@/components/today/Habits";
+import { Button, EmptyState, KpiTile, cx } from "@/components/ui/primitives";
+import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
+import { currentMinutes, fmtDay, hhmmToMinutes, todayISO, addISODays, mondayOf } from "@/lib/domain/dates";
+import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
+import { deadlineTone, tasksSummary } from "@/lib/domain/tasks";
+import { WorkoutCard } from "@/components/today/WorkoutCard";
+
+function useClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 30_000); return () => clearInterval(id); }, []);
+  return now;
+}
+
+export function TodayView() {
+  const ready = useDbReady();
+  const now = useClock();
+  const today = todayISO(now);
+  const minutes = currentMinutes(now);
+  const semester = useSemester();
+  const rules = useClassRules();
+  const courses = useCourses();
+  const attendance = useAttendance(today, today);
+  const tasks = useTasks();
+  const categories = useCategories();
+  const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<Task | null>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (e.key === "n" || e.key === "N") { e.preventDefault(); setAdding(true); }
+    };
+    window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const occ = useMemo(() => (semester ? expandRules(rules, today, today, semester.parityAnchor, { attendance }) : []), [rules, today, semester, attendance]);
+  const courseMap = useMemo(() => new Map(courses.map((c) => [c.code, c])), [courses]);
+  const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const stateOf = (o: (typeof occ)[number]): ClassState => {
+    const s = hhmmToMinutes(o.gridStart), e = hhmmToMinutes(o.end);
+    if (minutes >= e) return "past";
+    if (minutes >= s) return "now";
+    return "future";
+  };
+  const states = occ.map(stateOf);
+  const nextIdx = states.indexOf("future");
+  if (nextIdx >= 0 && !states.includes("now")) states[nextIdx] = "next";
+  const windows = useMemo(() => freeWindows(occ, "08:00", "23:00"), [occ]);
+  const tops = tasks.filter((t) => !t.parentId);
+  const weekEnd = addISODays(mondayOf(today), 6);
+  const focus = tops.filter((t) => t.status !== "done" && t.due && t.due.date <= weekEnd).sort((a, b) => (a.due!.date < b.due!.date ? -1 : 1));
+  const overdue = focus.filter((t) => deadlineTone(t.due?.date, today) === "overdue");
+  const summary = tasksSummary(tasks, today);
+  const parity = semester ? weekParity(today, semester.parityAnchor) : 1;
+  const greeting = minutes < 12 * 60 ? "Доброе утро" : minutes < 18 * 60 ? "Добрый день" : "Добрый вечер";
+
+  if (!ready) return <div className="animate-pulse space-y-3"><div className="h-8 w-64 rounded-md bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div>;
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-text-muted">{greeting}, Вячеслав</p>
+          <h1 className="font-display text-2xl font-bold md:text-3xl">{(() => { const d = fmtDay(today, "EEEE, d MMMM"); return d[0].toUpperCase() + d.slice(1); })()}</h1>
+          <p className="mt-1 text-sm text-text-muted">{semester?.parityLabels[String(parity) as "1" | "2"] ?? ""} · {occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · {focus.length} {focus.length === 1 ? "дедлайн" : "дедлайнов"} на неделе</p>
+        </div>
+        <Button variant="primary" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden /> Новая задача <span className="kbd bg-accent-fg/10 text-accent-fg" aria-hidden>N</span></Button>
+      </header>
+
+      {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Показатели">
+        <KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" />
+        <KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} />
+        <KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" />
+        <KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <section aria-labelledby="classes-h" className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 id="classes-h" className="font-display text-xl font-semibold">Пары</h2>
+            <Link href="/calendar" className="text-sm text-text-muted hover:text-text">Неделя →</Link>
+          </div>
+          {occ.length === 0 ? (
+            <EmptyState title="Сегодня пар нет" hint={today >= (semester?.end ?? "") ? "Семестр закончился — импортируй новое расписание в настройках." : "Свободный день: самое время закрыть дедлайны."} />
+          ) : (
+            <div className="space-y-2">
+              {occ.map((o, i) => <ClassCard key={o.key} occ={o} state={states[i]} color={courseMap.get(o.courseCode)?.color ?? "study"} title={courseMap.get(o.courseCode)?.title} />)}
+            </div>
+          )}
+          <WorkoutCard today={today} windows={windows} />
+          {windows.length > 0 && (
+            <div className="surface flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-sm">
+              <Sparkles className="size-4 text-gold" aria-hidden />
+              <span className="text-text-muted">Окна для дел:</span>
+              {windows.map((w) => <span key={w.start} className="rounded-pill bg-gold-soft px-2 py-0.5 text-xs font-medium tnum text-gold-text">{w.start}–{w.end} · {Math.round(w.minutes / 60 * 10) / 10} ч</span>)}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="tasks-h" className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 id="tasks-h" className="font-display text-xl font-semibold">Дедлайны недели</h2>
+            <Link href="/list" className="text-sm text-text-muted hover:text-text">Все задачи →</Link>
+          </div>
+          {overdue.length > 0 && <p className={cx("rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg")}>Просрочено: {overdue.length}. Начни с самой старой — «{overdue[0].title}».</p>}
+          {focus.length === 0 ? (
+            <EmptyState title="На этой неделе дедлайнов нет" hint="Добавь задачу с датой — она появится здесь и в календаре." action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>Добавить</Button>} />
+          ) : (
+            <div className="space-y-2">{focus.map((t) => <TaskCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} />)}</div>
+          )}
+          <Habits today={today} />
+        </section>
+      </div>
+      {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}

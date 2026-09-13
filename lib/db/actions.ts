@@ -1,0 +1,157 @@
+// Мутации: одна функция = одна транзакция. Любая правка задачи со slot пишет Outbox (проекция в календарь).
+import { nanoid } from "nanoid";
+import { db } from "./index";
+import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction } from "./types";
+
+const now = () => new Date().toISOString();
+
+export async function setAttendance(ruleId: string, date: string, status: AttendanceStatus | null) {
+  const id = `${ruleId}:${date}`;
+  if (!status) return db.classAttendance.delete(id);
+  return db.classAttendance.put({ id, ruleId, date, status, updatedAt: now() });
+}
+
+export async function setTaskStatus(id: string, status: TaskStatus) {
+  return db.transaction("rw", [db.tasks, db.outbox], async () => {
+    const t = await db.tasks.get(id);
+    if (!t) return;
+    const patch: Partial<Task> = { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined };
+    await db.tasks.update(id, patch);
+    if (t.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
+  });
+}
+
+export async function toggleTaskDone(id: string) {
+  const t = await db.tasks.get(id);
+  if (!t) return;
+  return setTaskStatus(id, t.status === "done" ? "todo" : "done");
+}
+
+export async function createTask(input: Partial<Task> & { title: string }) {
+  const count = await db.tasks.count();
+  const t: Task = {
+    id: nanoid(), kind: "task", status: "todo", priority: null, tags: [], order: count, reminders: [], links: [], attachmentIds: [],
+    createdAt: now(), updatedAt: now(), ...input,
+  };
+  await db.transaction("rw", [db.tasks, db.outbox], async () => {
+    await db.tasks.add(t);
+    if (t.slot) await db.outbox.add({ entity: "task", entityId: t.id, op: "upsert", attempts: 0, createdAt: now() });
+  });
+  return t;
+}
+
+export async function updateTask(id: string, patch: Partial<Task>) {
+  return db.transaction("rw", [db.tasks, db.outbox], async () => {
+    await db.tasks.update(id, { ...patch, updatedAt: now() });
+    const t = await db.tasks.get(id);
+    if (t?.slot || patch.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
+  });
+}
+
+export async function softDeleteTask(id: string) {
+  return db.tasks.update(id, { deletedAt: now(), updatedAt: now() });
+}
+
+export async function toggleHabit(habitId: string, date: string) {
+  const id = `${habitId}:${date}`;
+  const existing = await db.habitChecks.get(id);
+  if (existing) return db.habitChecks.delete(id);
+  return db.habitChecks.put({ id, habitId, date });
+}
+
+export async function addTransaction(input: Omit<Transaction, "id" | "createdAt" | "updatedAt">) {
+  const t: Transaction = { id: nanoid(), createdAt: now(), updatedAt: now(), ...input };
+  await db.transaction("rw", [db.transactions, db.habits, db.habitChecks], async () => {
+    await db.transactions.add(t);
+    // привычка «Записать расходы дня» отмечается автоматически
+    const linked = await db.habits.filter((h) => h.linked === "log_expenses").first();
+    if (linked) await db.habitChecks.put({ id: `${linked.id}:${t.date}`, habitId: linked.id, date: t.date });
+  });
+  return t;
+}
+
+export const deleteTransaction = (id: string) => db.transactions.update(id, { deletedAt: now(), updatedAt: now() });
+
+export async function setBudgetPlan(month: string, categoryId: string, planned: number) {
+  return db.budgetPlans.put({ id: `${month}:${categoryId}`, month, categoryId, planned });
+}
+
+/** Скопировать план предыдущего месяца, если у месяца ещё нет плана. */
+export async function ensureMonthPlan(month: string) {
+  const has = await db.budgetPlans.where("month").equals(month).count();
+  if (has) return false;
+  const months = (await db.budgetPlans.orderBy("month").uniqueKeys()) as string[];
+  const prev = months.filter((m) => m < month).pop();
+  if (!prev) return false;
+  const rows = await db.budgetPlans.where("month").equals(prev).toArray();
+  await db.budgetPlans.bulkPut(rows.map((r) => ({ ...r, id: `${month}:${r.categoryId}`, month })));
+  return true;
+}
+
+// ---------- Вложения и ссылки ----------
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+export async function addAttachments(taskId: string, files: FileList | File[]) {
+  const list = [...files];
+  const tooBig = list.filter((f) => f.size > MAX_ATTACHMENT_BYTES).map((f) => f.name);
+  const ok = list.filter((f) => f.size <= MAX_ATTACHMENT_BYTES);
+  await db.transaction("rw", [db.attachments, db.tasks], async () => {
+    const ids: string[] = [];
+    for (const f of ok) {
+      const id = nanoid();
+      await db.attachments.add({ id, taskId, name: f.name, mime: f.type || "application/octet-stream", size: f.size, blob: f, createdAt: now() });
+      ids.push(id);
+    }
+    const t = await db.tasks.get(taskId);
+    if (t) await db.tasks.update(taskId, { attachmentIds: [...t.attachmentIds, ...ids], updatedAt: now() });
+  });
+  return { added: ok.length, tooBig };
+}
+
+export async function removeAttachment(id: string) {
+  await db.transaction("rw", [db.attachments, db.tasks], async () => {
+    const a = await db.attachments.get(id);
+    if (!a) return;
+    await db.attachments.delete(id);
+    const t = await db.tasks.get(a.taskId);
+    if (t) await db.tasks.update(t.id, { attachmentIds: t.attachmentIds.filter((x) => x !== id), updatedAt: now() });
+  });
+}
+
+export async function addLink(taskId: string, url: string, title?: string) {
+  const t = await db.tasks.get(taskId);
+  if (!t) return;
+  let normalized = url.trim();
+  if (!/^https?:\/\//i.test(normalized)) normalized = `https://${normalized}`;
+  return db.tasks.update(taskId, { links: [...t.links, { url: normalized, title: title?.trim() || undefined }], updatedAt: now() });
+}
+
+export async function removeLink(taskId: string, url: string) {
+  const t = await db.tasks.get(taskId);
+  if (!t) return;
+  return db.tasks.update(taskId, { links: t.links.filter((l) => l.url !== url), updatedAt: now() });
+}
+
+// ---------- Категории ----------
+export async function createCategory(name: string, color: CategoryKey) {
+  const count = await db.categories.count();
+  const c: Category = { id: `cat-${nanoid(6)}`, name: name.trim(), color, order: count };
+  await db.categories.add(c);
+  return c;
+}
+export const updateCategory = (id: string, patch: Partial<Category>) => db.categories.update(id, patch);
+export async function deleteCategory(id: string) {
+  await db.transaction("rw", [db.categories, db.tasks], async () => {
+    await db.categories.delete(id);
+    await db.tasks.where("categoryId").equals(id).modify({ categoryId: undefined });
+  });
+}
+
+// ---------- Предметы и потоки ----------
+export const setRuleEnabled = (id: string, enabled: boolean) => db.classRules.update(id, { enabled });
+export async function setCourseEnabled(code: string, enabled: boolean) {
+  await db.transaction("rw", [db.courses, db.classRules], async () => {
+    await db.courses.update(code, { enabled });
+    await db.classRules.where("courseCode").equals(code).modify({ enabled });
+  });
+}
