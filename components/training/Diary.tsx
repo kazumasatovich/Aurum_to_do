@@ -7,6 +7,7 @@ import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { DAY_BY_ID, findExercise } from "@/lib/training/data/program";
 import { deleteSession, putBodyWeight, useBodyWeights } from "@/lib/training/store";
 import { bestE1RM, tonnage } from "@/lib/training/training";
+import { Body } from "@/components/training/Body";
 
 const FEEL = ["😵", "😕", "😐", "🙂", "🔥"];
 
@@ -70,6 +71,7 @@ export function Diary() {
           {weights.length === 0 && <li className="px-4 py-3 text-xs text-text-subtle">Записей нет. Цель набора: +0,2–0,35 кг в неделю.</li>}
         </ul>
       </section>
+      <Body />
     </div>
   );
 }

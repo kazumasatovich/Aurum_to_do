@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
+import { Timeline } from "@/components/tasks/Timeline";
 import { Hero } from "@/components/shell/Hero";
 import { Button, EmptyState, cx } from "@/components/ui/primitives";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
@@ -11,7 +12,8 @@ import type { Category, Task } from "@/lib/db/types";
 import { todayISO } from "@/lib/domain/dates";
 import { tasksSummary } from "@/lib/domain/tasks";
 
-type Mode = "list" | "matrix";
+type Mode = "list" | "matrix" | "timeline";
+const MODE_LABEL: Record<Mode, string> = { list: "Список", matrix: "Матрица", timeline: "Таймлайн" };
 const QUADRANTS = [
   { key: "A", title: "A · Срочно и важно", hint: "Делайте сейчас — кризисы и дедлайны", tone: "bg-danger-bg text-danger-fg" },
   { key: "B", title: "B · Важно, не срочно", hint: "Планируйте — здесь растёт ваша жизнь", tone: "bg-ok-bg text-ok-fg" },
@@ -79,7 +81,7 @@ export function ListView() {
         </div>
         <div className="flex items-center gap-2">
           <div role="tablist" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
-            {(["list", "matrix"] as Mode[]).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cx("rounded-pill px-3 py-1 font-medium", mode === m ? "bg-accent text-accent-fg" : "text-text-muted")}>{m === "list" ? "Список" : "Матрица"}</button>)}
+            {(["list", "matrix", "timeline"] as Mode[]).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cx("rounded-pill px-3 py-1 font-medium", mode === m ? "bg-accent text-accent-fg" : "text-text-muted")}>{MODE_LABEL[m]}</button>)}
           </div>
           <label className="flex items-center gap-1.5 text-xs text-text-muted"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} className="accent-[var(--color-accent)]" /> показывать готовые</label>
           <Button variant="primary" onClick={() => setAdding(true)} disabled={!ready}><Plus className="size-4" /> Новое дело</Button>
@@ -98,6 +100,8 @@ export function ListView() {
           <Section title="Долгосрочные цели" items={goals} hint="горизонт квартал — год" all={tasks} catMap={catMap} today={today} onOpen={setOpen} />
           <Section title="Задачи" items={plain} hint="неделя — месяц" all={tasks} catMap={catMap} today={today} onOpen={setOpen} />
         </div>
+      ) : mode === "timeline" ? (
+        <Timeline tasks={showDone ? tasks : tasks.filter((t) => t.status !== "done" || t.parentId)} catMap={catMap} today={today} onOpen={setOpen} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {QUADRANTS.map((q) => {
