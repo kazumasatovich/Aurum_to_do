@@ -1,57 +1,57 @@
 {
   "base": "http://localhost:3211",
   "form": "mobile",
-  "at": "2026-09-13T10:27:17.091Z",
+  "at": "2026-09-13T11:09:48.004Z",
   "rows": [
     {
       "route": "/today",
-      "performance": 78,
-      "accessibility": 96,
+      "performance": 52,
+      "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "lcpMs": 4604,
-      "cls": 0,
-      "tbtMs": 279
+      "lcpMs": 3759,
+      "cls": 0.014,
+      "tbtMs": 4136
     },
     {
       "route": "/calendar",
-      "performance": 91,
+      "performance": 51,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "lcpMs": 3418,
-      "cls": 0.02,
-      "tbtMs": 118
+      "lcpMs": 4656,
+      "cls": 0,
+      "tbtMs": 3141
     },
     {
       "route": "/list",
-      "performance": 89,
+      "performance": 72,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "lcpMs": 3329,
-      "cls": 0.099,
-      "tbtMs": 131
+      "lcpMs": 4476,
+      "cls": 0,
+      "tbtMs": 449
     },
     {
       "route": "/finance",
-      "performance": 81,
+      "performance": 40,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "lcpMs": 3703,
-      "cls": 0.026,
-      "tbtMs": 360
+      "lcpMs": 6566,
+      "cls": 0.002,
+      "tbtMs": 3336
     },
     {
       "route": "/training",
-      "performance": 93,
+      "performance": 60,
       "accessibility": 100,
       "bestPractices": 100,
       "seo": 100,
-      "lcpMs": 3205,
+      "lcpMs": 5000,
       "cls": 0,
-      "tbtMs": 40
+      "tbtMs": 894
     }
   ]
 }

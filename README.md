@@ -1,16 +1,17 @@
 # Aurum
 
 Премиальный таск-менеджер для студента ЛЭТИ: расписание + дедлайны + календарь + финансовый планер в одном месте.
-Local-first (IndexedDB), Next.js 16, Tailwind v4, дизайн-токены ↔ Figma.
+Local-first (IndexedDB), Next.js 16, Tailwind v4, дизайн-токены ↔ Figma, 3D-акценты на чистом CSS.
+Репозиторий: https://github.com/kazumasatovich/Aurum_to_do
 
 ## Запуск
 ```bash
 npm install
 npm run dev   # http://localhost:3000 (tokens.css собирается автоматически в predev)
 ```
-`npm test` — тесты домена и импорта (расписание, дедлайны, прогресс, финансы против Excel) · `npm run typecheck` · `npm run lint` · `npm run tokens` — пересобрать `app/styles/tokens.css` из `design/tokens.json` · `npm run gauntlet` — Critique-контур: скриншоты 375/768/1280 × dark/light, axe, счётчик стекла, консоль, overflow → `docs/gauntlet/report.jsonl` (`npm run gauntlet:report` — сводка) · `node scripts/axe-probe.mjs today light 1280` — разбор одного экрана.
+`npm test` — тесты домена и импорта (расписание, дедлайны, прогресс, финансы против Excel) · `npm run typecheck` · `npm run lint` · `npm run tokens` — пересобрать `app/styles/tokens.css` из `design/tokens.json` · `npm run gauntlet` — Critique-контур: скриншоты 375/768/1280 × dark/light, axe, счётчик стекла, консоль, overflow → `docs/gauntlet/report.jsonl` (`npm run gauntlet:report` — сводка) · `node scripts/axe-probe.mjs today light 1280` — разбор одного экрана · `npm run build && npm run start:prod` → `npm run lighthouse` (simulate, mobile → `docs/gauntlet/lighthouse.json`) и `npm run lighthouse:devtools` (реальный 4× CPU) · `node scripts/cpu-profile.mjs <url>` — самые тяжёлые скрипты.
 
-Первый запуск сидит IndexedDB из `data/schedule/leti-5382-2026-autumn.json` и `data/finance/planner-import.json`; новое расписание — Настройки → «Импорт расписания (.ics)». Хоткеи: `N` новая задача, `G T/C/L/W/S/F` навигация, `F` ввод операции в Финансах. PWA: установка с `/today` (service worker включается в production-сборке).
+Первый запуск сидит IndexedDB из `data/schedule/leti-5382-2026-autumn.json` и `data/finance/planner-import.json`; новое расписание — Настройки → «Импорт расписания (.ics)». Хоткеи: `⌘K`/`Ctrl+K` палитра команд и поиск задач, `N` новая задача, `G T/C/L/W/S/F` навигация, в списке `J/K` по карточкам, `E` открыть, `X` выполнить, `F` ввод операции в Финансах. Быстрый ввод понимает даты («в среду», «завтра», «15.10»), время, `!A` приоритет, `#тег` и повторы («каждый день», «по будням», «каждый понедельник»). Напоминания приходят системным уведомлением (разрешение — Настройки → Напоминания) или тостом, пока приложение открыто. PWA: установка с `/today` (service worker включается в production-сборке).
 
 ## Карта проекта
 - [docs/01-architecture.md](docs/01-architecture.md) — архитектура, стек, модель данных, потоки, риски (v0.2)
@@ -24,4 +25,4 @@ npm run dev   # http://localhost:3000 (tokens.css собирается авто�
 - Notion-хаб: страница «Aurum · Hub» (архитектура, дизайн-система, финансы, решения, база «Модули · Gauntlet»)
 
 ## Структура кода
-`app/(app)` — Мой день / Календарь / Список / Настройки · `app/(finance)` — Финансы (своя оболочка, отдельное окно) · `app/(training)` — Тренировки (мезоцикл из `vibecode/massanabor`, домен в `lib/training`) · `components/` — UI по компонентам Figma · `lib/db` — Dexie-схема, сид, мутации · `lib/domain` — чистые правила · `lib/seed` — мапперы seed-JSON · `lib/nlp` — быстрый ввод · `scripts/` — токены, Figma-синк, анализ .ics/.xlsx · `tests/` — vitest.
+`app/(app)` — Мой день / Календарь / Список / Настройки · `app/(finance)` — Финансы (обзор, транзакции, бюджет, год, фонды, настройки + экспорт .xlsx; своя оболочка, отдельное окно) · `app/(training)` — Тренировки (мезоцикл из `vibecode/massanabor`, домен в `lib/training`) · `components/` — UI по компонентам Figma (`components/three` — Orbital/Coin/Plates/Tilt, `components/shell/Hero` — герой с LCP-аурой) · `lib/db` — Dexie-схема, сид, мутации · `lib/domain` — чистые правила · `lib/seed` — мапперы seed-JSON · `lib/nlp` — быстрый ввод · `lib/reminders` — уведомления и тосты · `lib/finance` — экспорт .xlsx · `scripts/` — токены, Figma-синк, анализ .ics/.xlsx · `tests/` — vitest.

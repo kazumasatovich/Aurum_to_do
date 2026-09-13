@@ -122,8 +122,8 @@ export function EmptyState({ icon, title, hint, action }: { icon?: ReactNode; ti
 export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
   return (
     <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={onChange}
-      className={cx("grid size-5 shrink-0 place-items-center rounded-[6px] border transition-colors", checked ? "border-accent bg-accent" : "border-border-strong bg-transparent hover:border-accent")}>
-      <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="var(--color-accent-fg)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      className={cx("grid size-6 shrink-0 place-items-center rounded-[7px] border transition-colors", checked ? "border-accent bg-accent" : "border-border-strong bg-transparent hover:border-accent")}>
+      <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="var(--color-accent-fg)" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 8.5l3 3 7-7" pathLength={1} className="anim-check" style={{ strokeDashoffset: checked ? 0 : 1, opacity: checked ? 1 : 0 }} />
       </svg>
     </button>

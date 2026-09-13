@@ -20,7 +20,7 @@ export function Habits({ today }: { today: string }) {
         <h3 id="habits-h" className="font-display text-base font-semibold">Привычки · неделя</h3>
         <span className="text-xs text-text-subtle">маленькие шаги двигают большие цели</span>
       </div>
-      <table className="w-full text-sm">
+      <table className="w-full min-w-[520px] text-sm">
         <thead>
           <tr className="text-xs text-text-muted">
             <th className="w-1/2 py-1 text-left font-medium">Привычка</th>
