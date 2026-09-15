@@ -1,14 +1,17 @@
 import { FocusWidget } from "@/components/focus/FocusWidget";
 import { CommandPalette } from "@/components/shell/CommandPalette";
-import { Sidebar } from "@/components/shell/Sidebar";
+import { Rail } from "@/components/shell/Rail";
+import { MobileNav } from "@/components/shell/Sidebar";
 
+/** Шелл «Noir»: рельса разделов слева, дальше раздел сам решает — две панели (список + контент) или одна. */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="min-h-dvh">
-      <Sidebar />
+    <div className="app-shell">
+      <Rail />
+      <div className="app-main">{children}</div>
+      <MobileNav />
       <CommandPalette />
       <FocusWidget />
-      <main className="mx-auto max-w-[var(--content-max)] overflow-x-clip px-4 pb-24 pt-4 md:pb-8 md:pl-[calc(var(--sidebar-w)+2rem)] md:pr-8 md:pt-6">{children}</main>
     </div>
   );
 }

@@ -46,8 +46,8 @@ export function Debts() {
 
       <div className="grid gap-3 lg:grid-cols-3">
         {scenarios.map((s) => (
-          <section key={s.key} className={cx("surface flex flex-col gap-2 p-4", s.key === "A" && "border-gold/50")} aria-labelledby={`sc-${s.key}`}>
-            <h2 id={`sc-${s.key}`} className="font-display text-base font-semibold">{s.title}{s.key === "A" && <span className="ml-2 rounded-sm bg-gold-soft px-1.5 py-px text-[11px] font-medium text-gold-text">рекомендуемый</span>}</h2>
+          <section key={s.key} className={cx("surface flex flex-col gap-2 p-4", s.key === "A" && "border-plasma-fg/50")} aria-labelledby={`sc-${s.key}`}>
+            <h2 id={`sc-${s.key}`} className="font-display text-base font-semibold">{s.title}{s.key === "A" && <span className="ml-2 rounded-sm bg-plasma-bg px-1.5 py-px text-[11px] font-medium text-plasma-fg">рекомендуемый</span>}</h2>
             <p className="text-sm"><span className="font-display text-xl font-bold tnum">{s.closedMonth ? monthTitle(s.closedMonth) : "не закрывается"}</span> <span className="text-text-muted">· {s.remaining.length} мес. · выплачено {fmtMoney(s.totalPaid)}</span></p>
             <ol className="space-y-0.5 text-xs">
               {s.remaining.map((r, i) => (

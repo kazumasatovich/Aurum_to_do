@@ -1,24 +1,26 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Wallet } from "lucide-react";
-import { Button, cx } from "@/components/ui/primitives";
-import { useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/primitives";
+import { MobileNav, useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
+import { Rail } from "@/components/shell/Rail";
+import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { useDbReady, useFinCategories, useFinSettings, useBudgetPlans, useTransactions } from "@/lib/db/hooks";
 import { ensureMonthPlan } from "@/lib/db/actions";
-import { fmtDay, todayISO } from "@/lib/domain/dates";
+import { fmtDay, fmtMoney, todayISO } from "@/lib/domain/dates";
 import { monthSummary, type MonthSummary } from "@/lib/domain/finance";
 
 const NAV = [
-  { href: "/finance", label: "Обзор" },
-  { href: "/finance/transactions", label: "Транзакции" },
-  { href: "/finance/budget", label: "Бюджет" },
-  { href: "/finance/year", label: "Год" },
-  { href: "/finance/funds", label: "Фонды" },
-  { href: "/finance/forecast", label: "Прогноз" },
-  { href: "/finance/debts", label: "Рассрочка" },
-  { href: "/finance/settings", label: "Настройки" },
+  { href: "/finance", label: "Обзор", hint: "KPI месяца, 50/30/20, диаграммы", glyph: "₽" },
+  { href: "/finance/transactions", label: "Транзакции", hint: "журнал, быстрый ввод, теги", glyph: "≡" },
+  { href: "/finance/budget", label: "Бюджет", hint: "план / факт по категориям", glyph: "Б" },
+  { href: "/finance/year", label: "Год", hint: "динамика по месяцам", glyph: "12" },
+  { href: "/finance/funds", label: "Фонды", hint: "цели накопления", glyph: "◎" },
+  { href: "/finance/forecast", label: "Прогноз", hint: "денежный поток на 10 месяцев", glyph: "↗" },
+  { href: "/finance/debts", label: "Рассрочка", hint: "три сценария закрытия", glyph: "%" },
+  { href: "/finance/settings", label: "Настройки", hint: "категории, норма сбережений, экспорт", glyph: "⚙" },
 ];
 
 interface Ctx { month: string; setMonth: (m: string) => void; summary: MonthSummary | null; ready: boolean }
@@ -31,6 +33,7 @@ const monthTitle = (m: string) => { const s = fmtDay(`${m}-01`, "LLLL yyyy"); re
 export function FinanceShell({ children }: { children: ReactNode }) {
   const ready = useDbReady();
   const path = usePathname();
+  const router = useRouter();
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
   const categories = useFinCategories();
   const plans = useBudgetPlans(month);
@@ -41,25 +44,26 @@ export function FinanceShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (ready) ensureMonthPlan(month); }, [ready, month]);
   const summary = useMemo(() => (settings ? monthSummary(month, categories, plans, txs, settings) : null), [month, categories, plans, txs, settings]);
   const ctx = useMemo(() => ({ month, setMonth, summary, ready }), [month, summary, ready]);
+  const list = (
+    <>
+      <PaneHeader title="Финансы" subtitle={summary ? `свободно ${fmtMoney(summary.free)} · норма ${Math.round(summary.savingsRate * 100)} %` : "загружаем…"} actions={<Link href="/today" aria-label="Мой день" title="Мой день (G T)" className="grid size-9 shrink-0 place-items-center rounded-md border border-border-strong text-text-muted hover:bg-surface-2 hover:text-text"><ArrowLeft className="size-4" /></Link>}>
+        <div className="flex items-center justify-between gap-1">
+          <Button size="sm" variant="ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Предыдущий месяц"><ChevronLeft className="size-4" /></Button>
+          <span className="font-display text-sm font-semibold tnum">{monthTitle(month)}</span>
+          <Button size="sm" variant="ghost" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Следующий месяц"><ChevronRight className="size-4" /></Button>
+        </div>
+      </PaneHeader>
+      <div className="list-scroll">
+        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<span className="grid size-full place-items-center rounded-full bg-accent text-sm font-bold text-accent-fg" aria-hidden>{n.glyph}</span>} title={n.label} preview={n.hint} />)}
+      </div>
+    </>
+  );
   return (
     <FinanceCtx.Provider value={ctx}>
-      <div className="min-h-dvh">
-        <header className="glass sticky top-3 z-[var(--z-sticky)] mx-3 mt-3 flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-3 md:px-4">
-          <Link href="/today" aria-label="Назад в Aurum — Мой день" title="Мой день (G T)" className="grid size-9 shrink-0 place-items-center rounded-md border border-border-strong text-text-muted hover:bg-surface-2 hover:text-text"><ArrowLeft className="size-4" /></Link>
-          <Link href="/finance" className="flex items-center gap-2 pr-2">
-            <span className="grid size-8 place-items-center rounded-md bg-gold text-accent-fg shadow-glow"><Wallet className="size-4" /></span>
-            <span className="font-display text-lg font-bold tracking-display">Финансы</span>
-          </Link>
-          <nav className="flex max-w-full gap-0.5 overflow-x-auto" aria-label="Разделы финансов">
-            {NAV.map((n) => { const active = path === n.href; return <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cx("shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors", active ? "bg-accent-soft text-text" : "text-text-muted hover:bg-surface-2 hover:text-text")}>{n.label}</Link>; })}
-          </nav>
-          <div className="ml-auto flex items-center gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Предыдущий месяц"><ChevronLeft className="size-4" /></Button>
-            <span className="min-w-36 text-center font-display text-base font-semibold tnum">{monthTitle(month)}</span>
-            <Button size="sm" variant="ghost" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Следующий месяц"><ChevronRight className="size-4" /></Button>
-          </div>
-        </header>
-        <main className="mx-auto max-w-[var(--content-max)] overflow-x-clip px-4 py-5 md:px-6">{children}</main>
+      <div className="app-shell">
+        <Rail />
+        <div className="app-main"><TwoPane list={list} showDetail mobileBar={<nav className="flex gap-1 overflow-x-auto" aria-label="Разделы">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined} className={path === n.href ? "shrink-0 rounded-pill bg-accent px-3 py-1 text-xs font-medium text-accent-fg" : "shrink-0 rounded-pill bg-surface-2 px-3 py-1 text-xs font-medium text-text-muted"}>{n.label}</Link>)}</nav>}>{children}</TwoPane></div>
+        <MobileNav />
       </div>
     </FinanceCtx.Provider>
   );

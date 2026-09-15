@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
 import { Hero } from "@/components/shell/Hero";
+import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { CalendarDnd, DraggableTask, DroppableDay, isoMinutes, justDragged } from "@/components/calendar/dnd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
@@ -72,54 +73,64 @@ export function WeekView() {
 
   const hero = (
     <Hero>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold md:text-3xl">Календарь</h1>
-          <p className="text-sm text-text-muted">{title}{parityLabel}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Режим календаря" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
-            {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 font-medium", mode === m.v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}>{m.l}</button>)}
-          </div>
-          <Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button>
-          <Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button>
-          <Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button>
-        </div>
-      </div>
+      <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "day" ? title : "Календарь"}</h1>
+      <p className="text-sm text-text-muted">{mode === "day" ? `${ready && semester ? semester.parityLabels[String(parity) as "1" | "2"] : ""} · пар: ${(byDay.get(anchor) ?? []).length} · дедлайнов: ${(dueByDay.get(anchor) ?? []).length}` : `${title}${parityLabel}`}</p>
     </Hero>
   );
-  if (!ready) return <div className="space-y-4">{hero}<div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
+  // Панель-список слева: дни диапазона (быстрый переход) и «не в календаре» — перетаскиваются на сетку.
+  const days = mode === "month" ? [] : mode === "day" ? [anchor] : Array.from({ length: mode === "week" ? 7 : 14 }, (_, i) => addISODays(from, i));
+  const list = (
+    <>
+      <PaneHeader title="Календарь" subtitle={ready ? `${title}${parityLabel}` : "загружаем…"} actions={<div className="flex gap-1"><Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button><Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button><Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button></div>}>
+        <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
+          {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
+        </div>
+      </PaneHeader>
+      <div className="list-scroll">
+        {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : (
+          <>
+            {days.length > 0 && <div className="row-sep">Дни</div>}
+            {days.map((d) => { const cls = byDay.get(d) ?? []; const due = dueByDay.get(d) ?? []; const w = workouts.find((x) => x.date === d); const isToday = d === today; return (
+              <Row key={d} active={mode === "day" && anchor === d} onClick={() => { setAnchor(d); pick("day"); }}
+                avatar={<span className={cx("grid size-full place-items-center rounded-full text-sm font-bold tnum", isToday ? "bg-accent text-accent-fg" : "bg-surface-3 text-text")} aria-hidden>{d.slice(8, 10)}</span>}
+                title={(() => { const s = fmtDay(d, "EEEE"); return s[0].toUpperCase() + s.slice(1); })()} meta={fmtDay(d, "d MMM")}
+                preview={`${cls.length ? `${cls.length} ${cls.length === 1 ? "пара" : cls.length < 5 ? "пары" : "пар"}` : "пар нет"}${due.length ? ` · ${due.length} дедл.` : ""}${w ? " · тренировка" : ""}`}
+                badge={due.some((t) => t.status !== "done" && t.due!.date < today) ? <span className="text-[10px] font-medium text-danger-fg">просрочено</span> : null} />
+            ); })}
+            <div className="row-sep">Не в календаре · {unscheduled.length}</div>
+            <p className="px-3 pb-1 text-xs text-text-muted">Перетащи задачу на день и время. Без мыши: открой задачу → «Запланировать».</p>
+            {unscheduled.map((t) => (
+              <DraggableTask key={t.id} task={t} handle className="mx-1 my-0.5 flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm">
+                <button type="button" onClick={() => setOpen(t)} className="min-w-0 flex-1 text-left">
+                  <div className="truncate">{t.title}</div>
+                  {t.due && <DeadlineBadge tone={deadlineTone(t.due.date, today)} label={deadlineLabel(t.due.date, today)} />}
+                </button>
+              </DraggableTask>
+            ))}
+            {unscheduled.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Всё запланировано ✓</p>}
+          </>
+        )}
+      </div>
+    </>
+  );
 
   return (
-    <div className="space-y-4">
-      {hero}
-      <CalendarDnd dayStart={DAY_START} hourHeight={HOUR_H} tasks={tops}>
-        {mode === "month" ? (
-          <MonthGrid ctx={ctx} first={from} month={anchor.slice(0, 7)} onPickDay={(d) => { setAnchor(d); pick("day"); }} />
-        ) : mode === "agenda" ? (
-          <Agenda ctx={ctx} from={from} to={to} />
-        ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
+    <CalendarDnd dayStart={DAY_START} hourHeight={HOUR_H} tasks={tops}>
+      <TwoPane list={list} showDetail>
+        <div className="space-y-4">
+          {hero}
+          {!ready ? <div className="h-96 animate-pulse rounded-lg bg-surface-2" /> : mode === "month" ? (
+            <MonthGrid ctx={ctx} first={from} month={anchor.slice(0, 7)} onPickDay={(d) => { setAnchor(d); pick("day"); }} />
+          ) : mode === "agenda" ? (
+            <Agenda ctx={ctx} from={from} to={to} />
+          ) : (
             <TimeGrid ctx={ctx} days={mode === "day" ? [anchor] : Array.from({ length: 7 }, (_, i) => addISODays(from, i))} />
-            <aside className="surface flex max-h-[640px] flex-col gap-2 overflow-y-auto p-3" aria-labelledby="unsched-h">
-              <div className="flex items-baseline justify-between"><h2 id="unsched-h" className="font-display text-base font-semibold">Не в календаре</h2><span className="text-xs text-text-subtle">{unscheduled.length}</span></div>
-              <p className="text-xs text-text-muted">Перетащи задачу на день и время. Без мыши: открой задачу → «Запланировать».</p>
-              {unscheduled.map((t) => (
-                <DraggableTask key={t.id} task={t} handle className="flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm">
-                  <button type="button" onClick={() => setOpen(t)} className="min-w-0 flex-1 text-left">
-                    <div className="truncate">{t.title}</div>
-                    {t.due && <DeadlineBadge tone={deadlineTone(t.due.date, today)} label={deadlineLabel(t.due.date, today)} />}
-                  </button>
-                </DraggableTask>
-              ))}
-              {unscheduled.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Всё запланировано ✓</p>}
-            </aside>
-          </div>
-        )}
-        {mode !== "month" && mode !== "agenda" && <p className="text-xs text-text-subtle">Клик по паре — «не пойду» (и обратно). Задачи в сетке можно перетаскивать; × — снять с календаря.</p>}
-        {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
-      </CalendarDnd>
-    </div>
+          )}
+          {ready && mode !== "month" && mode !== "agenda" && <p className="text-xs text-text-subtle">Клик по паре — «не пойду» (и обратно). Задачи в сетке можно перетаскивать; × — снять с календаря.</p>}
+        </div>
+      </TwoPane>
+      {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+    </CalendarDnd>
   );
 }
 

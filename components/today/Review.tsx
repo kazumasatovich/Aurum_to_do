@@ -48,7 +48,7 @@ export function Review({ today, minutes, tasks, windows, classesCount, onOpen }:
       {hints.length > 0 && (
         <section aria-label="Подсказки" className="space-y-1.5">
           {hints.map((h) => (
-            <div key={h.id} className={cx("flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-sm", h.tone === "warn" ? "bg-caution-bg text-caution-fg" : h.tone === "gold" ? "bg-nebula-bg text-nebula-fg" : "bg-info-bg text-info-fg")}>
+            <div key={h.id} className={cx("flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-sm", h.tone === "warn" ? "bg-caution-bg text-caution-fg" : h.tone === "plasma" ? "bg-plasma-bg text-plasma-fg" : "bg-info-bg text-info-fg")}>
               <Sparkles className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1">{h.text}</span>
               {h.action && (h.action.kind === "open-board" ? <Link href="/board" className="text-xs font-medium underline underline-offset-2">{h.action.label} →</Link> : <button type="button" onClick={() => act(h)} className="rounded-pill border border-current/40 px-2.5 py-0.5 text-xs font-medium hover:bg-bg-1/40">{h.action.label}</button>)}

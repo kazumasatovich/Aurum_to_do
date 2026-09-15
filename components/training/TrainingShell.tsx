@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { ArrowLeft, Dumbbell } from "lucide-react";
-import { cx } from "@/components/ui/primitives";
+import { ArrowLeft } from "lucide-react";
 import { MobileNav, useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
+import { Rail } from "@/components/shell/Rail";
+import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { useDbReady } from "@/lib/db/hooks";
 import type { TrainingSession, TrainingSet, TrainingSettings } from "@/lib/db/types";
 import { MESOCYCLE_WEEKS, weekPlan, type WeekPlan } from "@/lib/training/data/mesocycle";
@@ -13,12 +14,12 @@ import { useSessions, useSets, useTrainingSettings } from "@/lib/training/store"
 import { currentWeek, sessionsToNextWeek, type LastPerformance } from "@/lib/training/training";
 
 const NAV = [
-  { href: "/training", label: "Сегодня" },
-  { href: "/training/diary", label: "Дневник" },
-  { href: "/training/progress", label: "Прогресс" },
-  { href: "/training/nutrition", label: "Питание" },
-  { href: "/training/guide", label: "Гид" },
-  { href: "/training/settings", label: "Настройки" },
+  { href: "/training", label: "Сегодня", hint: "тренировка дня и план недели", glyph: "A" },
+  { href: "/training/diary", label: "Дневник", hint: "история, вес, замеры, фото", glyph: "Д" },
+  { href: "/training/progress", label: "Прогресс", hint: "объём, e1RM, вес тела", glyph: "↗" },
+  { href: "/training/nutrition", label: "Питание", hint: "рацион дня и энергобаланс", glyph: "К" },
+  { href: "/training/guide", label: "Гид", hint: "мезоцикл, техника, принципы", glyph: "?" },
+  { href: "/training/settings", label: "Настройки", hint: "дни, веса, импорт", glyph: "⚙" },
 ];
 
 interface Ctx { ready: boolean; settings: TrainingSettings; sessions: TrainingSession[]; sets: TrainingSet[]; week: number; plan: WeekPlan; toNextWeek: number; history: Map<string, LastPerformance[]> }
@@ -28,6 +29,7 @@ export const useTraining = () => { const c = useContext(TrainingCtx); if (!c) th
 export function TrainingShell({ children }: { children: ReactNode }) {
   const ready = useDbReady();
   const path = usePathname();
+  const router = useRouter();
   const settings = useTrainingSettings();
   const sessions = useSessions();
   const sets = useSets();
@@ -35,21 +37,19 @@ export function TrainingShell({ children }: { children: ReactNode }) {
   const week = currentWeek(settings, sessions);
   useNavHotkeys();
   const ctx = useMemo<Ctx>(() => ({ ready, settings, sessions, sets, week, plan: weekPlan(week), toNextWeek: sessionsToNextWeek(settings, sessions), history: buildHistory(sessions, sets) }), [ready, settings, sessions, sets, week]);
+  const list = (
+    <>
+      <PaneHeader title="Массанабор" subtitle={`Неделя ${week} / ${MESOCYCLE_WEEKS} · мезоцикл ${settings.mesocycle}`} actions={<Link href="/today" aria-label="Мой день" title="Мой день (G T)" className="grid size-9 shrink-0 place-items-center rounded-md border border-border-strong text-text-muted hover:bg-surface-2 hover:text-text"><ArrowLeft className="size-4" /></Link>} />
+      <div className="list-scroll">
+        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<span className="grid size-full place-items-center rounded-full bg-cat-health-fill text-sm font-bold text-ink-on-fill" aria-hidden>{n.glyph}</span>} title={n.label} preview={n.hint} />)}
+      </div>
+    </>
+  );
   return (
     <TrainingCtx.Provider value={ctx}>
-      <div className="min-h-dvh">
-        <header className="glass sticky top-3 z-[var(--z-sticky)] mx-3 mt-3 flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-3 md:px-4">
-          <Link href="/today" aria-label="Назад в Aurum — Мой день" title="Мой день (G T)" className="grid size-9 shrink-0 place-items-center rounded-md border border-border-strong text-text-muted hover:bg-surface-2 hover:text-text"><ArrowLeft className="size-4" /></Link>
-          <Link href="/training" className="flex items-center gap-2 pr-2">
-            <span className="grid size-8 place-items-center rounded-md bg-cat-health-fill text-accent-fg shadow-glow"><Dumbbell className="size-4" /></span>
-            <span className="font-display text-lg font-bold tracking-display">Массанабор</span>
-          </Link>
-          <nav className="flex max-w-full gap-0.5 overflow-x-auto" aria-label="Разделы тренировок">
-            {NAV.map((n) => { const active = path === n.href; return <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={cx("shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors", active ? "bg-accent-soft text-text" : "text-text-muted hover:bg-surface-2 hover:text-text")}>{n.label}</Link>; })}
-          </nav>
-          <div className="ml-auto text-sm text-text-muted"><span className="font-display font-semibold text-text tnum">Неделя {week}</span> / {MESOCYCLE_WEEKS} · мезоцикл {settings.mesocycle}</div>
-        </header>
-        <main className="mx-auto max-w-[var(--content-max)] overflow-x-clip px-4 pb-24 pt-5 md:px-6 md:pb-8">{children}</main>
+      <div className="app-shell">
+        <Rail />
+        <div className="app-main"><TwoPane list={list} showDetail mobileBar={<nav className="flex gap-1 overflow-x-auto" aria-label="Разделы">{NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined} className={path === n.href ? "shrink-0 rounded-pill bg-accent px-3 py-1 text-xs font-medium text-accent-fg" : "shrink-0 rounded-pill bg-surface-2 px-3 py-1 text-xs font-medium text-text-muted"}>{n.label}</Link>)}</nav>}>{children}</TwoPane></div>
         <MobileNav />
       </div>
     </TrainingCtx.Provider>

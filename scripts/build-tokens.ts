@@ -17,14 +17,14 @@ const themeVars = (theme: "dark" | "light") => {
     bg0: "bg-0", bg1: "bg-1", surface1: "surface-1", surface2: "surface-2", surface3: "surface-3",
     border: "border", borderStrong: "border-strong", text: "text", textMuted: "text-muted", textSubtle: "text-subtle",
     accent: "accent", accentHover: "accent-hover", accentFg: "accent-fg", accentSoft: "accent-soft", accentText: "accent-text",
-    gold: "gold", goldText: "gold-text", goldSoft: "gold-soft", beigeInk: "beige-ink", focus: "focus", selection: "selection",
+    beigeInk: "beige-ink", inkOnFill: "ink-on-fill", focus: "focus", selection: "selection",
     dangerFg: "danger-fg", dangerBg: "danger-bg", warningFg: "warning-fg", warningBg: "warning-bg", cautionFg: "caution-fg", cautionBg: "caution-bg",
     okFg: "ok-fg", okBg: "ok-bg", infoFg: "info-fg", infoBg: "info-bg",
     nebulaFg: "nebula-fg", nebulaBg: "nebula-bg", plasmaFg: "plasma-fg", plasmaBg: "plasma-bg", emberFg: "ember-fg", emberBg: "ember-bg", cometFg: "comet-fg", cometBg: "comet-bg", starFg: "star-fg", starBg: "star-bg",
     glassBg: "glass-bg", glassBorder: "glass-border", glassHighlight: "glass-highlight", glassFallback: "glass-fallback",
   };
   for (const [k, css] of Object.entries(map)) {
-    const val = c[k] ?? (k === "accentText" ? c.accent : k === "goldText" ? c.gold : undefined);
+    const val = c[k] ?? (k === "accentText" ? c.accent : undefined);
     if (val !== undefined) out.push(`  --color-${css}: ${v(val)};`);
   }
   for (const [k, val] of Object.entries<any>(t.color.category)) {
@@ -52,12 +52,12 @@ shared.push(`  --tracking-display: ${v(t.typography.tracking.display)};`, `  --t
 for (const [k, val] of Object.entries<any>(t.motion.duration)) shared.push(`  --duration-${kebab(k)}: ${v(val)};`);
 shared.push(`  --ease-out: ${v(t.motion.ease.out)};`, `  --ease-in-out: ${v(t.motion.ease.inOut)};`);
 shared.push(`  --glass-blur: ${v(t.glass.blur)};`, `  --glass-saturate: ${v(t.glass.saturate)};`);
-shared.push(`  --sidebar-w: ${v(t.layout.sidebar.width)};`, `  --sidebar-w-collapsed: ${v(t.layout.sidebar.collapsed)};`, `  --content-max: ${v(t.layout.contentMax)};`, `  --cal-hour-h: ${v(t.layout.calendar.hourHeight)};`);
+shared.push(`  --rail-w: ${v(t.layout.rail.width)};`, `  --list-w: ${v(t.layout.listPane.width)};`, `  --sidebar-w: ${v(t.layout.sidebar.width)};`, `  --sidebar-w-collapsed: ${v(t.layout.sidebar.collapsed)};`, `  --content-max: ${v(t.layout.contentMax)};`, `  --cal-hour-h: ${v(t.layout.calendar.hourHeight)};`);
 for (const [k, val] of Object.entries<any>(t.layout.z)) shared.push(`  --z-${k}: ${v(val)};`);
 
 const colorNames = [
   "bg-0", "bg-1", "surface-1", "surface-2", "surface-3", "border", "border-strong", "text", "text-muted", "text-subtle",
-  "accent", "accent-hover", "accent-fg", "accent-soft", "accent-text", "gold", "gold-text", "gold-soft", "beige-ink", "focus", "selection",
+  "accent", "accent-hover", "accent-fg", "accent-soft", "accent-text", "beige-ink", "ink-on-fill", "focus", "selection",
   "danger-fg", "danger-bg", "warning-fg", "warning-bg", "caution-fg", "caution-bg", "ok-fg", "ok-bg", "info-fg", "info-bg",
   "nebula-fg", "nebula-bg", "plasma-fg", "plasma-bg", "ember-fg", "ember-bg", "comet-fg", "comet-bg", "star-fg", "star-bg",
   "glass-bg", "glass-border", "glass-fallback",

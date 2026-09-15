@@ -65,7 +65,7 @@ export function Funds() {
           {rows.map(({ f, saved: sv, m }) => {
             const done = sv >= f.target;
             return (
-              <li key={f.id} className={cx("surface flex gap-3 p-4", done && "border-gold/50")}>
+              <li key={f.id} className={cx("surface flex gap-3 p-4", done && "border-plasma-fg/50")}>
                 <ProgressRing ratio={Math.min(1, m.progress)} size={56} label={`${f.name}: накоплено ${Math.round(m.progress * 100)}%`} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
@@ -75,7 +75,7 @@ export function Funds() {
                       <button type="button" onClick={() => confirm(`Убрать фонд «${f.name}» в архив?`) && archiveFund(f.id)} aria-label={`В архив: ${f.name}`} className="text-text-subtle hover:text-danger-fg"><Archive className="size-3.5" /></button>
                     </div>
                   </div>
-                  <p className="text-sm tnum"><span className={done ? "text-gold-text" : ""}>{fmtMoney(sv)}</span> <span className="text-text-muted">из {fmtMoney(f.target)}</span></p>
+                  <p className="text-sm tnum"><span className={done ? "text-plasma-fg" : ""}>{fmtMoney(sv)}</span> <span className="text-text-muted">из {fmtMoney(f.target)}</span></p>
                   <p className="text-xs text-text-muted">{done ? "Цель достигнута ✓" : `осталось ${fmtMoney(m.remaining)} · по ${fmtMoney(Math.round(m.monthly))} в месяц · ${m.months} мес. до ${fmtDay(f.due, "d MMM yyyy")}`}</p>
                   {!done && (topUp?.fund.id === f.id ? (
                     <form onSubmit={async (e) => { e.preventDefault(); const a = Number(topUp.amount.replace(/\s/g, "")); if (!a || !savingsCat) return; await contributeToFund(f, a, todayISO(), f.categoryId ?? savingsCat.id); setTopUp(null); }} className="mt-2 flex items-center gap-2">

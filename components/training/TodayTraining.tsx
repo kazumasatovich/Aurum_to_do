@@ -68,7 +68,7 @@ export function TodayTraining() {
                   <div className="text-xs text-text-muted">{plannedSets(ex, week)} × {ex.repMin}–{ex.repMax} · RIR {plannedRir(ex, week)} · отдых {ex.restSec} с{ex.note ? ` · ${ex.note}` : ""}</div>
                 </div>
                 <div className="text-right">
-                  <div className={cx("font-display font-semibold tnum", sug.bumped && "text-gold-text")}>{fmtKg(sug.weight)}{ex.weightNote ? <span className="ml-1 text-[11px] font-normal text-text-subtle">{ex.weightNote}</span> : null}</div>
+                  <div className={cx("font-display font-semibold tnum", sug.bumped && "text-plasma-fg")}>{fmtKg(sug.weight)}{ex.weightNote ? <span className="ml-1 text-[11px] font-normal text-text-subtle">{ex.weightNote}</span> : null}</div>
                   <div className="max-w-56 text-[11px] text-text-subtle">{sug.reason}</div>
                 </div>
               </li>

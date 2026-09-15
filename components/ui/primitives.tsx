@@ -60,10 +60,10 @@ export function ProgressRing({ ratio, size = 40, label, stroke = 4 }: { ratio: n
     <div className="relative inline-grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={label ?? `Выполнено ${pct}%`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-surface-3)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={gold ? "var(--color-gold)" : "var(--color-accent)"} strokeWidth={stroke} strokeLinecap="round"
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={gold ? "var(--color-plasma-fg)" : "var(--color-accent)"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, Math.max(0, ratio)))} className="anim-ring" />
       </svg>
-      <span className={cx("absolute font-display font-bold tnum", size < 40 ? "text-[10px]" : "text-xs", gold ? "text-gold-text" : "text-text")}>{pct}%</span>
+      <span className={cx("absolute font-display font-bold tnum", size < 40 ? "text-[10px]" : "text-xs", gold ? "text-plasma-fg" : "text-text")}>{pct}%</span>
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function KpiTile({ label, value, hint, gold, className, art }: { label: s
     <div className={cx("surface flex items-center gap-3 px-4 py-3.5", className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="caps text-text-muted">{label}</span>
-        <span className={cx("font-display text-kpi font-bold leading-tight tnum", gold ? "text-gold-text" : "text-text")}>{value}</span>
+        <span className={cx("font-display text-kpi font-bold leading-tight tnum", gold ? "text-plasma-fg" : "text-text")}>{value}</span>
         {hint && <span className="text-xs text-text-subtle">{hint}</span>}
       </div>
       {art}

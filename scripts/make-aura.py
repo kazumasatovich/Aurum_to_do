@@ -10,7 +10,7 @@ W, H = 720, 270
 VIOLET = (128, 92, 255)
 MAGENTA = (214, 78, 170)
 BLUE = (72, 120, 255)
-GOLD = (232, 163, 61)
+GOLD = (240, 123, 224)  # маджента вместо золота (v0.4 Noir)
 WHITE = (250, 247, 242)
 out = Path(__file__).resolve().parent.parent / "public" / "hero" / "aura.webp"
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -37,7 +37,7 @@ def glow(cx, cy, r, color, alpha, ratio=1.0, angle=0.0):
 img = Image.alpha_composite(img, glow(W * 0.72, H * 0.45, 360, VIOLET, 135, 0.7, 12))
 img = Image.alpha_composite(img, glow(W * 0.52, H * 0.85, 240, MAGENTA, 105, 0.6, -8))
 img = Image.alpha_composite(img, glow(W * 0.92, H * 0.05, 200, BLUE, 95, 0.9))
-img = Image.alpha_composite(img, glow(W * 0.80, H * 0.40, 110, GOLD, 70, 0.8))
+img = Image.alpha_composite(img, glow(W * 0.80, H * 0.40, 110, (226, 55, 68), 60, 0.8))
 img = Image.alpha_composite(img, glow(W * 0.18, H * 0.30, 150, VIOLET, 45, 0.8))
 
 # звёзды и золотая пыль

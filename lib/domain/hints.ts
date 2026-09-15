@@ -9,7 +9,7 @@ export type HintAction =
   | { kind: "reschedule-overdue"; taskIds: string[]; date: string; label: string }
   | { kind: "focus"; taskId?: string; label: string }
   | { kind: "open-board"; label: string };
-export interface Hint { id: string; tone: "info" | "warn" | "gold"; text: string; action?: HintAction }
+export interface Hint { id: string; tone: "info" | "warn" | "plasma"; text: string; action?: HintAction }
 
 export interface HintInput { today: string; minutes: number; tasks: Task[]; windows: Window[]; focusMinToday: number; wipLimit?: number }
 
@@ -31,7 +31,7 @@ export function buildHints({ today, minutes, tasks, windows, focusMinToday, wipL
     const w = futureWindows[0]; const t = soon[0];
     const start = Math.max(minutes + 5, hhmmToMinutes(w.start)); const end = Math.min(hhmmToMinutes(w.end), start + 60);
     const d = daysTo(today, t.due!.date);
-    out.push({ id: `soon-${t.id}`, tone: "gold", text: `«${t.title}» — дедлайн ${d === 0 ? "сегодня" : d === 1 ? "завтра" : "через 2 дня"}. Есть окно ${w.start}–${w.end}: поставь час в календарь.`, action: { kind: "schedule", taskId: t.id, date: today, start: hhmm(start), end: hhmm(end), label: `В ${hhmm(start)}` } });
+    out.push({ id: `soon-${t.id}`, tone: "plasma", text: `«${t.title}» — дедлайн ${d === 0 ? "сегодня" : d === 1 ? "завтра" : "через 2 дня"}. Есть окно ${w.start}–${w.end}: поставь час в календарь.`, action: { kind: "schedule", taskId: t.id, date: today, start: hhmm(start), end: hhmm(end), label: `В ${hhmm(start)}` } });
   }
   // 3. Дедлайн сегодня с незакрытыми подзадачами
   for (const t of open.filter((t) => t.due?.date === today)) {
@@ -52,7 +52,7 @@ export function buildHints({ today, minutes, tasks, windows, focusMinToday, wipL
   if (big && unscheduled.length && !out.some((h) => h.id.startsWith("soon-"))) {
     const t = unscheduled.sort((a, b) => (a.due?.date ?? "9").localeCompare(b.due?.date ?? "9"))[0];
     const start = Math.max(minutes + 5, hhmmToMinutes(big.start));
-    out.push({ id: `big-${t.id}`, tone: "gold", text: `Окно ${big.start}–${big.end} свободно — хватит на «${t.title}» целиком.`, action: { kind: "schedule", taskId: t.id, date: today, start: hhmm(start), end: hhmm(Math.min(hhmmToMinutes(big.end), start + 90)), label: `В ${hhmm(start)}` } });
+    out.push({ id: `big-${t.id}`, tone: "plasma", text: `Окно ${big.start}–${big.end} свободно — хватит на «${t.title}» целиком.`, action: { kind: "schedule", taskId: t.id, date: today, start: hhmm(start), end: hhmm(Math.min(hhmmToMinutes(big.end), start + 90)), label: `В ${hhmm(start)}` } });
   }
   return out.slice(0, 3);
 }

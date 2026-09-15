@@ -15,8 +15,9 @@ import { isoMinutes, minutesToIso } from "@/components/calendar/dnd";
 
 const STATUS: { v: TaskStatus; l: string }[] = [{ v: "todo", l: "Не начато" }, { v: "doing", l: "В работе" }, { v: "done", l: "Готово" }, { v: "deferred", l: "Отложено" }];
 
-/** Панель задачи (glass): статус, категория, приоритет, дедлайн, подзадачи — прогресс пересчитывается сам. */
-export function TaskDrawer({ task, all, categories, today, onClose }: { task: Task; all: Task[]; categories: Category[]; today: string; onClose: () => void }) {
+/** Панель задачи: статус, категория, приоритет, дедлайн, подзадачи — прогресс пересчитывается сам.
+    mode="overlay" — шит поверх экрана (доска, календарь); mode="pane" — правая колонка трёхпанельного шелла. */
+export function TaskDrawer({ task, all, categories, today, onClose, mode = "overlay" }: { task: Task; all: Task[]; categories: Category[]; today: string; onClose: () => void; mode?: "overlay" | "pane" }) {
   const [newSub, setNewSub] = useState("");
   const kids = all.filter((t) => t.parentId === task.id && !t.deletedAt).sort((a, b) => a.order - b.order);
   const progress = taskProgress(task, all);
@@ -31,10 +32,8 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
     await updateTask(task.id, { reminders: [...task.reminders, { at, fired: false }].sort((a, b) => (a.at < b.at ? -1 : 1)) });
     if (notif === "default") setNotif(await requestNotifications());
   };
-  return (
-    <div className="fixed inset-0 z-[var(--z-dialog)] flex justify-end bg-bg-0/50" onClick={onClose} role="presentation">
-      <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title}
-        className="glass anim-drawer m-3 flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5">
+  const body = (
+    <>
         <div className="relative flex items-start gap-3">
           <ProgressRing ratio={progress.ratio} size={48} />
           <div className="min-w-0 flex-1">
@@ -129,7 +128,12 @@ export function TaskDrawer({ task, all, categories, today, onClose }: { task: Ta
           <Button size="sm" disabled={focus.status !== "idle"} onClick={() => { startFocus({ minutes: 25, taskId: task.id, taskTitle: task.title }); onClose(); }} title="Помидор 25 минут по этой задаче"><Play className="size-4" /> Фокус 25 мин</Button>
           <Button variant="primary" size="sm" onClick={onClose}>Готово</Button>
         </div>
-      </aside>
+    </>
+  );
+  if (mode === "pane") return <section aria-label={task.title} className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-5">{body}</section>;
+  return (
+    <div className="fixed inset-0 z-[var(--z-dialog)] flex justify-end bg-bg-0/50" onClick={onClose} role="presentation">
+      <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title} className="glass anim-drawer m-3 flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5">{body}</aside>
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import { cx } from "@/components/ui/primitives";
 
-// Цвета IPF: зелёный 10 · золото 15 · синий 20 · красный 25 — тяжёлые ближе к центру.
-const STACK: { tone: "red" | "blue" | "gold" | "green" | "iron"; p: number; z: number }[] = [
+// Цвета IPF: зелёный 10 · жёлтый 15 · синий 20 · красный 25 — тяжёлые ближе к центру.
+const STACK: { tone: "red" | "blue" | "yellow" | "green" | "iron"; p: number; z: number }[] = [
   { tone: "green", p: 0.6, z: -34 },
-  { tone: "gold", p: 0.74, z: -20 },
+  { tone: "yellow", p: 0.74, z: -20 },
   { tone: "blue", p: 0.88, z: -6 },
   { tone: "red", p: 1, z: 8 },
   { tone: "blue", p: 0.88, z: 22 },

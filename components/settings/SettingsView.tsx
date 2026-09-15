@@ -9,6 +9,7 @@ import { Notifications } from "@/components/settings/Notifications";
 import { deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from "@/lib/db/actions";
 import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
 import { useTheme, type ThemePref } from "@/components/shell/Sidebar";
+import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { expandRules } from "@/lib/domain/schedule";
 import { todayISO } from "@/lib/domain/dates";
 import type { CategoryKey, ClassRule } from "@/lib/db/types";
@@ -26,6 +27,8 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
+type SectionKey = "courses" | "theme" | "import" | "notify" | "categories" | "data";
+
 export function SettingsView() {
   const ready = useDbReady();
   const semester = useSemester();
@@ -34,6 +37,7 @@ export function SettingsView() {
   const categories = useCategories();
   const tasks = useTasks();
   const [openCourse, setOpenCourse] = useState<string | null>(null);
+  const [section, setSection] = useState<SectionKey | null>("courses");
   const conflicts = useMemo(() => new Set(conflictGroups(rules.filter((r) => r.enabled)).flat().map((r) => r.id)), [rules]);
   const byCourse = useMemo(() => { const m = new Map<string, ClassRule[]>(); for (const r of rules) m.set(r.courseCode, [...(m.get(r.courseCode) ?? []), r]); return m; }, [rules]);
   const usage = useMemo(() => { const m = new Map<string, number>(); for (const t of tasks) if (t.categoryId) m.set(t.categoryId, (m.get(t.categoryId) ?? 0) + 1); return m; }, [tasks]);
@@ -53,14 +57,27 @@ export function SettingsView() {
   }, [rules, semester, today, attendance]);
   if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
   const enabledRules = rules.filter((r) => r.enabled).length;
+  const SECTIONS: { key: SectionKey; label: string; hint: string; glyph: string }[] = [
+    { key: "courses", label: "Предметы и потоки", hint: `${courses.filter((c) => c.enabled).length} из ${courses.length} · ${enabledRules} пар в неделю`, glyph: "П" },
+    { key: "theme", label: "Тема", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", glyph: "◐" },
+    { key: "import", label: "Импорт расписания", hint: ".ics ЛЭТИ, выбор потока", glyph: "↓" },
+    { key: "notify", label: "Напоминания", hint: "уведомления браузера", glyph: "🔔" },
+    { key: "categories", label: "Категории", hint: `${categories.length} категорий`, glyph: "#" },
+    { key: "data", label: "Данные", hint: "экспорт .ics, резервная копия", glyph: "⛁" },
+  ];
+  const list = (
+    <>
+      <PaneHeader title="Настройки" subtitle={`${semester?.university ?? ""} · группа ${semester?.group ?? ""}`} />
+      <div className="list-scroll">
+        {SECTIONS.map((x) => <Row key={x.key} active={section === x.key} onClick={() => setSection(x.key)} avatar={<span className="grid size-full place-items-center rounded-full bg-surface-3 text-sm font-bold" aria-hidden>{x.glyph}</span>} title={x.label} preview={x.hint} />)}
+      </div>
+    </>
+  );
   return (
-    <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-2xl font-bold md:text-3xl">Настройки</h1>
-        <p className="text-sm text-text-muted">{semester?.university} · группа {semester?.group} · {semester?.start} — {semester?.end}</p>
-      </header>
-
-      <section aria-labelledby="courses-h" className="space-y-3">
+    <TwoPane list={list} showDetail={section !== null} onBack={() => setSection(null)}>
+    <div className="space-y-6">
+      {section === null && <div className="surface p-6 text-sm text-text-muted">Выбери раздел слева.</div>}
+      {section === "courses" && <section aria-labelledby="courses-h" className="space-y-3">
         <div className="flex items-baseline justify-between">
           <h2 id="courses-h" className="font-display text-xl font-semibold">Предметы и потоки</h2>
           <span className="text-xs text-text-muted">{enabledRules} из {rules.length} пар включено</span>
@@ -101,9 +118,9 @@ export function SettingsView() {
           })}
         </div>
         <p className="text-xs text-text-subtle">Выключенные пары не показываются в «Моём дне» и календаре и не занимают окна.</p>
-      </section>
+      </section>}
 
-      <section aria-labelledby="theme-h" className="space-y-3">
+      {section === "theme" && <section aria-labelledby="theme-h" className="space-y-3">
         <h2 id="theme-h" className="font-display text-xl font-semibold">Тема</h2>
         <div className="surface flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <div role="radiogroup" aria-label="Тема оформления" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5">
@@ -113,13 +130,13 @@ export function SettingsView() {
           </div>
           <span className="text-xs text-text-muted">«Как в системе» следует настройке ОС и переключается сама (prefers-color-scheme).</span>
         </div>
-      </section>
+      </section>}
 
-      <ImportSchedule />
+      {section === "import" && <ImportSchedule />}
 
-      <Notifications />
+      {section === "notify" && <Notifications />}
 
-      <section aria-labelledby="cats-h" className="space-y-3">
+      {section === "categories" && <section aria-labelledby="cats-h" className="space-y-3">
         <div className="flex items-baseline justify-between"><h2 id="cats-h" className="font-display text-xl font-semibold">Категории задач</h2><span className="text-xs text-text-muted">{categories.length}</span></div>
         <div className="surface divide-y divide-border">
           {categories.map((c) => (
@@ -135,8 +152,9 @@ export function SettingsView() {
           ))}
           <div className="px-4 py-3"><CategoryPicker categories={[]} value={undefined} onChange={() => {}} ariaLabel="Новая категория" /></div>
         </div>
-      </section>
-      <DataTools />
+      </section>}
+      {section === "data" && <DataTools />}
     </div>
+    </TwoPane>
   );
 }

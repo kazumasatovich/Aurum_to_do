@@ -1,14 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Plus, Sparkles } from "lucide-react";
+import { Dumbbell, Plus, Sparkles } from "lucide-react";
 import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
-import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import type { Task } from "@/lib/db/types";
 import { Habits } from "@/components/today/Habits";
-import { Button, EmptyState, KpiTile, cx } from "@/components/ui/primitives";
+import { Button, KpiTile, cx } from "@/components/ui/primitives";
 import { useDbReady, useTodayBundle } from "@/lib/db/hooks";
 import { currentMinutes, fmtDay, hhmmToMinutes, todayISO, addISODays, mondayOf } from "@/lib/domain/dates";
 import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
@@ -19,6 +18,11 @@ import { FocusStats } from "@/components/focus/FocusStats";
 import { Review } from "@/components/today/Review";
 import { Orbital } from "@/components/three/Orbital";
 import { Tilt } from "@/components/three/Tilt";
+import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
+import { CatAvatar } from "@/components/tasks/ListView";
+import { usePlannedWorkouts } from "@/lib/training/store";
+import { DAY_BY_ID } from "@/lib/training/data/program";
+import { deadlineLabel } from "@/lib/domain/tasks";
 
 const noop = () => () => {};
 /** true только после гидратации — дата/приветствие не попадают в статический HTML (иначе mismatch). */
@@ -45,6 +49,9 @@ export function TodayView() {
   const categories = useMemo(() => bundle?.categories ?? [], [bundle]);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Task | null>(null);
+  // выбранный элемент ленты дня: пара / тренировка / привычки; задача — через open
+  const [sel, setSel] = useState<{ kind: "class"; key: string } | { kind: "workout" } | { kind: "habits" } | { kind: "dashboard" } | null>(null);
+  const workout = usePlannedWorkouts(today, today)[0];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -86,36 +93,19 @@ export function TodayView() {
     </Hero>
   );
 
-  if (!ready) return <div className="space-y-6">{hero}<div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div></div>;
-
-  return (
-    <div className="space-y-6">
+  const KIND: Record<string, string> = { lecture: "лекция", practice: "практика", lab: "лаба", pe: "физкультура", exam: "экзамен", other: "занятие" };
+  const dashboard = (
+    <div className="space-y-5">
       {hero}
-      <Review today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />
-
-      {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Показатели">
-        <Tilt><KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" /></Tilt>
-        <Tilt><KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} /></Tilt>
-        <Tilt><KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" /></Tilt>
-        <Tilt><KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} /></Tilt>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <section aria-labelledby="classes-h" className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 id="classes-h" className="font-display text-xl font-semibold">Пары</h2>
-            <Link href="/calendar" className="text-sm text-text-muted hover:text-text">Неделя →</Link>
-          </div>
-          {occ.length === 0 ? (
-            <EmptyState title="Сегодня пар нет" hint={today >= (semester?.end ?? "") ? "Семестр закончился — импортируй новое расписание в настройках." : "Свободный день: самое время закрыть дедлайны."} />
-          ) : (
-            <div className="space-y-2">
-              {occ.map((o, i) => <ClassCard key={o.key} occ={o} state={states[i]} color={courseMap.get(o.courseCode)?.color ?? "study"} title={courseMap.get(o.courseCode)?.title} />)}
-            </div>
-          )}
-          <WorkoutCard today={today} windows={windows} />
+      {ready && <Review today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />}
+      {!ready ? <div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div> : (
+        <>
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Показатели">
+            <Tilt><KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" /></Tilt>
+            <Tilt><KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} /></Tilt>
+            <Tilt><KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" /></Tilt>
+            <Tilt><KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} /></Tilt>
+          </section>
           {windows.length > 0 && (
             <div className="surface flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-sm">
               <Sparkles className="size-4 text-comet-fg" aria-hidden />
@@ -123,24 +113,71 @@ export function TodayView() {
               {windows.map((w) => <span key={w.start} className="rounded-pill bg-comet-bg px-2 py-0.5 text-xs font-medium tnum text-comet-fg">{w.start}–{w.end} · {Math.round(w.minutes / 60 * 10) / 10} ч</span>)}
             </div>
           )}
-        </section>
-
-        <section aria-labelledby="tasks-h" className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 id="tasks-h" className="font-display text-xl font-semibold">{focusDay.length ? "Фокус дня и дедлайны" : "Дедлайны недели"}</h2>
-            <Link href="/list" className="text-sm text-text-muted hover:text-text">Все задачи →</Link>
-          </div>
           {overdue.length > 0 && <p className={cx("rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg")}>Просрочено: {overdue.length}. Начни с самой старой — «{overdue[0].title}».</p>}
-          {focus.length === 0 ? (
-            <EmptyState title="На этой неделе дедлайнов нет" hint="Добавь задачу с датой — она появится здесь и в календаре." action={<Button variant="primary" size="sm" onClick={() => setAdding(true)}>Добавить</Button>} />
-          ) : (
-            <div className="space-y-2">{focus.map((t) => <TaskCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} />)}</div>
-          )}
-          <Habits today={today} />
-          <FocusStats today={today} tasks={tasks} categories={categories} />
-        </section>
-      </div>
-      {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Habits today={today} />
+            <FocusStats today={today} tasks={tasks} categories={categories} />
+          </div>
+        </>
+      )}
     </div>
+  );
+
+  const selectedClass = sel?.kind === "class" ? occ.find((o) => o.key === sel.key) : undefined;
+  const detail = open
+    ? <div className="surface h-full min-h-[60dvh]"><TaskDrawer key={open.id} task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} mode="pane" /></div>
+    : selectedClass
+      ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">{courseMap.get(selectedClass.courseCode)?.title ?? selectedClass.courseCode}</h1><ClassCard occ={selectedClass} state={states[occ.indexOf(selectedClass)]} color={courseMap.get(selectedClass.courseCode)?.color ?? "study"} title={courseMap.get(selectedClass.courseCode)?.title} /><p className="text-sm text-text-muted">Отметь «пойду / не пойду» — пропущенные пары не занимают окно в расписании и считаются в статистике посещаемости (Настройки → предмет).</p><Link href="/calendar" className="text-sm text-accent-text hover:underline">Открыть неделю →</Link></div>
+      : sel?.kind === "workout"
+        ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Тренировка</h1><WorkoutCard today={today} windows={windows} /><Link href="/training" className="text-sm text-accent-text hover:underline">Открыть программу →</Link></div>
+        : sel?.kind === "habits"
+          ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Привычки</h1><Habits today={today} /></div>
+          : dashboard;
+  const showDetail = open !== null || sel !== null;
+  const back = () => { setOpen(null); setSel(null); };
+
+  const list = (
+    <>
+      <PaneHeader title={mounted ? dateTitle : "Мой день"} subtitle={ready ? `${occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · ${focus.length} ${focus.length === 1 ? "дедлайн" : "дедлайнов"} · ${windows.length ? `окна ${windows.map((w) => w.start).join(", ")}` : "без окон"}` : "загружаем…"} actions={<Button variant="primary" size="sm" onClick={() => setAdding(true)} disabled={!ready} aria-label="Новая задача (N)"><Plus className="size-4" /></Button>} />
+      <div className="list-scroll">
+        {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : (
+          <>
+            <div className="row-sep">Пары</div>
+            {occ.length === 0 && <p className="px-3 py-2 text-sm text-text-muted">Сегодня пар нет — свободный день.</p>}
+            {occ.map((o, i) => { const c = courseMap.get(o.courseCode); const st = states[i]; const skip = o.attendance === "skipping"; return (
+              <Row key={o.key} active={sel?.kind === "class" && sel.key === o.key} onClick={() => { setOpen(null); setSel({ kind: "class", key: o.key }); }} strike={skip}
+                avatar={<span className="grid size-full place-items-center rounded-full text-[11px] font-bold tnum" style={{ background: `var(--color-cat-${c?.color ?? "study"}-fill)`, color: "var(--color-ink-on-fill)" }} aria-hidden>{o.start}</span>}
+                title={c?.title ?? o.courseCode} meta={st === "now" ? "сейчас" : st === "next" ? "следующая" : st === "past" ? "прошла" : o.end}
+                preview={`${KIND[o.kind] ?? o.kind}${o.room ? ` · ${o.room}` : ""}${o.teacher ? ` · ${o.teacher}` : ""}`}
+                badge={skip ? <span className="rounded-pill bg-surface-3 px-1.5 text-[10px] text-text-muted">не пойду</span> : st === "now" ? <span className="rounded-pill bg-accent px-1.5 text-[10px] font-semibold text-accent-fg">идёт</span> : null} />
+            ); })}
+            {workout && (
+              <Row active={sel?.kind === "workout"} onClick={() => { setOpen(null); setSel({ kind: "workout" }); }} strike={workout.done}
+                avatar={<span className="grid size-full place-items-center rounded-full bg-cat-health-fill text-ink-on-fill" aria-hidden><Dumbbell className="size-5" /></span>}
+                title={`Тренировка · ${DAY_BY_ID[workout.day].title}`} meta={`${workout.durationMin} мин`} preview={`неделя ${workout.week} · ${DAY_BY_ID[workout.day].subtitle}`} badge={workout.done ? <span className="text-[10px] text-ok-fg">✓ сделано</span> : null} />
+            )}
+            <div className="row-sep">{focusDay.length ? "Фокус дня и дедлайны" : "Дедлайны недели"}</div>
+            {focus.length === 0 && <p className="px-3 py-2 text-sm text-text-muted">На этой неделе дедлайнов нет.</p>}
+            {focus.map((t) => { const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const tone = deadlineTone(t.due?.date, today); return (
+              <Row key={t.id} active={open?.id === t.id} onClick={() => { setSel(null); setOpen(t); }}
+                avatar={<CatAvatar category={cat} />}
+                title={<>{t.focusDate === today && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">фокус</span>}{t.title}</>}
+                meta={t.due ? fmtDay(t.due.date, "d MMM") : null} preview={cat?.name ?? "без категории"}
+                badge={t.due ? <span className={cx("text-[11px] font-medium", tone === "overdue" ? "text-danger-fg" : tone === "today" ? "text-accent-text" : "text-text-subtle")}>{deadlineLabel(t.due.date, today)}</span> : null} />
+            ); })}
+            <div className="row-sep">Ещё</div>
+            <Row active={sel?.kind === "habits"} onClick={() => { setOpen(null); setSel({ kind: "habits" }); }} avatar={<span className="grid size-full place-items-center rounded-full bg-plasma-bg text-plasma-fg" aria-hidden>✓</span>} title="Привычки" preview="отметить за сегодня" />
+            <Row onClick={() => { setOpen(null); setSel({ kind: "dashboard" }); }} active={sel?.kind === "dashboard"} avatar={<span className="grid size-full place-items-center rounded-full bg-surface-3 text-text-muted" aria-hidden>◎</span>} title="Обзор дня" preview="показатели, подсказки, фокус" />
+          </>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <TwoPane list={list} showDetail={showDetail} onBack={back}>{detail}</TwoPane>
+      {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}
+    </>
   );
 }
