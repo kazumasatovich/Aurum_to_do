@@ -40,7 +40,8 @@ export function buildHints({ today, minutes, tasks, windows, focusMinToday, wipL
   }
   // 4. WIP
   const doing = open.filter((t) => t.status === "doing");
-  if (doing.length > wipLimit) out.push({ id: "wip", tone: "info", text: `В работе ${doing.length} задач — больше ${wipLimit} одновременно редко доходят до конца. Отложи лишнее на доске.`, action: { kind: "open-board", label: "Открыть доску" } });
+  const focused = doing.filter((t) => t.focus).length;
+  if (doing.length > wipLimit && focused === 0) out.push({ id: "wip", tone: "info", text: `В работе ${doing.length} задач и ни одной в фокусе — отметь звездой до ${wipLimit} главных на доске, остальные пусть ждут.`, action: { kind: "open-board", label: "Открыть доску" } });
   // 5. Ни одного помидора после 14:00 при открытых дедлайнах
   if (minutes >= 14 * 60 && minutes < 22 * 60 && focusMinToday === 0 && open.some((t) => t.due)) {
     const t = open.filter((t) => t.due).sort((a, b) => a.due!.date.localeCompare(b.due!.date))[0];

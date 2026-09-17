@@ -80,7 +80,8 @@ export async function moveTaskOnBoard(id: string, status: TaskStatus, orderedIds
     const t = await db.tasks.get(id);
     if (!t) return;
     if (t.status !== status) {
-      await db.tasks.update(id, { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined });
+      // фокус живёт только в «В работе»
+      await db.tasks.update(id, { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined, ...(status !== "doing" && t.focus ? { focus: false } : {}) });
       if (t.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
       if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence({ ...t, status });
     }
@@ -108,6 +109,17 @@ export async function unlinkTasks(id: string, otherId: string) {
   });
 }
 
+export const FOCUS_LIMIT = 3;
+/** Фокус на доске: до 3 дел «В работе». Возвращает false, если лимит исчерпан. */
+export async function setTaskFocus(id: string, on: boolean) {
+  if (on) {
+    const n = await db.tasks.filter((t) => !t.deletedAt && t.status === "doing" && !!t.focus && t.id !== id).count();
+    if (n >= FOCUS_LIMIT) return false;
+  }
+  await db.tasks.update(id, { focus: on, updatedAt: now() });
+  return true;
+}
+
 export async function softDeleteTask(id: string) {
   return db.tasks.update(id, { deletedAt: now(), updatedAt: now() });
 }
@@ -125,7 +137,7 @@ export async function createHabit(name: string, why?: string) {
   const count = await db.habits.count();
   return db.habits.add({ id: `habit-${nanoid(6)}`, name: n, why: why?.trim() || undefined, order: count });
 }
-export const updateHabit = (id: string, patch: Partial<Pick<Habit, "name" | "why" | "archived">>) => db.habits.update(id, patch);
+export const updateHabit = (id: string, patch: Partial<Pick<Habit, "name" | "why" | "archived" | "taskId">>) => db.habits.update(id, patch);
 /** Удалить привычку вместе с отметками. */
 export async function deleteHabit(id: string) {
   await db.transaction("rw", [db.habits, db.habitChecks], async () => {

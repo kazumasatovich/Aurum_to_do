@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import type { BodyWeight, Measurement, NutritionDay, TrainingDayId, TrainingSession, TrainingSet, TrainingSettings } from "@/lib/db/types";
 import { todayISO } from "@/lib/domain/dates";
 import { PROGRAM } from "./data/program";
+import { RATION, type FoodItem } from "./data/nutrition";
 import { plannedSets, plannedRir } from "./training";
 import { plannedWorkouts } from "./plan";
 
@@ -122,4 +123,19 @@ export function usePlannedWorkouts(from: string, to: string) {
   const settings = useTrainingSettings();
   const sessions = useSessions();
   return plannedWorkouts(settings, sessions, from, to);
+}
+
+// ---------- Рацион: пользовательская правка плана ----------
+/** Текущий рацион: settings `training.ration` (полный список) либо план из данных. */
+export const useRation = (): FoodItem[] => useLiveQuery(async () => ((await db.settings.get("training.ration"))?.value as FoodItem[] | undefined) ?? RATION, []) ?? RATION;
+export const saveRation = (items: FoodItem[]) => db.settings.put({ key: "training.ration", value: items });
+export const resetRation = () => db.settings.delete("training.ration");
+export async function upsertFood(item: FoodItem) {
+  const cur = ((await db.settings.get("training.ration"))?.value as FoodItem[] | undefined) ?? RATION;
+  const i = cur.findIndex((f) => f.id === item.id);
+  await saveRation(i >= 0 ? cur.map((f, j) => (j === i ? item : f)) : [...cur, item]);
+}
+export async function removeFood(id: string) {
+  const cur = ((await db.settings.get("training.ration"))?.value as FoodItem[] | undefined) ?? RATION;
+  await saveRation(cur.filter((f) => f.id !== id));
 }

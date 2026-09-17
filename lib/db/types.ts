@@ -29,6 +29,8 @@ export interface Task {
   rrule?: string;
   seriesId?: Id;
   focusDate?: ISODate; // «фокус дня» из утреннего обзора
+  /** Постоянный фокус среди «В работе»: не больше 3 (лимит на доске), остальные в работе — без фокуса. */
+  focus?: boolean;
   reminders: { at: ISODateTime; fired?: boolean }[];
   links: { url: string; title?: string }[];
   /** Связи с другими делами: after — эта задача идёт после taskId (последовательность), part — части одного задания (по смыслу). */
@@ -208,6 +210,8 @@ export interface Habit {
   order: number;
   archived?: boolean;
   linked?: "log_expenses";
+  /** Цель/задача, к которой привычка ведёт («Чтение 20 страниц» → «Прочитать „Чёрный лебедь“»). */
+  taskId?: Id;
 }
 
 export interface HabitCheck {

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button, cx } from "@/components/ui/primitives";
 import { createHabit, deleteHabit, moveHabit, toggleHabit, updateHabit } from "@/lib/db/actions";
-import { useHabitChecks, useHabits } from "@/lib/db/hooks";
+import { useHabitChecks, useHabits, useTasks } from "@/lib/db/hooks";
 import { addISODays, mondayOf } from "@/lib/domain/dates";
 
 const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
@@ -11,6 +11,9 @@ const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 /** Трекер привычек: ✓ по дням недели, успех = ✓/7. Карандаш — режим редактирования: название, «зачем», порядок, архив, удаление, новая. */
 export function Habits({ today }: { today: string }) {
   const all = useHabits();
+  const tasks = useTasks();
+  const goals = tasks.filter((t) => !t.parentId && t.status !== "done").sort((a, b) => (a.kind === "goal" ? 0 : 1) - (b.kind === "goal" ? 0 : 1));
+  const taskOf = (id?: string) => (id ? tasks.find((t) => t.id === id) : undefined);
   const monday = mondayOf(today);
   const checks = useHabitChecks(monday, addISODays(monday, 6));
   const [edit, setEdit] = useState(false);
@@ -41,6 +44,10 @@ export function Habits({ today }: { today: string }) {
                 </span>
                 <input defaultValue={h.name} aria-label={`Название привычки ${h.name}`} onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== h.name) updateHabit(h.id, { name: v }); }} className="min-w-40 flex-1 rounded-md border border-border bg-surface-2 px-2 py-1 outline-none focus:border-accent" />
                 <input defaultValue={h.why ?? ""} placeholder="зачем (необязательно)" aria-label={`Зачем: ${h.name}`} onBlur={(e) => { const v = e.target.value.trim(); if (v !== (h.why ?? "")) updateHabit(h.id, { why: v || undefined }); }} className="min-w-40 flex-1 rounded-md border border-border bg-surface-2 px-2 py-1 text-xs outline-none focus:border-accent" />
+                <select value={h.taskId ?? ""} onChange={(e) => updateHabit(h.id, { taskId: e.target.value || undefined })} aria-label={`Цель для «${h.name}»`} title="К какой цели ведёт привычка" className="max-w-44 rounded-md border border-border bg-surface-2 px-2 py-1 text-xs outline-none focus:border-accent">
+                  <option value="">— без цели —</option>
+                  {goals.map((g) => <option key={g.id} value={g.id}>{g.kind === "goal" ? "◎ " : ""}{g.title}</option>)}
+                </select>
                 {h.linked && <span className="rounded-sm bg-comet-bg px-1 text-[10px] text-comet-fg" title="Отмечается сама при вводе транзакции">авто</span>}
                 <button type="button" onClick={() => updateHabit(h.id, { archived: true })} aria-label={`В архив: ${h.name}`} title="В архив (отметки сохранятся)" className="text-text-subtle hover:text-text"><Archive className="size-4" /></button>
                 <button type="button" onClick={() => confirm(`Удалить «${h.name}» вместе с отметками?`) && deleteHabit(h.id)} aria-label={`Удалить: ${h.name}`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-4" /></button>
@@ -75,7 +82,7 @@ export function Habits({ today }: { today: string }) {
                 const n = DAYS.filter((_, i) => has.has(`${h.id}:${addISODays(monday, i)}`)).length;
                 return (
                   <tr key={h.id} className="border-t border-border">
-                    <td className="py-1.5 pr-2"><div>{h.name}</div>{h.why && <div className="text-[11px] text-text-subtle">{h.why}</div>}</td>
+                    <td className="py-1.5 pr-2"><div>{h.name}</div>{(h.why || taskOf(h.taskId)) && <div className="text-[11px] text-text-subtle">{h.why}{h.why && taskOf(h.taskId) ? " · " : ""}{taskOf(h.taskId) && <span className="text-plasma-fg">→ {taskOf(h.taskId)!.title}</span>}</div>}</td>
                     {DAYS.map((_, i) => {
                       const date = addISODays(monday, i); const on = has.has(`${h.id}:${date}`);
                       return (

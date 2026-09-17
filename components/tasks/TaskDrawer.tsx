@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Bell, Play, Plus, Trash2, X } from "lucide-react";
+import { Bell, Play, Plus, Star, Trash2, X } from "lucide-react";
 import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
+import { HabitsForTask } from "@/components/today/HabitsForTask";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { createTask, softDeleteTask, toggleTaskDone, updateTask } from "@/lib/db/actions";
+import { FOCUS_LIMIT, createTask, setTaskFocus, softDeleteTask, toggleTaskDone, updateTask } from "@/lib/db/actions";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
 import { taskProgress } from "@/lib/domain/tasks";
 import { RRULE_PRESETS, formatRRule, parseRRule, presetKey, describeRRule } from "@/lib/domain/recurrence";
@@ -38,7 +39,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
           <ProgressRing ratio={progress.ratio} size={48} />
           <div className="min-w-0 flex-1">
             <input defaultValue={task.title} onBlur={(e) => e.target.value.trim() && e.target.value !== task.title && updateTask(task.id, { title: e.target.value.trim() })} aria-label="Название" className="w-full bg-transparent font-display text-xl font-semibold outline-none focus:border-b focus:border-accent" />
-            <p className="text-xs text-text-muted">{task.kind === "goal" ? "Долгосрочная цель" : "Задача"} · {progress.total ? `${progress.done} из ${progress.total} подзадач` : "без подзадач"}</p>
+            <p className="text-xs text-text-muted">{task.status === "doing" && <button type="button" onClick={() => setTaskFocus(task.id, !task.focus)} aria-pressed={!!task.focus} className={cx("mr-1.5 inline-flex items-center gap-1 rounded-sm px-1 align-middle", task.focus ? "bg-accent-soft text-accent-text" : "bg-surface-3 text-text-muted hover:text-text")} title={`Фокус на доске (до ${FOCUS_LIMIT})`}><Star className="size-3" fill={task.focus ? "currentColor" : "none"} />{task.focus ? "в фокусе" : "в фокус"}</button>}{task.kind === "goal" ? "Долгосрочная цель" : "Задача"} · {progress.total ? `${progress.done} из ${progress.total} подзадач` : "без подзадач"}</p>
           </div>
           <button onClick={onClose} aria-label="Закрыть" className="rounded-md p-1 text-text-muted hover:bg-surface-2 hover:text-text"><X className="size-4" /></button>
         </div>
@@ -122,6 +123,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
             <Button type="submit" size="sm" variant="primary" disabled={!newSub.trim()}><Plus className="size-4" /></Button>
           </form>
         </section>
+        <HabitsForTask taskId={task.id} today={today} />
         <Attachments task={task} />
         <div className="relative mt-auto flex flex-wrap justify-between gap-2 pt-2">
           <Button variant="danger" size="sm" onClick={() => { softDeleteTask(task.id); onClose(); }}><Trash2 className="size-4" /> Удалить</Button>

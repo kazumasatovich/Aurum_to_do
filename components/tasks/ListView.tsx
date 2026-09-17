@@ -14,8 +14,8 @@ import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
 import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { deadlineLabel, deadlineTone, taskProgress, tasksSummary } from "@/lib/domain/tasks";
 
-type Filter = "all" | "goals" | "today" | "overdue" | "done";
-const FILTERS: { key: Filter; label: string }[] = [{ key: "all", label: "Все" }, { key: "goals", label: "Цели" }, { key: "today", label: "Сегодня" }, { key: "overdue", label: "Просрочено" }, { key: "done", label: "Готово" }];
+type Filter = "all" | "goals" | "tasks" | "today" | "overdue" | "done";
+const FILTERS: { key: Filter; label: string }[] = [{ key: "all", label: "Все" }, { key: "goals", label: "Цели" }, { key: "tasks", label: "Задачи" }, { key: "today", label: "Сегодня" }, { key: "overdue", label: "Просрочено" }, { key: "done", label: "Готово" }];
 type Mode = "overview" | "matrix" | "timeline";
 const MODE_LABEL: Record<Mode, string> = { overview: "Обзор", matrix: "Матрица", timeline: "Таймлайн" };
 const QUADRANTS = [
@@ -71,6 +71,7 @@ export function ListView() {
       if (filter === "done") { if (t.status !== "done") return false; }
       else if (t.status === "done") return false;
       if (filter === "goals" && t.kind !== "goal") return false;
+      if (filter === "tasks" && t.kind === "goal") return false;
       if (filter === "today" && !(t.due?.date === today || t.focusDate === today || t.slot?.start.startsWith(today))) return false;
       if (filter === "overdue" && deadlineTone(t.due?.date, today) !== "overdue") return false;
       if (ql && !t.title.toLowerCase().includes(ql) && !(t.notes ?? "").toLowerCase().includes(ql)) return false;
@@ -78,7 +79,7 @@ export function ListView() {
     }).sort((a, b) => (a.kind === "goal" ? 0 : 1) - (b.kind === "goal" ? 0 : 1) || (a.due?.date ?? "9").localeCompare(b.due?.date ?? "9") || a.order - b.order);
   }, [tops, filter, q, today]);
   const summary = tasksSummary(tasks, today);
-  const counts = { all: tops.filter((t) => t.status !== "done").length, goals: tops.filter((t) => t.kind === "goal" && t.status !== "done").length, today: tops.filter((t) => t.status !== "done" && (t.due?.date === today || t.focusDate === today)).length, overdue: summary.overdue, done: tops.filter((t) => t.status === "done").length };
+  const counts = { all: tops.filter((t) => t.status !== "done").length, goals: tops.filter((t) => t.kind === "goal" && t.status !== "done").length, tasks: tops.filter((t) => t.kind !== "goal" && t.status !== "done").length, today: tops.filter((t) => t.status !== "done" && (t.due?.date === today || t.focusDate === today)).length, overdue: summary.overdue, done: tops.filter((t) => t.status === "done").length };
 
   const list = (
     <>

@@ -3,12 +3,12 @@ import { useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Link2, Lock, Plus, Waypoints } from "lucide-react";
+import { GripVertical, Link2, Lock, Plus, Star, Waypoints } from "lucide-react";
 import { LinkEditor, LinkLayer, blockers, collectEdges, hubsOf, linkColorOf } from "@/components/board/Links";
 import { Hero } from "@/components/shell/Hero";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Button, Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
-import { createTask, moveTaskOnBoard } from "@/lib/db/actions";
+import { FOCUS_LIMIT, createTask, moveTaskOnBoard, setTaskFocus } from "@/lib/db/actions";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
 import { todayISO } from "@/lib/domain/dates";
@@ -16,7 +16,7 @@ import { deadlineLabel, deadlineTone, taskProgress } from "@/lib/domain/tasks";
 
 const COLUMNS: { id: TaskStatus; title: string; hint: string }[] = [
   { id: "todo", title: "Не начато", hint: "бэклог" },
-  { id: "doing", title: "В работе", hint: "не больше 3 — фокус" },
+  { id: "doing", title: "В работе", hint: "звезда — фокус, до 3" },
   { id: "deferred", title: "Отложено", hint: "вернуться позже" },
   { id: "done", title: "Готово", hint: "последние 30" },
 ];
@@ -49,6 +49,9 @@ export function BoardView() {
     m.done = m.done.sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? "")).slice(0, 30);
     return m;
   }, [tops]);
+  const focusCount = useMemo(() => tasks.filter((t) => !t.parentId && t.status === "doing" && t.focus).length, [tasks]);
+  const [focusMsg, setFocusMsg] = useState<string | null>(null);
+  const toggleFocus = async (t: Task) => { const ok = await setTaskFocus(t.id, !t.focus); setFocusMsg(ok ? null : `Фокус — не больше ${FOCUS_LIMIT}. Сними звезду с другого дела.`); if (!ok) setTimeout(() => setFocusMsg(null), 2500); };
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const active = activeId ? tasks.find((t) => t.id === activeId) : undefined;
   const colOf = (id: string): TaskStatus | null => (COLUMNS.some((c) => c.id === id) ? (id as TaskStatus) : tasks.find((t) => t.id === id)?.status ?? null);
@@ -95,9 +98,9 @@ export function BoardView() {
           {showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick} />}
           {COLUMNS.map((col) => {
             const items = byCol[col.id];
-            const overWip = col.id === "doing" && items.length > WIP_LIMIT;
+            const overWip = col.id === "doing" && items.length > WIP_LIMIT && focusCount === 0;
             return (
-              <Column key={col.id} id={col.id} title={col.title} hint={overWip ? `лимит ${WIP_LIMIT} превышен` : col.hint} count={items.length} highlight={overCol === col.id} warn={overWip}
+              <Column key={col.id} id={col.id} title={col.title} hint={col.id === "doing" ? `фокус ${focusCount} / ${FOCUS_LIMIT}${items.length > WIP_LIMIT ? ` · ещё ${items.length - focusCount} без фокуса` : ""}` : col.hint} count={items.length} highlight={overCol === col.id} warn={overWip}
                 footer={adding?.col === col.id ? (
                   <form onSubmit={(e) => { e.preventDefault(); submitAdd(); }} className="flex gap-1.5">
                     <input autoFocus value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setAdding(null)} placeholder="Название" aria-label={`Новое дело в «${col.title}»`} className="min-w-0 flex-1 rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm outline-none focus:border-accent" />
@@ -107,7 +110,7 @@ export function BoardView() {
                   <button type="button" onClick={() => setAdding({ col: col.id, title: "" })} className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-xs text-text-muted hover:bg-surface-2 hover:text-text"><Plus className="size-3.5" /> Добавить</button>
                 )}>
                 <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} onLink={setLinkFor} blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} linkColor={hubs.includes(t.id) ? linkColorOf(t.id, hubs) : undefined} />)}
+                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} onLink={setLinkFor} onFocus={col.id === "doing" ? toggleFocus : undefined} focusFull={focusCount >= FOCUS_LIMIT} blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} linkColor={hubs.includes(t.id) ? linkColorOf(t.id, hubs) : undefined} />)}
                 </SortableContext>
                 {items.length === 0 && <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">Пусто — перетащи сюда</p>}
               </Column>
@@ -116,7 +119,8 @@ export function BoardView() {
         </div>
         <DragOverlay dropAnimation={null}>{active ? <div className="surface rotate-1 px-3 py-2 text-sm font-medium shadow-3">{active.title}</div> : null}</DragOverlay>
       </DndContext>
-      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется. Связи: у каждой цели/предшественника свой цвет (иконка 🔗 на карточке — того же цвета); ⇢ пунктир — ждёт предшественника, → сплошная — предшественник закрыт, ●—● — части одного задания.</p>
+      {focusMsg && <p role="status" className="rounded-md bg-caution-bg px-3 py-2 text-sm text-caution-fg">{focusMsg}</p>}
+      <p className="text-xs text-text-subtle">Звезда в «В работе» — фокус (до {FOCUS_LIMIT}); остальное в работе — без фокуса и не считается перегрузом. Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется. Связи: у каждой цели/предшественника свой цвет (иконка 🔗 на карточке — того же цвета); ⇢ пунктир — ждёт предшественника, → сплошная — предшественник закрыт, ●—● — части одного задания.</p>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
       {linkFor && <LinkEditor task={tasks.find((t) => t.id === linkFor.id) ?? linkFor} all={tasks} onClose={() => { setLinkFor(null); setTick((n) => n + 1); }} />}
     </div>
@@ -139,12 +143,12 @@ function Column({ id, title, hint, count, highlight, warn, children, footer }: {
   );
 }
 
-function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links, linkColor }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void; onLink: (t: Task) => void; blocked: Task[]; links: number; linkColor?: string }) {
+function BoardCard({ task, all, category, today, onOpen, onLink, onFocus, focusFull, blocked, links, linkColor }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void; onLink: (t: Task) => void; onFocus?: (t: Task) => void; focusFull?: boolean; blocked: Task[]; links: number; linkColor?: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const progress = taskProgress(task, all);
   const done = task.status === "done";
   return (
-    <article ref={setNodeRef} data-task-id={task.id} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40")}>
+    <article ref={setNodeRef} data-task-id={task.id} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40", task.focus && task.status === "doing" && "border-accent/70 shadow-glow")}>
       <button type="button" {...listeners} {...attributes} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
         <div className={cx("font-medium leading-snug", done && "text-text-muted line-through decoration-text-subtle")}>{task.title}</div>
@@ -157,6 +161,7 @@ function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links,
           {blocked.length > 0 && !done && <span className="inline-flex items-center gap-0.5 rounded-sm bg-nebula-bg px-1 font-medium text-nebula-fg" title={`Ждёт: ${blocked.map((b) => b.title).join(", ")}`}><Lock className="size-3" aria-hidden />ждёт {blocked.length}</span>}
         </div>
       </button>
+      {onFocus && <button type="button" onClick={() => onFocus(task)} aria-pressed={!!task.focus} disabled={!task.focus && focusFull} aria-label={task.focus ? `Снять фокус: ${task.title}` : `В фокус: ${task.title}`} title={task.focus ? "В фокусе" : focusFull ? `Фокус — не больше ${FOCUS_LIMIT}` : "В фокус"} className={cx("mt-0.5 shrink-0 rounded-md p-0.5", task.focus ? "text-accent-text" : "text-text-subtle hover:text-text disabled:opacity-40")}><Star className="size-3.5" fill={task.focus ? "currentColor" : "none"} /></button>}
       <button type="button" onClick={() => onLink(task)} aria-label={`Связи «${task.title}»${links ? `: ${links}` : ""}`} title="Связать с другим делом" style={linkColor ? { color: linkColor } : undefined} className={cx("mt-0.5 shrink-0 rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text", links && !linkColor ? "text-text-muted" : "", !links && "opacity-0 group-hover/card:opacity-100 focus:opacity-100")}><Link2 className="size-3.5" />{links ? <span className="ml-0.5 align-middle text-[10px] tnum">{links}</span> : null}</button>
       {progress.total > 0 && <ProgressRing ratio={progress.ratio} size={30} stroke={3} label={`${task.title}: ${progress.done} из ${progress.total} подзадач`} />}
     </article>

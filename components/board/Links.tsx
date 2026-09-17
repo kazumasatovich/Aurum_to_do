@@ -26,6 +26,7 @@ export function blockers(t: Task, byId: Map<string, Task>): Task[] {
 }
 
 type Pt = { x: number; y: number; w: number; h: number };
+const PAD = 72; // запас вокруг сетки: скобки у первой колонки уходят влево за её край
 
 /** Палитра связей: каждой «точке схода» (предшественник / общее задание) — свой цвет, чтобы линии не сливались. */
 export const LINK_COLORS = ["plasma-fg", "comet-fg", "star-fg", "ember-fg", "caution-fg", "ok-fg", "nebula-fg", "chart-6"] as const;
@@ -43,19 +44,22 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
     const root = container.current; if (!root) return;
     const base = root.getBoundingClientRect();
     const m = new Map<string, Pt>();
-    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => { const r = el.getBoundingClientRect(); m.set(el.dataset.taskId!, { x: r.left - base.left + root.scrollLeft, y: r.top - base.top + root.scrollTop, w: r.width, h: r.height }); });
-    setRects(m); setSize({ w: root.scrollWidth, h: root.scrollHeight });
+    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => { const r = el.getBoundingClientRect(); m.set(el.dataset.taskId!, { x: r.left - base.left + root.scrollLeft + PAD, y: r.top - base.top + root.scrollTop + PAD, w: r.width, h: r.height }); });
+    setRects(m); setSize({ w: root.scrollWidth + PAD * 2, h: root.scrollHeight + PAD * 2 });
   };
   useEffect(() => {
     const root = container.current; if (!root) return;
     // setTimeout, а не rAF: в фоновой вкладке rAF не срабатывает, и связи не рисовались бы после переключения назад
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => { clearTimeout(timer); timer = setTimeout(measure, 16); };
-    schedule();
-    const ro = new ResizeObserver(schedule); ro.observe(root);
+    const schedule = (delay = 16) => { clearTimeout(timer); timer = setTimeout(measure, delay); };
+    // после dnd dnd-kit доводит карточки анимацией ~250 мс — меряем несколько раз, пока всё не встанет
+    const timers = [0, 120, 320, 600].map((d) => setTimeout(measure, d));
+    const ro = new ResizeObserver(() => schedule()); ro.observe(root);
     root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => ro.observe(el));
-    window.addEventListener("resize", schedule);
-    return () => { clearTimeout(timer); ro.disconnect(); window.removeEventListener("resize", schedule); };
+    const mo = new MutationObserver(() => schedule(60)); mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+    const onEnd = () => schedule(30); root.addEventListener("transitionend", onEnd);
+    const onResize = () => schedule(); window.addEventListener("resize", onResize);
+    return () => { clearTimeout(timer); timers.forEach(clearTimeout); ro.disconnect(); mo.disconnect(); root.removeEventListener("transitionend", onEnd); window.removeEventListener("resize", onResize); };
   }, [edges, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const hubs = useMemo(() => hubsOf(edges), [edges]);
   const paths = useMemo(() => {
@@ -106,7 +110,7 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
   }, [edges, rects, hubs]);
   if (!paths.length) return null;
   return (
-    <svg className="pointer-events-none absolute left-0 top-0 z-[6]" width={size.w} height={size.h} aria-hidden>
+    <svg className="pointer-events-none absolute z-[6]" style={{ left: -PAD, top: -PAD }} width={size.w} height={size.h} aria-hidden>
       <defs>
         {LINK_COLORS.map((c, i) => <marker key={c} id={`arrow-${i}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={`var(--color-${c})`} /></marker>)}
       </defs>

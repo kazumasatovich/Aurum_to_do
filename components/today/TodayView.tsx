@@ -85,8 +85,8 @@ export function TodayView() {
   const windows = useMemo(() => freeWindows(occ, "08:00", "23:00"), [occ]);
   const tops = tasks.filter((t) => !t.parentId);
   const weekEnd = addISODays(mondayOf(today), 6);
-  const focusDay = tops.filter((t) => t.status !== "done" && t.focusDate === today);
-  const focus = [...focusDay, ...tops.filter((t) => t.status !== "done" && t.due && t.due.date <= weekEnd && t.focusDate !== today).sort((a, b) => (a.due!.date < b.due!.date ? -1 : 1))];
+  const focusDay = tops.filter((t) => t.status !== "done" && (t.focusDate === today || t.focus));
+  const focus = [...focusDay, ...tops.filter((t) => t.status !== "done" && t.due && t.due.date <= weekEnd && t.focusDate !== today && !t.focus).sort((a, b) => (a.due!.date < b.due!.date ? -1 : 1))];
   const overdue = focus.filter((t) => deadlineTone(t.due?.date, today) === "overdue");
   const summary = tasksSummary(tasks, today);
   const parity = semester ? weekParity(today, semester.parityAnchor) : 1;
