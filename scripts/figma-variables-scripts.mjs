@@ -41,7 +41,9 @@ for (const p of P) {
   v.setValueForMode(modeId, toRGBA(p.value));
   v.scopes = [];
 }
-return { collectionId: col.id, modeId, created: created.length, updated: updated.length };
+const keep = new Set(P.map(p => p.name)); let removed = 0;
+for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === col.id && !keep.has(v.name)) { v.remove(); removed++; }
+return { collectionId: col.id, modeId, created: created.length, updated: updated.length, removed };
 `;
 
 // 2/3) Semantic (dark / light)
@@ -61,7 +63,9 @@ for (const s of S) {
   v.scopes = s.scopes;
   v.setVariableCodeSyntax('WEB', s.css);
 }
-return { collectionId: col.id, modeId, created: created.length, updated: updated.length, aliased: aliased.length, raw };
+const keep = new Set(S.map(s => s.name)); let removed = 0;
+for (const v of await figma.variables.getLocalVariablesAsync()) if (v.variableCollectionId === col.id && !keep.has(v.name)) { v.remove(); removed++; }
+return { collectionId: col.id, modeId, created: created.length, updated: updated.length, aliased: aliased.length, raw, removed };
 `;
 
 // 4) Floats + typography

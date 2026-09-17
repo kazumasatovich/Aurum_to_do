@@ -28,12 +28,23 @@
 | Tile / KPI | `5:190` | TEXT Label / Value / Hint |
 | Card / Class | `5:243` | State = default · now · skipped; TEXT Course/Start/End/Meta/KindLabel; инстанс Segmented |
 
-## Backlog (не сделано из-за лимита MCP-вызовов Starter, 13.09)
-- [ ] `Card / Task`, `Tile / KPI`, три варианта `Card / Class`: высота схлопнулась до 10px — `resize()` сбросил sizing mode. Фикс: выделить → Auto layout → вертикально «Hug contents» (или скрипт: `counterAxisSizingMode = 'AUTO'` / `primaryAxisSizingMode = 'AUTO'`).
-- [ ] Страница Screens: «Мой день» desktop 1280 / mobile 375 из инстансов компонентов; «Календарь · неделя»; «Финансы · Обзор».
-- [ ] Code Connect: сопоставить компоненты с `components/**`.
-- [ ] Синк переменных (tokens v0.2.2): light-fg для danger/ok/warning/caution/info/accentText/focus, dark textSubtle/dangerFg, категория `category/other` (+`-ink`, `-fill`) и новая палитра `chart/*` (OKLCH) — перегнать `npm run figma:payload` → 4 вызова `use_figma` после сброса лимита.
+## Синк v0.4 «Noir» (2026-09-17)
 
-Правило пайплайна: реализация в коде сверяется с этими компонентами (`get_design_context` по id); визуальные расхождения фиксируются в `docs/gauntlet/`.
-- [ ] Синк переменных v0.3.0: `nebula/plasma/ember/comet/star` (fg/bg, dark/light), `--nebula` градиент; обновить Foundations после сброса лимита MCP.
-- [ ] v0.4 «Noir»: пересобрать Foundations (чёрный/красный/маджента, без золота), компоненты Row/Rail/PaneHeader, экраны трёхпанельного шелла — после сброса лимита MCP.
+Через MCP успели только **Primitives** (88 переменных: +21, ~67, удалено 10 золотых) — дальше сработал лимит вызовов Starter-тарифа (два-три вызова в сутки).
+Остальное упаковано в **локальный плагин** `figma-plugin/` — он выполняет тот же Plugin-API код без MCP и без токенов:
+
+1. Figma (desktop) → открыть файл «Aurum — Design System» → Plugins → Development → **Import plugin from manifest…** → `figma-plugin/manifest.json`.
+2. Запустить «Aurum · Sync (Noir)» → **▶ Всё по порядку**. Шаги идемпотентны:
+   - 1 · Переменные: Primitives / Color · Dark / Color · Light (74 семантики, алиасы на примитивы, scopes, WEB `var(--…)`, удаление gold/*), Space (+ `layout/rail`, `layout/list-pane`), Typography.
+   - 2 · Починка схлопнутых `Card / Task`, `Tile / KPI`, `Card / Class` (sizing → hug).
+   - 3 · Компоненты Noir: `Noir · Avatar / Category` (10 вариантов), `Row / List` (default/active), `Rail / Item` (default/active/badge), `Pane / Header`, `Badge / Count` — все заливки привязаны к переменным.
+   - 4 · Экраны: «Мой день · 1280» (рельса · лента дня · герой + подсказки + обзор + KPI на обоях), «Мой день · 375» (список + нижняя навигация), «Список · 1280» (строки + карточка задачи со связями).
+   - 5 · Foundations · Noir: свотчи по группам, привязанные к переменным.
+3. Пересборка после правки токенов: `npm run figma:plugin` (payload из `design/tokens.json` → `figma-plugin/code.js`).
+
+Иконки в аватарах/рельсе — плейсхолдеры (скруглённые квадраты): в коде это lucide, в Figma их надо заменить на иконки из Community-набора Lucide один раз руками (или через MCP, когда лимит отпустит).
+
+## Backlog
+- [ ] Заменить плейсхолдеры иконок на Lucide (Community → Lucide Icons) в `Noir · Avatar / Category`, `Rail / Item`.
+- [ ] Code Connect: `Row / List` → `components/shell/TwoPane.tsx#Row`, `Rail / Item` → `components/shell/Rail.tsx`, `Pane / Header` → `TwoPane.tsx#PaneHeader`, `Noir · Avatar / Category` → `components/ui/Avatar.tsx`.
+- [ ] Экраны «Календарь · неделя», «Доска» (со связями), «Финансы · Обзор», «Спорт · Сегодня» — через плагин (добавить шаги) или MCP.

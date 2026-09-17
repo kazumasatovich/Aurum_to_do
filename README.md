@@ -17,7 +17,7 @@ npm run dev   # http://localhost:3000 (tokens.css собирается авто�
 - [docs/01-architecture.md](docs/01-architecture.md) — архитектура, стек, модель данных, потоки, риски (v0.2)
 - [docs/02-design-system.md](docs/02-design-system.md) — палитра, стекло, motion, типографика
 - [docs/modules/finance.md](docs/modules/finance.md) — спецификация модуля «Финансы» (Excel → приложение)
-- [docs/figma.md](docs/figma.md) — файл Figma, переменные, компоненты, backlog
+- [docs/figma.md](docs/figma.md) · `figma-plugin/` — локальный плагин синка (переменные, компоненты, экраны) без лимитов MCP — файл Figma, переменные, компоненты, backlog
 - [docs/gauntlet/](docs/gauntlet/) — отчёты итераций Propose → Build → Critique → Refine → Validate
 - [docs/decisions.md](docs/decisions.md) — журнал решений
 - [docs/deploy.md](docs/deploy.md) — деплой на Vercel, CI, заголовки безопасности

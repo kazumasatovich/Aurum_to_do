@@ -1,0 +1,32 @@
+<style>
+  body { margin: 0; padding: 12px; font: 12px/1.45 Inter, system-ui, sans-serif; color: #f4f4f5; background: #131315; }
+  h1 { font-size: 13px; margin: 0 0 4px; }
+  p { margin: 0 0 10px; color: #a1a1aa; }
+  button { display: block; width: 100%; margin: 0 0 6px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: #1b1b1e; color: #f4f4f5; text-align: left; cursor: pointer; font: inherit; }
+  button:hover { background: #26262a; }
+  button.primary { background: #dc2f3c; border-color: #dc2f3c; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  #log { margin-top: 8px; padding: 8px; height: 160px; overflow: auto; border-radius: 8px; background: #000; color: #a1a1aa; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; }
+  .ok { color: #6cd99a; } .err { color: #ff7b84; }
+</style>
+<h1>Aurum · Sync (Noir v0.4)</h1>
+<p>Файл должен быть открыт: «Aurum — Design System». Шаги идемпотентны — можно запускать повторно.</p>
+<button class="primary" data-step="all">▶ Всё по порядку (1 → 5)</button>
+<button data-step="vars">1 · Переменные (Primitives, Color · Dark/Light, Space, Typography)</button>
+<button data-step="fix">2 · Починить схлопнутые компоненты (Card / Task, Tile / KPI, Card / Class)</button>
+<button data-step="components">3 · Компоненты Noir (Avatar, Row / List, Rail / Item, Pane / Header, Badge / Count)</button>
+<button data-step="screens">4 · Экраны: «Мой день» 1280 и 375, «Список» 1280</button>
+<button data-step="foundations">5 · Foundations: свотчи Noir на странице Foundations</button>
+<div id="log"></div>
+<script>
+  const log = document.getElementById("log");
+  document.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("button").forEach((x) => (x.disabled = true));
+    parent.postMessage({ pluginMessage: { type: "run", step: b.dataset.step } }, "*");
+  }));
+  window.onmessage = (e) => {
+    const m = e.data.pluginMessage; if (!m) return;
+    if (m.type === "log") { const d = document.createElement("div"); d.className = m.level || ""; d.textContent = m.text; log.appendChild(d); log.scrollTop = log.scrollHeight; }
+    if (m.type === "done") document.querySelectorAll("button").forEach((x) => (x.disabled = false));
+  };
+</script>

@@ -17,7 +17,8 @@
     "gauntlet:report": "node scripts/gauntlet-report.mjs",
     "lighthouse": "node scripts/lighthouse.mjs http://localhost:3211 mobile",
     "lighthouse:devtools": "node scripts/lighthouse-devtools.mjs /today,/calendar,/list,/finance,/training 2",
-    "start:prod": "next start -p 3211"
+    "start:prod": "next start -p 3211",
+    "figma:plugin": "node scripts/figma-variables-payload.mjs > .figma-payload.json && node scripts/build-figma-plugin.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

@@ -11,7 +11,7 @@ const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[\s_]+/g,
 
 // ---------- Primitives (hidden, scopes []) ----------
 const primitives = [];
-for (const [k, val] of Object.entries(t.color.brand)) primitives.push({ name: `brand/${kebab(k)}`, value: v(val) });
+for (const [k, val] of Object.entries(t.color.brand)) if (!k.startsWith("$")) primitives.push({ name: `brand/${kebab(k)}`, value: v(val) });
 // сплошные значения из тем, без rgba/градиентов
 const solid = (x) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
 for (const theme of ["dark", "light"]) {
@@ -52,8 +52,10 @@ const semanticFor = (theme) => {
   push("accent/default", "accent", FS, "accent"); push("accent/hover", "accentHover", FS, "accent-hover");
   push("accent/fg", "accentFg", T, "accent-fg"); push("accent/soft", "accentSoft", F, "accent-soft");
   push("accent/text", "accentText", T, "accent-text", "accent");
-  push("gold/default", "gold", FS, "gold"); push("gold/text", "goldText", T, "gold-text", "gold"); push("gold/soft", "goldSoft", F, "gold-soft");
-  push("beige/ink", "beigeInk", T, "beige-ink");
+  push("beige/ink", "beigeInk", T, "beige-ink"); push("ink/on-fill", "inkOnFill", T, "ink-on-fill");
+  for (const s of ["nebula", "plasma", "ember", "comet", "star"]) {
+    push(`${s}/fg`, `${s}Fg`, [...T, ...S, ...F], `${s}-fg`); push(`${s}/bg`, `${s}Bg`, F, `${s}-bg`);
+  }
   push("focus/ring", "focus", S, "focus"); push("selection/bg", "selection", F, "selection");
   for (const s of ["danger", "warning", "caution", "ok", "info"]) {
     push(`${s}/fg`, `${s}Fg`, [...T, ...S], `${s}-fg`); push(`${s}/bg`, `${s}Bg`, F, `${s}-bg`);
@@ -80,6 +82,8 @@ for (const [k, val] of Object.entries(t.radius)) floats.push({ name: `radius/${k
 floats.push({ name: "layout/sidebar", value: parseFloat(v(t.layout.sidebar.width)), scopes: ["WIDTH_HEIGHT"], css: "var(--sidebar-w)" });
 floats.push({ name: "layout/sidebar-collapsed", value: parseFloat(v(t.layout.sidebar.collapsed)), scopes: ["WIDTH_HEIGHT"], css: "var(--sidebar-w-collapsed)" });
 floats.push({ name: "layout/hour-height", value: parseFloat(v(t.layout.calendar.hourHeight)), scopes: ["WIDTH_HEIGHT"], css: "var(--cal-hour-h)" });
+floats.push({ name: "layout/rail", value: parseFloat(v(t.layout.rail.width)), scopes: ["WIDTH_HEIGHT"], css: "var(--rail-w)" });
+floats.push({ name: "layout/list-pane", value: parseFloat(v(t.layout.listPane.width)), scopes: ["WIDTH_HEIGHT"], css: "var(--list-w)" });
 
 // ---------- Typography ----------
 const typo = [];

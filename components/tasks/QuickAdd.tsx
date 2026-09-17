@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, ListTree, Repeat, Trash2, X } from "lucide-react";
+import { CalendarDays, Link2, ListTree, Repeat, Search, Trash2, Waypoints, X } from "lucide-react";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { MiniCalendar } from "@/components/ui/MiniCalendar";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { createTask } from "@/lib/db/actions";
+import { addLink, createTask, linkTasks } from "@/lib/db/actions";
+import { useTasks } from "@/lib/db/hooks";
+import type { DepKind } from "@/lib/db/types";
 import type { Category, Priority } from "@/lib/db/types";
 import { addISODays, fmtDay, mondayOf } from "@/lib/domain/dates";
 import { deadlineLabel, deadlineTone } from "@/lib/domain/tasks";
@@ -21,7 +23,7 @@ const PRIORITIES: { v: Priority | null; l: string; hint: string; cls: string }[]
 
 /** Форма нового дела: строка на естественном языке + встроенный календарь, время, приоритет, повтор, вид, категория.
     Текст по-прежнему распознаётся (дата, !A, «каждую неделю», #тег) — распознанное подставляется в контролы, пока их не тронули руками. */
-export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaultDue, defaultStatus }: { onClose: () => void; categories: Category[]; today: string; defaultCategoryId?: string; defaultDue?: string; defaultStatus?: "todo" | "doing" | "deferred" | "done" }) {
+export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaultDue, defaultStatus, defaultDeps }: { onClose: () => void; categories: Category[]; today: string; defaultCategoryId?: string; defaultDue?: string; defaultStatus?: "todo" | "doing" | "deferred" | "done"; defaultDeps?: { taskId: string; kind: DepKind }[] }) {
   const [text, setText] = useState("");
   const [categoryId, setCategoryId] = useState<string | undefined>(defaultCategoryId);
   const [due, setDue] = useState<string | undefined>(defaultDue);
@@ -33,6 +35,15 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const [showCal, setShowCal] = useState(true);
   // подзадачи создаются вместе с делом: Enter — добавить, вставка нескольких строк — по одной на подзадачу
   const [subs, setSubs] = useState<string[]>([]);
+  // связи с существующими делами (после / часть одного) и внешние ссылки — тоже сразу
+  const allTasks = useTasks();
+  const [deps, setDeps] = useState<{ taskId: string; kind: DepKind }[]>(defaultDeps ?? []);
+  const [depKind, setDepKind] = useState<DepKind>("part");
+  const [depQ, setDepQ] = useState("");
+  const [urls, setUrls] = useState<string[]>([]);
+  const [urlDraft, setUrlDraft] = useState("");
+  const depOptions = useMemo(() => { const q = depQ.trim().toLowerCase(); if (!q) return []; const taken = new Set(deps.map((d) => d.taskId)); return allTasks.filter((t) => !t.parentId && !taken.has(t.id) && t.title.toLowerCase().includes(q)).sort((a, b) => (a.kind === "goal" ? 0 : 1) - (b.kind === "goal" ? 0 : 1)).slice(0, 6); }, [allTasks, deps, depQ]);
+  const addUrl = () => { const v = urlDraft.trim(); if (!v) return; setUrls((u) => [...u, ...v.split(/[\s,]+/).filter(Boolean)]); setUrlDraft(""); };
   const [subDraft, setSubDraft] = useState("");
   const addSubs = (raw: string) => { const list = raw.split(/\r?\n/).map((x) => x.replace(/^[\s\-•*\d.)]+/, "").trim()).filter(Boolean); if (list.length) setSubs((prev) => [...prev, ...list]); setSubDraft(""); };
   const ref = useRef<HTMLInputElement>(null);
@@ -59,6 +70,8 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
     });
     const pending = [...subs, ...(subDraft.trim() ? [subDraft.trim()] : [])];
     for (const [i, st] of pending.entries()) await createTask({ title: st, parentId: parent.id, categoryId: effectiveCat, order: i });
+    for (const d of deps) await linkTasks(parent.id, d.taskId, d.kind);
+    for (const u of [...urls, ...(urlDraft.trim() ? [urlDraft.trim()] : [])]) await addLink(parent.id, u);
     onClose();
   };
   const quick = (label: string, d: string | undefined) => <button key={label} type="button" onClick={() => { setDue(d); setTouched((t) => ({ ...t, due: true })); }} className={cx("rounded-pill px-2 py-0.5 text-[11px] font-medium", effDue === d && d ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{label}</button>;
@@ -134,6 +147,48 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
           placeholder={subs.length ? "Ещё подзадача — Enter" : "Подзадача — Enter добавит, можно вставить список строками"} aria-label="Новая подзадача"
           className="w-full rounded-md border border-dashed border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none placeholder:text-text-subtle focus:border-accent" />
         {subs.length > 0 && <p className="text-[11px] text-text-subtle">Прогресс дела будет считаться по этим подзадачам: {subs.length} шт. Категория наследуется.</p>}
+      </div>
+
+      <div className="relative grid gap-4 md:grid-cols-2">
+        <div className="space-y-1.5">
+          <span className="caps text-text-muted"><Waypoints className="mr-1 inline size-3.5" aria-hidden />Связи с целями и задачами{deps.length ? ` · ${deps.length}` : ""}</span>
+          {deps.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {deps.map((d) => { const t = allTasks.find((x) => x.id === d.taskId); return (
+                <li key={d.taskId} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1">
+                  <span className={cx("shrink-0 rounded-sm px-1 text-[10px] font-semibold", d.kind === "after" ? "bg-nebula-bg text-nebula-fg" : "bg-plasma-bg text-plasma-fg")}>{d.kind === "after" ? "после" : "часть"}</span>
+                  <span className="min-w-0 flex-1 truncate">{t?.kind === "goal" && <span className="mr-1 text-[10px] font-semibold text-plasma-fg">цель</span>}{t?.title ?? "…"}</span>
+                  <button type="button" onClick={() => setDeps((prev) => prev.filter((x) => x.taskId !== d.taskId))} aria-label={`Убрать связь с «${t?.title ?? ""}»`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+                </li>
+              ); })}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div role="radiogroup" aria-label="Вид связи" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-[11px]">
+              <button type="button" role="radio" aria-checked={depKind === "part"} onClick={() => setDepKind("part")} className={cx("rounded-pill px-2.5 py-0.5 font-medium", depKind === "part" ? "bg-plasma-fg text-ink-on-fill" : "text-text-muted")}>● часть одного с…</button>
+              <button type="button" role="radio" aria-checked={depKind === "after"} onClick={() => setDepKind("after")} className={cx("rounded-pill px-2.5 py-0.5 font-medium", depKind === "after" ? "bg-nebula-fg text-ink-on-fill" : "text-text-muted")}>→ это после…</button>
+            </div>
+          </div>
+          <div className="relative">
+            <label className="pane-search h-9"><Search className="size-4 shrink-0" aria-hidden /><input value={depQ} onChange={(e) => setDepQ(e.target.value)} placeholder="Найти цель или задачу" aria-label="Найти цель или задачу" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (depOptions[0]) { setDeps((prev) => [...prev, { taskId: depOptions[0].id, kind: depKind }]); setDepQ(""); } } }} /></label>
+            {depOptions.length > 0 && (
+              <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-border bg-surface-2 p-1 text-sm shadow-3">
+                {depOptions.map((t) => <li key={t.id}><button type="button" onClick={() => { setDeps((prev) => [...prev, { taskId: t.id, kind: depKind }]); setDepQ(""); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-3">{t.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}<span className="min-w-0 flex-1 truncate">{t.title}</span><span className="text-[11px] text-text-subtle">{t.status === "done" ? "готово" : t.status === "doing" ? "в работе" : ""}</span></button></li>)}
+              </ul>
+            )}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <span className="caps text-text-muted"><Link2 className="mr-1 inline size-3.5" aria-hidden />Ссылки{urls.length ? ` · ${urls.length}` : ""}</span>
+          {urls.length > 0 && (
+            <ul className="space-y-1 text-sm">
+              {urls.map((u, i) => <li key={`${i}-${u}`} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1"><Link2 className="size-3.5 shrink-0 text-text-muted" aria-hidden /><span className="min-w-0 flex-1 truncate">{u}</span><button type="button" onClick={() => setUrls((prev) => prev.filter((_, j) => j !== i))} aria-label={`Убрать ссылку ${u}`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button></li>)}
+            </ul>
+          )}
+          <input value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } }} onBlur={addUrl} placeholder="github.com/…, docs.google.com/… — Enter добавит" aria-label="Ссылка" inputMode="url"
+            className="w-full rounded-md border border-dashed border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none placeholder:text-text-subtle focus:border-accent" />
+          <p className="text-[11px] text-text-subtle">Без https:// тоже можно — добавится само; фавикон и имя сервиса появятся в карточке.</p>
+        </div>
       </div>
 
       <div className="relative flex items-center justify-between gap-2 text-xs text-text-muted">
