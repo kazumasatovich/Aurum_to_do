@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners,
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Link2, Lock, Plus, Waypoints } from "lucide-react";
-import { LinkEditor, LinkLayer, blockers, collectEdges } from "@/components/board/Links";
+import { LinkEditor, LinkLayer, blockers, collectEdges, hubsOf, linkColorOf } from "@/components/board/Links";
 import { Hero } from "@/components/shell/Hero";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Button, Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
@@ -39,6 +39,7 @@ export function BoardView() {
   const boardRef = useRef<HTMLDivElement>(null);
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
   const edges = useMemo(() => collectEdges(tasks.filter((t) => !t.parentId)), [tasks]);
+  const hubs = useMemo(() => hubsOf(edges), [edges]);
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const tops = useMemo(() => tasks.filter((t) => !t.parentId && (!cat || t.categoryId === cat)), [tasks, cat]);
   const byCol = useMemo(() => {
@@ -106,7 +107,7 @@ export function BoardView() {
                   <button type="button" onClick={() => setAdding({ col: col.id, title: "" })} className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-xs text-text-muted hover:bg-surface-2 hover:text-text"><Plus className="size-3.5" /> Добавить</button>
                 )}>
                 <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} onLink={setLinkFor} blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} />)}
+                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} onLink={setLinkFor} blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} linkColor={hubs.includes(t.id) ? linkColorOf(t.id, hubs) : undefined} />)}
                 </SortableContext>
                 {items.length === 0 && <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">Пусто — перетащи сюда</p>}
               </Column>
@@ -115,7 +116,7 @@ export function BoardView() {
         </div>
         <DragOverlay dropAnimation={null}>{active ? <div className="surface rotate-1 px-3 py-2 text-sm font-medium shadow-3">{active.title}</div> : null}</DragOverlay>
       </DndContext>
-      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется. Связи: <span className="text-nebula-fg">⇢ пунктир</span> — ждёт предшественника, <span className="text-ok-fg">→ сплошная</span> — предшественник закрыт, <span className="text-plasma-fg">●—●</span> — части одного задания.</p>
+      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется. Связи: у каждой цели/предшественника свой цвет (иконка 🔗 на карточке — того же цвета); ⇢ пунктир — ждёт предшественника, → сплошная — предшественник закрыт, ●—● — части одного задания.</p>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
       {linkFor && <LinkEditor task={tasks.find((t) => t.id === linkFor.id) ?? linkFor} all={tasks} onClose={() => { setLinkFor(null); setTick((n) => n + 1); }} />}
     </div>
@@ -138,7 +139,7 @@ function Column({ id, title, hint, count, highlight, warn, children, footer }: {
   );
 }
 
-function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void; onLink: (t: Task) => void; blocked: Task[]; links: number }) {
+function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links, linkColor }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void; onLink: (t: Task) => void; blocked: Task[]; links: number; linkColor?: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const progress = taskProgress(task, all);
   const done = task.status === "done";
@@ -156,7 +157,7 @@ function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links 
           {blocked.length > 0 && !done && <span className="inline-flex items-center gap-0.5 rounded-sm bg-nebula-bg px-1 font-medium text-nebula-fg" title={`Ждёт: ${blocked.map((b) => b.title).join(", ")}`}><Lock className="size-3" aria-hidden />ждёт {blocked.length}</span>}
         </div>
       </button>
-      <button type="button" onClick={() => onLink(task)} aria-label={`Связи «${task.title}»${links ? `: ${links}` : ""}`} title="Связать с другим делом" className={cx("mt-0.5 shrink-0 rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text", links ? "text-nebula-fg" : "opacity-0 group-hover/card:opacity-100 focus:opacity-100")}><Link2 className="size-3.5" />{links ? <span className="ml-0.5 align-middle text-[10px] tnum">{links}</span> : null}</button>
+      <button type="button" onClick={() => onLink(task)} aria-label={`Связи «${task.title}»${links ? `: ${links}` : ""}`} title="Связать с другим делом" style={linkColor ? { color: linkColor } : undefined} className={cx("mt-0.5 shrink-0 rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text", links && !linkColor ? "text-text-muted" : "", !links && "opacity-0 group-hover/card:opacity-100 focus:opacity-100")}><Link2 className="size-3.5" />{links ? <span className="ml-0.5 align-middle text-[10px] tnum">{links}</span> : null}</button>
       {progress.total > 0 && <ProgressRing ratio={progress.ratio} size={30} stroke={3} label={`${task.title}: ${progress.done} из ${progress.total} подзадач`} />}
     </article>
   );

@@ -27,8 +27,15 @@ export function blockers(t: Task, byId: Map<string, Task>): Task[] {
 
 type Pt = { x: number; y: number; w: number; h: number };
 
+/** Палитра связей: каждой «точке схода» (предшественник / общее задание) — свой цвет, чтобы линии не сливались. */
+export const LINK_COLORS = ["plasma-fg", "comet-fg", "star-fg", "ember-fg", "caution-fg", "ok-fg", "nebula-fg", "chart-6"] as const;
+export const linkColorOf = (hubId: string, hubs: string[]) => `var(--color-${LINK_COLORS[Math.max(0, hubs.indexOf(hubId)) % LINK_COLORS.length]})`;
+/** Узлы-«хабы» в порядке первого появления — стабильная раскраска. */
+export const hubsOf = (edges: Edge[]) => { const out: string[] = []; for (const e of edges) if (!out.includes(e.from)) out.push(e.from); return out; };
+
 /** SVG-слой связей поверх колонок: считает прямоугольники карточек относительно контейнера и рисует кривые.
-    after → стрелка (сплошная, зелёная когда предшественник закрыт); part → линия с кружками на концах (маджента). */
+    Цвет — по хабу (from); точки крепления веером по краю карточки, чтобы несколько линий к одной карточке не сходились в одну точку;
+    под каждой линией — тёмный ореол, поэтому пересечения читаются. after → стрелка (пунктир, пока предшественник открыт); part → линия с кружками. */
 export function LinkLayer({ container, edges, tick }: { container: RefObject<HTMLDivElement | null>; edges: Edge[]; tick: number }) {
   const [rects, setRects] = useState<Map<string, Pt>>(new Map());
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -41,45 +48,79 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
   };
   useEffect(() => {
     const root = container.current; if (!root) return;
-    let raf = 0;
-    const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
+    // setTimeout, а не rAF: в фоновой вкладке rAF не срабатывает, и связи не рисовались бы после переключения назад
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(measure, 16); };
     schedule();
     const ro = new ResizeObserver(schedule); ro.observe(root);
     root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => ro.observe(el));
     window.addEventListener("resize", schedule);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("resize", schedule); };
+    return () => { clearTimeout(timer); ro.disconnect(); window.removeEventListener("resize", schedule); };
   }, [edges, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const paths = useMemo(() => edges.map((e) => {
-    const a = rects.get(e.from), b = rects.get(e.to); if (!a || !b) return null;
-    const sameCol = Math.abs(a.x - b.x) < 8;
-    let x1: number, y1: number, x2: number, y2: number, d: string;
-    if (sameCol) {
-      const top = a.y < b.y ? a : b, bottom = a.y < b.y ? b : a;
-      x1 = top.x + 10; y1 = top.y + top.h; x2 = bottom.x + 10; y2 = bottom.y;
-      if (a.y > b.y) [x1, y1, x2, y2] = [x2, y2, x1, y1];
-      const c = Math.max(24, Math.abs(y2 - y1) / 2);
-      d = `M ${x1} ${y1} C ${x1 - c} ${y1 + (y2 > y1 ? c / 2 : -c / 2)}, ${x2 - c} ${y2 - (y2 > y1 ? c / 2 : -c / 2)}, ${x2} ${y2}`;
-    } else {
-      const leftFirst = a.x < b.x;
-      x1 = leftFirst ? a.x + a.w : a.x; y1 = a.y + a.h / 2; x2 = leftFirst ? b.x : b.x + b.w; y2 = b.y + b.h / 2;
-      const c = Math.max(40, Math.abs(x2 - x1) / 2);
-      d = `M ${x1} ${y1} C ${x1 + (leftFirst ? c : -c)} ${y1}, ${x2 - (leftFirst ? c : -c)} ${y2}, ${x2} ${y2}`;
+  const hubs = useMemo(() => hubsOf(edges), [edges]);
+  const paths = useMemo(() => {
+    // 1. у каждого ребра — сторона крепления на обеих карточках
+    type End = { id: string; side: "L" | "R" | "T" | "B"; otherY: number; otherX: number };
+    const ends: { e: Edge; a: End; b: End }[] = [];
+    for (const e of edges) {
+      const a = rects.get(e.from), b = rects.get(e.to); if (!a || !b) continue;
+      const sameCol = Math.abs(a.x - b.x) < 8;
+      // в одной колонке — обе точки на левом краю, скобкой наружу (не через карточки)
+      if (sameCol) ends.push({ e, a: { id: e.from, side: "L", otherY: b.y + b.h / 2, otherX: b.x - 1 }, b: { id: e.to, side: "L", otherY: a.y + a.h / 2, otherX: a.x - 1 } });
+      else { const leftFirst = a.x < b.x; ends.push({ e, a: { id: e.from, side: leftFirst ? "R" : "L", otherY: b.y + b.h / 2, otherX: b.x }, b: { id: e.to, side: leftFirst ? "L" : "R", otherY: a.y + a.h / 2, otherX: a.x } }); }
     }
-    return { ...e, d, x1, y1, x2, y2 };
-  }).filter((p): p is NonNullable<typeof p> => !!p), [edges, rects]);
+    // 2. веер: на каждой стороне карточки точки распределяются по порядку «куда идёт линия»
+    const slots = new Map<string, End[]>();
+    for (const x of ends) for (const en of [x.a, x.b]) { const k = `${en.id}:${en.side}`; slots.set(k, [...(slots.get(k) ?? []), en]); }
+    const pos = new Map<End, { x: number; y: number }>();
+    for (const [k, list] of slots) {
+      const [id, side] = k.split(":"); const r = rects.get(id)!;
+      const sorted = [...list].sort((p, q) => (side === "L" || side === "R" ? p.otherY - q.otherY : p.otherX - q.otherX));
+      sorted.forEach((en, i) => {
+        const t = (i + 1) / (sorted.length + 1);
+        if (side === "L") pos.set(en, { x: r.x, y: r.y + 10 + (r.h - 20) * t });
+        else if (side === "R") pos.set(en, { x: r.x + r.w, y: r.y + 10 + (r.h - 20) * t });
+        else if (side === "T") pos.set(en, { x: r.x + 12 + (r.w - 24) * t * 0.5, y: r.y });
+        else pos.set(en, { x: r.x + 12 + (r.w - 24) * t * 0.5, y: r.y + r.h });
+      });
+    }
+    // 3. кривые с индивидуальным изгибом
+    return ends.map(({ e, a, b }, idx) => {
+      const p1 = pos.get(a)!, p2 = pos.get(b)!;
+      const hubIdx = Math.max(0, hubs.indexOf(e.from));
+      const color = linkColorOf(e.from, hubs);
+      let d: string;
+      const sameCol = a.side === b.side;
+      if (sameCol) {
+        const bulge = 30 + (hubIdx % 4) * 12; // скобка слева от карточек, у каждого хаба свой вынос
+        d = `M ${p1.x} ${p1.y} C ${p1.x - bulge} ${p1.y}, ${p2.x - bulge} ${p2.y}, ${p2.x} ${p2.y}`;
+      } else if (a.side === "L" || a.side === "R") {
+        const dir = a.side === "R" ? 1 : -1; const c = Math.max(40, Math.abs(p2.x - p1.x) / 2) + (idx % 3) * 10;
+        d = `M ${p1.x} ${p1.y} C ${p1.x + dir * c} ${p1.y}, ${p2.x - dir * c} ${p2.y}, ${p2.x} ${p2.y}`;
+      } else {
+        const down = a.side === "B" ? 1 : -1; const bulge = 26 + (hubIdx % 4) * 10; const c = Math.max(24, Math.abs(p2.y - p1.y) / 2);
+        d = `M ${p1.x} ${p1.y} C ${p1.x - bulge} ${p1.y + down * c / 2}, ${p2.x - bulge} ${p2.y - down * c / 2}, ${p2.x} ${p2.y}`;
+      }
+      return { ...e, d, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color, hubIdx };
+    });
+  }, [edges, rects, hubs]);
   if (!paths.length) return null;
   return (
     <svg className="pointer-events-none absolute left-0 top-0 z-[6]" width={size.w} height={size.h} aria-hidden>
       <defs>
-        <marker id="arrow-wait" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-nebula-fg)" /></marker>
-        <marker id="arrow-done" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-ok-fg)" /></marker>
+        {LINK_COLORS.map((c, i) => <marker key={c} id={`arrow-${i}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={`var(--color-${c})`} /></marker>)}
       </defs>
-      {paths.map((p) => p.kind === "after" ? (
-        <path key={`${p.from}>${p.to}`} d={p.d} fill="none" stroke={p.done ? "var(--color-ok-fg)" : "var(--color-nebula-fg)"} strokeWidth={2} strokeDasharray={p.done ? undefined : "6 4"} markerEnd={p.done ? "url(#arrow-done)" : "url(#arrow-wait)"} opacity={0.9} />
-      ) : (
-        <g key={`${p.from}|${p.to}`} stroke="var(--color-plasma-fg)" fill="var(--color-plasma-fg)" opacity={0.85}>
-          <path d={p.d} fill="none" strokeWidth={2} />
-          <circle cx={p.x1} cy={p.y1} r={3.5} /><circle cx={p.x2} cy={p.y2} r={3.5} />
+      {paths.map((p) => (
+        <g key={`${p.kind}:${p.from}>${p.to}`}>
+          <path d={p.d} fill="none" stroke="var(--color-bg-0)" strokeWidth={5} opacity={0.85} />
+          {p.kind === "after" ? (
+            <path d={p.d} fill="none" stroke={p.color} strokeWidth={2} strokeDasharray={p.done ? undefined : "6 4"} markerEnd={`url(#arrow-${p.hubIdx % LINK_COLORS.length})`} opacity={0.95} />
+          ) : (
+            <g stroke={p.color} fill={p.color} opacity={0.95}>
+              <path d={p.d} fill="none" strokeWidth={2} />
+              <circle cx={p.x1} cy={p.y1} r={3.5} /><circle cx={p.x2} cy={p.y2} r={3.5} />
+            </g>
+          )}
         </g>
       ))}
     </svg>
