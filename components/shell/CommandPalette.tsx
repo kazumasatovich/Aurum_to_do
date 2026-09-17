@@ -41,7 +41,7 @@ export function CommandPalette() {
       { id: "list", label: "Список задач", hint: "G L", icon: ListChecks, run: go("/list"), group: "Переходы" },
       { id: "board", label: "Доска", hint: "G B", icon: SquareKanban, run: go("/board"), group: "Переходы" },
       { id: "training", label: "Тренировки", hint: "G W", icon: Dumbbell, run: go("/training"), group: "Переходы" },
-      { id: "finance", label: "Финансы (отдельное окно)", hint: "G F", icon: Wallet, run: () => { setOpen(false); window.open("/finance", "aurum-finance", "width=1180,height=820"); }, group: "Переходы" },
+      { id: "finance", label: "Финансы (отдельное окно)", hint: "G F", icon: Wallet, run: go("/finance"), group: "Переходы" },
       { id: "settings", label: "Настройки", hint: "G S", icon: Settings, run: go("/settings"), group: "Переходы" },
       { id: "new", label: "Новая задача", hint: "N", icon: Plus, run: () => { setOpen(false); if (path === "/today" || path === "/list") window.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })); else router.push("/list?new=1"); }, group: "Действия" },
       { id: "focus", label: "Помидор 25 минут", hint: "фокус", icon: Timer, run: () => { setOpen(false); startFocus({ minutes: 25 }); }, group: "Действия" },

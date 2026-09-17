@@ -60,7 +60,6 @@ export function Sidebar() {
   const path = usePathname();
   const { theme, toggle } = useTheme();
   useNavHotkeys();
-  const openFinance = () => window.open("/finance", "aurum-finance", "width=1180,height=820");
   return (
     <>
       <aside className="glass fixed inset-y-3 left-3 z-[var(--z-sidebar)] hidden w-[var(--sidebar-w)] flex-col p-3 md:flex" aria-label="Навигация">
@@ -80,11 +79,11 @@ export function Sidebar() {
               </Link>
             );
           })}
-          <button type="button" onClick={openFinance} className="mt-2 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text">
+          <Link href="/finance" className="mt-2 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text">
             <Wallet className="size-4" aria-hidden />
             <span className="flex-1">Финансы</span>
             <ExternalLink className="size-3.5 text-text-subtle" aria-hidden />
-          </button>
+          </Link>
         </nav>
         <div className="mt-auto flex items-center justify-between px-1 pt-3 text-xs text-text-subtle">
           <span>ЛЭТИ · 5382</span>

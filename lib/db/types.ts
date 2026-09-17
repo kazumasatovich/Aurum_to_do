@@ -201,7 +201,13 @@ export interface FinSettings {
   rule: { needs: number; wants: number; savings: number };
   savingsGoal: number;
   monthStartDay: number;
+  /** Остатки на счетах (вводятся руками по выписке банка). */
+  accounts?: { name: string; balance: number }[];
+  accountsAsOf?: ISODate;
+  /** Регулярные операции: доходы (пособие, стипендия) и траты (общежитие, абонемент) — «внести за месяц» одной кнопкой. */
+  recurring?: RecurringOp[];
 }
+export interface RecurringOp { id: Id; name: string; type: TxType; categoryId: Id; amount: number; day: number; active: boolean }
 
 export interface Habit {
   id: Id;

@@ -15,7 +15,7 @@ export const RAIL_NAV = [
   { href: "/list", label: "Список", key: "L", icon: ListChecks },
   { href: "/board", label: "Доска", key: "B", icon: SquareKanban },
   { href: "/training", label: "Спорт", key: "W", icon: Dumbbell },
-  { href: "/finance", label: "Финансы", key: "F", icon: Wallet, external: true },
+  { href: "/finance", label: "Финансы", key: "F", icon: Wallet },
   { href: "/settings", label: "Настройки", key: "S", icon: Settings },
 ] as const;
 
@@ -41,15 +41,12 @@ export function Rail() {
     <aside className="rail hidden md:flex" aria-label="Разделы">
       <Link href="/today" className="mb-2 grid size-10 place-items-center rounded-md bg-accent font-display text-sm font-bold text-accent-fg shadow-glow" aria-label="Aurum — Мой день">Au</Link>
       <nav className="flex w-full flex-1 flex-col gap-0.5">
-        {RAIL_NAV.map(({ href, label, key, icon: Icon, ...rest }) => {
+        {RAIL_NAV.map(({ href, label, key, icon: Icon }) => {
           const active = path?.startsWith(href);
           const badge = badges[href];
-          const external = "external" in rest && rest.external;
           const cls = cx("rail-item", active && "rail-item--active");
           const inner = (<><span className="relative"><Icon className="size-[22px]" aria-hidden />{badge ? <span className="rail-badge" aria-label={`${badge}`}>{badge > 99 ? "99+" : badge}</span> : null}</span><span className="rail-label">{label}</span></>);
-          return external
-            ? <button key={href} type="button" onClick={() => window.open("/finance", "aurum-finance", "width=1180,height=820")} className={cls} title={`${label} · G ${key} · отдельное окно`}>{inner}</button>
-            : <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cls} title={`${label} · G ${key}`}>{inner}</Link>;
+          return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cls} title={`${label} · G ${key}`}>{inner}</Link>;
         })}
       </nav>
       <button type="button" onClick={openPalette} className="rail-item" title="Поиск и команды · Ctrl K"><Search className="size-[22px]" aria-hidden /><span className="rail-label">Поиск</span></button>

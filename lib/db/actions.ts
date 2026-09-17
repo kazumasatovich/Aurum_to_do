@@ -274,6 +274,22 @@ export async function upsertFinCategory(input: Partial<import("./types").FinCate
 }
 export const archiveFinCategory = (id: string, archived = true) => db.finCategories.update(id, { archived });
 
+/** Регулярные операции: внести за месяц те, которых ещё нет (дедуп по тегу recurring:<id>:<month>). */
+export async function applyRecurring(month: string) {
+  const s = await db.finSettings.get("default");
+  const list = (s?.recurring ?? []).filter((r) => r.active);
+  let added = 0;
+  for (const r of list) {
+    const tag = `recurring:${r.id}:${month}`;
+    const exists = await db.transactions.filter((t) => t.tags.includes(tag)).count();
+    if (exists) continue;
+    const day = Math.min(r.day, new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate());
+    await addTransaction({ date: `${month}-${String(day).padStart(2, "0")}`, type: r.type, categoryId: r.categoryId, amount: r.amount, method: r.type === "income" ? "account" : "card", note: r.name, tags: [tag] });
+    added++;
+  }
+  return added;
+}
+
 export async function updateFinSettings(patch: Partial<Omit<import("./types").FinSettings, "key">>) {
   const cur = await db.finSettings.get("default");
   await db.finSettings.put({ key: "default", currency: "RUB", rule: { needs: 0.5, wants: 0.3, savings: 0.2 }, savingsGoal: 0.2, monthStartDay: 1, ...cur, ...patch });

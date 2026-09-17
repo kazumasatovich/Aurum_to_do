@@ -1,9 +1,10 @@
 // Первый запуск: заполняем IndexedDB из seed-файлов (расписание группы 5382, финансовый планер).
 import { db } from "./index";
+import type { FinGroup, PayMethod, TxType } from "./types";
 import { DEFAULT_CATEGORIES, mapFinance, mapPlanner, mapSchedule, type FinanceSeed, type ScheduleSeed } from "@/lib/seed/mappers";
 import { todayISO } from "@/lib/domain/dates";
 
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 6;
 
 /** Как ensureSeeded, но тяжёлую часть выполняет Web Worker (главный поток свободен для первой отрисовки). Фолбэк — inline. */
 export async function ensureSeededOffMain(): Promise<boolean> {
@@ -65,4 +66,24 @@ async function migrate(from: number) {
     }
     await db.settings.put({ key: "seed.version", value: SEED_VERSION });
   });
+  if (from < 6) await applyBankSeptember(); // v6: план сентября тоже целиком из выписки (v5 оставлял строки августовского плана)
 }
+
+/** 17.09: полноценный учёт начинается с сентября — июль/август из Excel убираем, сентябрь берём из выписки Т-Банка, остатки счетов — на 17.09. Идемпотентно. */
+export async function applyBankSeptember() {
+  const { default: bank } = await import("@/data/finance/bank-2026-09.json");
+  const b = bank as unknown as BankSeed;
+  const now = new Date().toISOString();
+  await db.transaction("rw", [db.transactions, db.budgetPlans, db.finCategories, db.finSettings], async () => {
+    await db.transactions.where("date").below("2026-09-01").delete();
+    await db.transactions.filter((t) => t.id.startsWith("bank-2026-09-")).delete();
+    await db.budgetPlans.where("month").belowOrEqual("2026-09").delete();
+    for (const c of b.categories) { const prev = await db.finCategories.get(c.id); await db.finCategories.put({ id: c.id, name: c.name, group: c.group, order: prev?.order ?? (await db.finCategories.count()), archived: false }); }
+    for (const [id, name] of Object.entries(b.renames)) await db.finCategories.update(id, { name });
+    await db.transactions.bulkPut(b.transactions.map((t, i) => ({ id: `bank-2026-09-${String(i + 1).padStart(3, "0")}`, date: t.date, type: t.type, categoryId: t.categoryId, amount: t.amount, method: t.method, note: t.note, tags: t.tags ?? [], createdAt: now, updatedAt: now })));
+    for (const [categoryId, planned] of Object.entries(b.plan)) await db.budgetPlans.put({ id: `2026-09:${categoryId}`, month: "2026-09", categoryId, planned });
+    const cur = await db.finSettings.get("default");
+    await db.finSettings.put({ key: "default", currency: "RUB", rule: { needs: 0.5, wants: 0.3, savings: 0.2 }, savingsGoal: 0.2, monthStartDay: 1, ...cur, accounts: b.accounts, accountsAsOf: b.asOf });
+  });
+}
+interface BankSeed { asOf: string; accounts: { name: string; balance: number }[]; categories: { id: string; name: string; group: FinGroup }[]; renames: Record<string, string>; plan: Record<string, number>; transactions: { date: string; type: TxType; categoryId: string; amount: number; method: PayMethod; note?: string; tags?: string[] }[] }

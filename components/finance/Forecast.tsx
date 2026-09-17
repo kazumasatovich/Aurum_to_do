@@ -5,7 +5,7 @@ import { Button, KpiTile, cx } from "@/components/ui/primitives";
 import { useFinance } from "@/components/finance/FinanceShell";
 import { ForecastChart } from "@/components/finance/charts.lazy";
 import { putSetting } from "@/lib/db/actions";
-import { useFinCategories, useSetting, useTransactions } from "@/lib/db/hooks";
+import { useFinCategories, useFinSettings, useSetting, useTransactions } from "@/lib/db/hooks";
 import { fmtDay, fmtMoney } from "@/lib/domain/dates";
 import { EXCEL_FORECAST, forecast, shiftMonth, type ForecastInputs } from "@/lib/domain/forecast";
 
@@ -19,7 +19,10 @@ export function Forecast() {
   const saved = useSetting<ForecastInputs | null>(KEY, null);
   const txs = useTransactions();
   const categories = useFinCategories();
-  const inp: ForecastInputs = useMemo(() => saved ?? { ...EXCEL_FORECAST, startMonth: month }, [saved, month]);
+  const fin = useFinSettings();
+  const accountsTotal = (fin?.accounts ?? []).reduce((a, x) => a + x.balance, 0);
+  // без сохранённых вводных стартуем от реальных остатков на счетах (Настройки → Счета), а не от книги
+  const inp: ForecastInputs = useMemo(() => saved ?? { ...EXCEL_FORECAST, startMonth: month, startBalance: accountsTotal || EXCEL_FORECAST.startBalance }, [saved, month, accountsTotal]);
   const [extra, setExtra] = useState<{ month: string; amount: string; note: string }>({ month: shiftMonth(month, 1), amount: "", note: "" });
   const f = useMemo(() => forecast(inp), [inp]);
   if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
@@ -56,6 +59,7 @@ export function Forecast() {
           <h2 id="inp-h" className="font-display text-base font-semibold">Вводные</h2>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={fromFacts} title="Доход и расходы = факт прошлого месяца"><Wand2 className="size-4" /> Из факта</Button>
+            {accountsTotal > 0 && <Button size="sm" variant="ghost" onClick={() => set({ startBalance: Math.round(accountsTotal * 100) / 100 })} title="Остаток на счету = сумма счетов из настроек">Со счетов</Button>}
             <Button size="sm" variant="ghost" onClick={() => putSetting(KEY, { ...EXCEL_FORECAST })}>Как в книге</Button>
           </div>
         </div>

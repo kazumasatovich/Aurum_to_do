@@ -7,8 +7,11 @@ import { QuickTransaction } from "@/components/finance/QuickTransaction";
 import { Coin } from "@/components/three/Coin";
 import { Hero } from "@/components/shell/Hero";
 import { Tilt } from "@/components/three/Tilt";
-import { useFinSettings, useTransactions } from "@/lib/db/hooks";
-import { fmtDay, fmtMoney } from "@/lib/domain/dates";
+import { useMemo } from "react";
+import { Lightbulb } from "lucide-react";
+import { useBudgetPlans, useFinCategories, useFinSettings, useTransactions } from "@/lib/db/hooks";
+import { fmtDay, fmtMoney, todayISO } from "@/lib/domain/dates";
+import { buildAdvice } from "@/lib/domain/advice";
 import { GROUP_LABEL, yearDynamics } from "@/lib/domain/finance";
 
 const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
@@ -17,6 +20,10 @@ export function Overview() {
   const { summary, month, ready } = useFinance();
   const settings = useFinSettings();
   const txs = useTransactions();
+  const categories = useFinCategories();
+  const plans = useBudgetPlans(month);
+  const advice = useMemo(() => (summary && settings ? buildAdvice({ month, today: todayISO(), txs, categories, summary, settings, monthlyExpensePlan: plans.filter((p) => { const g = categories.find((c) => c.id === p.categoryId)?.group; return g === "needs" || g === "wants"; }).reduce((a, p) => a + p.planned, 0) }) : []), [month, txs, categories, summary, settings, plans]);
+  const balance = (settings?.accounts ?? []).reduce((a, x) => a + x.balance, 0);
   const monthTitle = (() => { const t = fmtDay(`${month}-01`, "LLLL yyyy"); return t[0].toUpperCase() + t.slice(1); })();
   if (!ready || !summary || !settings) return <div className="space-y-5"><Hero art={<Coin size={64} className="hidden sm:block" />}><h1 className="font-display text-2xl font-bold md:text-3xl">{monthTitle}</h1><p className="text-sm text-text-muted">Бюджет, транзакции и цели — загружаем…</p></Hero><div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
   const s = summary;
@@ -36,6 +43,23 @@ export function Overview() {
       </section>
 
       <QuickTransaction />
+
+      <section className="surface space-y-2 p-4" aria-labelledby="advice-h">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="advice-h" className="font-display text-base font-semibold"><Lightbulb className="mr-1.5 inline size-4 text-caution-fg" aria-hidden />Советы по деньгам</h2>
+          <span className="text-xs text-text-muted">пересчитываются при каждой операции{balance ? ` · на счетах ${fmtMoney(balance)}` : ""}</span>
+        </div>
+        {advice.length === 0 ? <p className="text-sm text-text-muted">Пока нечего советовать — внеси несколько операций и план месяца.</p> : (
+          <ul className="space-y-1.5">
+            {advice.map((a) => (
+              <li key={a.id} className={cx("rounded-md px-3 py-2 text-sm", a.tone === "danger" ? "bg-danger-bg" : a.tone === "warn" ? "bg-caution-bg" : a.tone === "ok" ? "bg-ok-bg" : "bg-info-bg")}>
+                <div className={cx("font-medium", a.tone === "danger" ? "text-danger-fg" : a.tone === "warn" ? "text-caution-fg" : a.tone === "ok" ? "text-ok-fg" : "text-info-fg")}>{a.title}</div>
+                <div className="text-xs text-text-muted">{a.text}{a.href && <> <Link href={a.href} className="underline underline-offset-2 hover:text-text">Открыть →</Link></>}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ExpenseStructure needs={s.totals.needs.fact} wants={s.totals.wants.fact} savings={s.totals.savings.fact} />
