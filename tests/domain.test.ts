@@ -131,3 +131,20 @@ describe.skipIf(!REAL_SEED)("finance: суммы совпадают с Excel д�
     expect(tagsFromNote("Обед #работа #еда")).toEqual(["работа", "еда"]);
   });
 });
+
+describe("связи задач на доске", async () => {
+  const { collectEdges, blockers } = await import("@/components/board/Links");
+  const mk = (id: string, status: "todo" | "done", deps?: { taskId: string; kind: "after" | "part" }[]) => ({ id, title: id, kind: "task", status, priority: null, tags: [], order: 0, reminders: [], links: [], attachmentIds: [], createdAt: "", updatedAt: "", deps } as unknown as import("@/lib/db/types").Task);
+  it("after — стрелка от предшественника, part — одна линия на пару; блокировка только незакрытым предшественником", () => {
+    const a = mk("a", "done"), b = mk("b", "todo", [{ taskId: "a", kind: "after" }, { taskId: "c", kind: "part" }]), c = mk("c", "todo", [{ taskId: "b", kind: "part" }]), d = mk("d", "todo", [{ taskId: "c", kind: "after" }]);
+    const edges = collectEdges([a, b, c, d]);
+    expect(edges).toEqual([
+      { from: "a", to: "b", kind: "after", done: true },
+      { from: "c", to: "b", kind: "part", done: false },
+      { from: "c", to: "d", kind: "after", done: false },
+    ]);
+    const byId = new Map([a, b, c, d].map((t) => [t.id, t]));
+    expect(blockers(b, byId)).toEqual([]);
+    expect(blockers(d, byId).map((t) => t.id)).toEqual(["c"]);
+  });
+});

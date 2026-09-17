@@ -1,12 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Plus } from "lucide-react";
+import { GripVertical, Link2, Lock, Plus, Waypoints } from "lucide-react";
+import { LinkEditor, LinkLayer, blockers, collectEdges } from "@/components/board/Links";
 import { Hero } from "@/components/shell/Hero";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
-import { Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
+import { Button, Chip, DeadlineBadge, ProgressRing, cx } from "@/components/ui/primitives";
 import { createTask, moveTaskOnBoard } from "@/lib/db/actions";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
@@ -20,6 +21,7 @@ const COLUMNS: { id: TaskStatus; title: string; hint: string }[] = [
   { id: "done", title: "Готово", hint: "последние 30" },
 ];
 const WIP_LIMIT = 3;
+const COL_TONE: Record<TaskStatus, string> = { todo: "text-text-muted", doing: "text-accent-text", deferred: "text-caution-fg", done: "text-ok-fg" };
 
 export function BoardView() {
   const ready = useDbReady();
@@ -31,6 +33,12 @@ export function BoardView() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<TaskStatus | null>(null);
   const [adding, setAdding] = useState<{ col: TaskStatus; title: string } | null>(null);
+  const [showLinks, setShowLinks] = useState(true);
+  const [linkFor, setLinkFor] = useState<Task | null>(null);
+  const [tick, setTick] = useState(0);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const edges = useMemo(() => collectEdges(tasks.filter((t) => !t.parentId)), [tasks]);
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const tops = useMemo(() => tasks.filter((t) => !t.parentId && (!cat || t.categoryId === cat)), [tasks, cat]);
   const byCol = useMemo(() => {
@@ -54,6 +62,7 @@ export function BoardView() {
     const idx = COLUMNS.some((c) => c.id === overId) ? list.length : Math.max(0, list.indexOf(overId));
     list.splice(idx, 0, id);
     await moveTaskOnBoard(id, toCol, list);
+    setTick((n) => n + 1);
   };
   const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, categoryId: cat ?? undefined }); setAdding(null); };
 
@@ -63,6 +72,9 @@ export function BoardView() {
         <div>
           <h1 className="font-display text-2xl font-bold md:text-3xl">Доска</h1>
           <p className="text-sm text-text-muted">{ready ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : "Kanban по статусам — загружаем…"}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button size="sm" variant={showLinks ? "primary" : "ghost"} onClick={() => setShowLinks(!showLinks)} aria-pressed={showLinks} title="Показать связи между делами"><Waypoints className="size-4" /> Связи{edges.length ? ` · ${edges.length}` : ""}</Button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Фильтр по категории">
           <button type="button" onClick={() => setCat(null)} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
@@ -77,7 +89,8 @@ export function BoardView() {
     <div className="space-y-4">
       {hero}
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e) => setActiveId(String(e.active.id))} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCol(null); }}>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div ref={boardRef} className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick} />}
           {COLUMNS.map((col) => {
             const items = byCol[col.id];
             const overWip = col.id === "doing" && items.length > WIP_LIMIT;
@@ -92,7 +105,7 @@ export function BoardView() {
                   <button type="button" onClick={() => setAdding({ col: col.id, title: "" })} className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-xs text-text-muted hover:bg-surface-2 hover:text-text"><Plus className="size-3.5" /> Добавить</button>
                 )}>
                 <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} />)}
+                  {items.map((t) => <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={setOpen} onLink={setLinkFor} blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} />)}
                 </SortableContext>
                 {items.length === 0 && <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">Пусто — перетащи сюда</p>}
               </Column>
@@ -101,8 +114,9 @@ export function BoardView() {
         </div>
         <DragOverlay dropAnimation={null}>{active ? <div className="surface rotate-1 px-3 py-2 text-sm font-medium shadow-3">{active.title}</div> : null}</DragOverlay>
       </DndContext>
-      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется.</p>
+      <p className="text-xs text-text-subtle">Перетаскивание — мышью или с клавиатуры (фокус на ручке, пробел, стрелки, пробел). Статус меняется по колонке, порядок сохраняется. Связи: <span className="text-nebula-fg">⇢ пунктир</span> — ждёт предшественника, <span className="text-ok-fg">→ сплошная</span> — предшественник закрыт, <span className="text-plasma-fg">●—●</span> — части одного задания.</p>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+      {linkFor && <LinkEditor task={tasks.find((t) => t.id === linkFor.id) ?? linkFor} all={tasks} onClose={() => { setLinkFor(null); setTick((n) => n + 1); }} />}
     </div>
   );
 }
@@ -110,23 +124,25 @@ export function BoardView() {
 function Column({ id, title, hint, count, highlight, warn, children, footer }: { id: TaskStatus; title: string; hint: string; count: number; highlight: boolean; warn: boolean; children: React.ReactNode; footer: React.ReactNode }) {
   const { setNodeRef } = useDroppable({ id });
   return (
-    <section ref={setNodeRef} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 p-2.5 transition-colors", highlight && "border-accent bg-accent-soft/40", warn && "border-caution-fg/50")}>
-      <div className="flex items-baseline justify-between px-1">
-        <h2 id={`col-${id}`} className="font-display text-base font-semibold">{title} <span className="ml-1 text-xs font-normal tnum text-text-subtle">{count}</span></h2>
-        <span className={cx("text-[11px]", warn ? "text-caution-fg" : "text-text-subtle")}>{hint}</span>
+    <section ref={setNodeRef} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 overflow-hidden p-0 transition-colors", highlight && "border-accent bg-accent-soft/40", warn && "border-caution-fg/50")}>
+      <div className={cx("flex items-baseline justify-between border-b border-border px-3 py-2", COL_TONE[id])}>
+        <h2 id={`col-${id}`} className="font-display text-sm font-semibold"><span className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" aria-hidden />{title} <span className="ml-1 text-xs font-normal tnum opacity-70">{count}</span></h2>
+        <span className={cx("text-[11px]", warn ? "text-caution-fg" : "opacity-70")}>{hint}</span>
       </div>
+      <div className="flex flex-1 flex-col gap-2 px-2.5 pb-2.5">
       <div className="flex flex-1 flex-col gap-2">{children}</div>
       {footer}
+      </div>
     </section>
   );
 }
 
-function BoardCard({ task, all, category, today, onOpen }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void }) {
+function BoardCard({ task, all, category, today, onOpen, onLink, blocked, links }: { task: Task; all: Task[]; category?: Category; today: string; onOpen: (t: Task) => void; onLink: (t: Task) => void; blocked: Task[]; links: number }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const progress = taskProgress(task, all);
   const done = task.status === "done";
   return (
-    <article ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40")}>
+    <article ref={setNodeRef} data-task-id={task.id} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40")}>
       <button type="button" {...listeners} {...attributes} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left">
         <div className={cx("font-medium leading-snug", done && "text-text-muted line-through decoration-text-subtle")}>{task.title}</div>
@@ -136,8 +152,10 @@ function BoardCard({ task, all, category, today, onOpen }: { task: Task; all: Ta
           {task.due && <DeadlineBadge tone={deadlineTone(task.due.date, today, done)} label={deadlineLabel(task.due.date, today, done)} />}
           {task.priority && <span className="font-medium text-text-subtle">{task.priority}</span>}
           {task.rrule && <span aria-label="повтор">↻</span>}
+          {blocked.length > 0 && !done && <span className="inline-flex items-center gap-0.5 rounded-sm bg-nebula-bg px-1 font-medium text-nebula-fg" title={`Ждёт: ${blocked.map((b) => b.title).join(", ")}`}><Lock className="size-3" aria-hidden />ждёт {blocked.length}</span>}
         </div>
       </button>
+      <button type="button" onClick={() => onLink(task)} aria-label={`Связи «${task.title}»${links ? `: ${links}` : ""}`} title="Связать с другим делом" className={cx("mt-0.5 shrink-0 rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text", links ? "text-nebula-fg" : "opacity-0 group-hover/card:opacity-100 focus:opacity-100")}><Link2 className="size-3.5" />{links ? <span className="ml-0.5 align-middle text-[10px] tnum">{links}</span> : null}</button>
       {progress.total > 0 && <ProgressRing ratio={progress.ratio} size={30} stroke={3} label={`${task.title}: ${progress.done} из ${progress.total} подзадач`} />}
     </article>
   );

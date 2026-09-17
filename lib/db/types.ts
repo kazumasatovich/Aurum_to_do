@@ -7,6 +7,7 @@ export type HHMM = string; // '13:40'
 export type TaskStatus = "todo" | "doing" | "done" | "deferred";
 export type TaskKind = "task" | "goal";
 export type Priority = "A" | "B" | "C" | "D" | null; // квадрант Эйзенхауэра
+export type DepKind = "after" | "part";
 export type CategoryKey = "study" | "personal" | "work" | "projects" | "health" | "finance" | "home" | "family" | "rest" | "other";
 
 export interface Task {
@@ -30,6 +31,8 @@ export interface Task {
   focusDate?: ISODate; // «фокус дня» из утреннего обзора
   reminders: { at: ISODateTime; fired?: boolean }[];
   links: { url: string; title?: string }[];
+  /** Связи с другими делами: after — эта задача идёт после taskId (последовательность), part — части одного задания (по смыслу). */
+  deps?: { taskId: Id; kind: DepKind }[];
   attachmentIds: Id[];
   fundId?: Id;
   createdAt: ISODateTime;

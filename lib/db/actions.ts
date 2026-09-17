@@ -2,7 +2,7 @@
 import { nanoid } from "nanoid";
 import { db } from "./index";
 import { nextOccurrence, parseRRule } from "@/lib/domain/recurrence";
-import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction } from "./types";
+import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction, DepKind } from "./types";
 
 const now = () => new Date().toISOString();
 
@@ -85,6 +85,26 @@ export async function moveTaskOnBoard(id: string, status: TaskStatus, orderedIds
       if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence({ ...t, status });
     }
     await Promise.all(orderedIds.map((tid, i) => db.tasks.update(tid, { order: i })));
+  });
+}
+
+/** Связать дела: after — `id` после `otherId`; part — части одного задания (хранится на одной стороне, читается с обеих). */
+export async function linkTasks(id: string, otherId: string, kind: DepKind) {
+  if (id === otherId) return;
+  const t = await db.tasks.get(id); if (!t) return;
+  const other = await db.tasks.get(otherId); if (!other) return;
+  const deps = (t.deps ?? []).filter((d) => d.taskId !== otherId);
+  const mirror = (other.deps ?? []).filter((d) => d.taskId !== id);
+  await db.transaction("rw", db.tasks, async () => {
+    await db.tasks.update(id, { deps: [...deps, { taskId: otherId, kind }], updatedAt: now() });
+    await db.tasks.update(otherId, { deps: mirror, updatedAt: now() }); // связь живёт на одной стороне
+  });
+}
+export async function unlinkTasks(id: string, otherId: string) {
+  const [t, o] = await Promise.all([db.tasks.get(id), db.tasks.get(otherId)]);
+  await db.transaction("rw", db.tasks, async () => {
+    if (t) await db.tasks.update(id, { deps: (t.deps ?? []).filter((d) => d.taskId !== otherId), updatedAt: now() });
+    if (o) await db.tasks.update(otherId, { deps: (o.deps ?? []).filter((d) => d.taskId !== id), updatedAt: now() });
   });
 }
 
