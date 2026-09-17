@@ -1,10 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
-import { HardDriveUpload } from "lucide-react";
+import { HardDriveUpload, Minus, Plus, RotateCcw } from "lucide-react";
 import { Button, cx } from "@/components/ui/primitives";
 import { useTraining } from "@/components/training/TrainingShell";
 import { ALL_EXERCISES } from "@/lib/training/data/program";
-import { importMassanaborBackup, setTrainingSetting } from "@/lib/training/store";
+import { importMassanaborBackup, setTrainingSetting, startNewMesocycle } from "@/lib/training/store";
+import { todayISO } from "@/lib/domain/dates";
 
 const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
@@ -26,7 +27,17 @@ export function TrainingSettingsView() {
         <h2 id="cycle-h" className="font-display text-base font-semibold">Цикл</h2>
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2">Старт мезоцикла <input type="date" value={settings.cycleStart} onChange={(e) => e.target.value && setTrainingSetting("cycleStart", e.target.value)} className={cls} /></label>
-          <label className="flex items-center gap-2">Номер мезоцикла <input inputMode="numeric" defaultValue={settings.mesocycle} onBlur={(e) => setTrainingSetting("mesocycle", Math.max(1, Number(e.target.value) || 1))} className={cx(cls, "w-16")} /></label>
+          <div className="flex items-center gap-2">Номер мезоцикла
+            <span role="group" aria-label="Номер мезоцикла" className="inline-flex items-center rounded-md border border-border bg-surface-1">
+              <button type="button" onClick={() => setTrainingSetting("mesocycle", Math.max(1, settings.mesocycle - 1))} aria-label="Меньше" className="px-2 py-1.5 text-text-muted hover:text-text disabled:opacity-40" disabled={settings.mesocycle <= 1}><Minus className="size-4" /></button>
+              <span className="min-w-8 text-center font-display font-semibold tnum" aria-live="polite">{settings.mesocycle}</span>
+              <button type="button" onClick={() => setTrainingSetting("mesocycle", Math.min(30, settings.mesocycle + 1))} aria-label="Больше" className="px-2 py-1.5 text-text-muted hover:text-text disabled:opacity-40" disabled={settings.mesocycle >= 30}><Plus className="size-4" /></button>
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" onClick={async () => { if (confirm(`Начать мезоцикл ${settings.mesocycle + 1} с сегодняшнего дня (${todayISO()})? Номер недели начнёт считаться заново.`)) { await startNewMesocycle(settings.mesocycle); setMsg(`Мезоцикл ${settings.mesocycle + 1} начат с ${todayISO()}.`); } }}><RotateCcw className="size-4" /> Начать новый мезоцикл сегодня</Button>
+          <span className="text-xs text-text-subtle">Увеличь номер, когда закончишь шестинедельный блок: старт цикла станет сегодняшним днём.</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-text-muted">Дни тренировок:</span>

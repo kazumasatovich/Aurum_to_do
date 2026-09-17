@@ -1,19 +1,21 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import Link from "next/link";
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, MapPin, Trash2, X } from "lucide-react";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { CalendarDnd, DraggableTask, DroppableDay, isoMinutes, justDragged } from "@/components/calendar/dnd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
+import { Popover } from "@/components/calendar/Popover";
 import { setAttendance, updateTask } from "@/lib/db/actions";
 import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
 import type { Category, Course, Task } from "@/lib/db/types";
 import { addISODays, fmtDay, hhmmToMinutes, mondayOf, todayISO, currentMinutes } from "@/lib/domain/dates";
 import { expandRules, weekParity, type ClassOccurrence } from "@/lib/domain/schedule";
 import { deadlineLabel, deadlineTone } from "@/lib/domain/tasks";
-import { usePlannedWorkouts } from "@/lib/training/store";
+import { deleteSession, logQuickSession, sessionHasSets, startSession, toggleSkipped, usePlannedWorkouts } from "@/lib/training/store";
+import { DAY_BY_ID } from "@/lib/training/data/program";
+import { useRouter } from "next/navigation";
 import type { PlannedWorkout } from "@/lib/training/plan";
 
 const DAY_START = 8 * 60, DAY_END = 22 * 60; // сетка 08:00–22:00
@@ -42,6 +44,8 @@ export function WeekView() {
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(today);
   const [open, setOpen] = useState<Task | null>(null);
+  const [pop, setPop] = useState<{ kind: "class"; occ: ClassOccurrence; anchor: DOMRect } | { kind: "workout"; w: PlannedWorkout; anchor: DOMRect } | null>(null);
+  const router = useRouter();
   const pick = (m: Mode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch {} };
   // Сохранённый режим применяем один раз после готовности БД (контент ниже hero всё равно появляется только тогда).
   const [restored, setRestored] = useState(false);
@@ -69,7 +73,7 @@ export function WeekView() {
     : mode === "agenda" ? `${fmtDay(from, "d MMM")} — ${fmtDay(to, "d MMM")}`
     : (() => { const s = fmtDay(monthStart(anchor), "LLLL yyyy"); return s[0].toUpperCase() + s.slice(1); })();
   const parityLabel = ready && semester && mode !== "month" ? ` · ${semester.parityLabels[String(parity) as "1" | "2"]}` : "";
-  const ctx: GridCtx = { today, courseMap, categories, byDay, dueByDay, slotByDay, workouts, setOpen };
+  const ctx: GridCtx = { today, courseMap, categories, byDay, dueByDay, slotByDay, workouts, setOpen, openClass: (occ, anchor) => setPop({ kind: "class", occ, anchor }), openWorkout: (w, anchor) => setPop({ kind: "workout", w, anchor }) };
 
   const hero = (
     <Hero>
@@ -130,6 +134,8 @@ export function WeekView() {
         </div>
       </TwoPane>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
+      {pop?.kind === "class" && <ClassPopover occ={occ.find((o) => o.key === pop.occ.key) ?? pop.occ} course={courseMap.get(pop.occ.courseCode)} anchor={pop.anchor} today={today} onClose={() => setPop(null)} />}
+      {pop?.kind === "workout" && <WorkoutPopover w={workouts.find((x) => x.date === pop.w.date) ?? pop.w} anchor={pop.anchor} today={today} onClose={() => setPop(null)} onOpenSession={() => { setPop(null); router.push("/training"); }} />}
     </CalendarDnd>
   );
 }
@@ -138,6 +144,8 @@ interface GridCtx {
   today: string; courseMap: Map<string, Course>; categories: Category[];
   byDay: Map<string, ClassOccurrence[]>; dueByDay: Map<string, Task[]>; slotByDay: Map<string, Task[]>; workouts: PlannedWorkout[];
   setOpen: (t: Task) => void;
+  openClass: (o: ClassOccurrence, anchor: DOMRect) => void;
+  openWorkout: (w: PlannedWorkout, anchor: DOMRect) => void;
 }
 
 /** Временная сетка на N дней (1 — день, 7 — неделя): пары, слоты задач (dnd), дедлайны и тренировки в шапке. */
@@ -159,7 +167,7 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
                 <div className={cx("caps", isToday ? "text-accent-text" : "text-text-muted")}>{fmtDay(date, "EEEEEE")}</div>
                 <div className={cx("font-display text-lg font-semibold tnum", isToday && "text-accent-text")}>{fmtDay(date, "d")}</div>
                 <div className="mt-1 flex flex-wrap justify-center gap-1">
-                  {workouts.filter((w) => w.date === date).map((w) => <Link key={w.date} href="/training" title={`Тренировка · день ${w.day} · ~${w.durationMin} мин`} className={cx("rounded-sm px-1 text-[10px] font-medium hover:underline", w.done ? "bg-ok-bg text-ok-fg" : "bg-cat-health-fill/25 text-cat-health")}>🏋 {w.day}</Link>)}
+                  {workouts.filter((w) => w.date === date).map((w) => <button type="button" key={w.date} onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} title={`Тренировка · день ${w.day} · ~${w.durationMin} мин${w.done ? " · выполнена" : w.skipped ? " · пропущена" : ""}`} className={cx("rounded-sm px-1 text-[10px] font-medium hover:underline", w.done ? "bg-ok-bg text-ok-fg" : w.skipped ? "bg-surface-3 text-text-subtle line-through" : "bg-cat-health-fill/25 text-cat-health")}>🏋 {w.day}{w.done ? " ✓" : w.skipped ? " ✗" : ""}</button>)}
                   {(dueByDay.get(date) ?? []).slice(0, days.length > 1 ? 3 : 8).map((t) => (
                     <button key={t.id} type="button" onClick={() => setOpen(t)} title={`${t.title} — дедлайн`} className={cx("max-w-full cursor-pointer truncate rounded-sm px-1 text-[10px] font-medium underline-offset-2 hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : date < today ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{t.title}</button>
                   ))}
@@ -183,8 +191,8 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
                   const skipping = o.attendance === "skipping";
                   const past = date < today || (date === today && hhmmToMinutes(o.end) <= nowMin);
                   return (
-                    <button type="button" key={o.key} onClick={() => !past && setAttendance(o.ruleId, o.date, skipping ? null : "skipping")}
-                      title={`${o.courseCode} ${o.kind} · ${o.start}–${o.end}${o.room ? ` · ауд. ${o.room}` : ""}${skipping ? " · не пойду (нажми, чтобы вернуть)" : past ? "" : " · нажми: не пойду"}`}
+                    <button type="button" key={o.key} onClick={(e) => ctx.openClass(o, e.currentTarget.getBoundingClientRect())}
+                      title={`${o.courseCode} ${o.kind} · ${o.start}–${o.end}${o.room ? ` · ауд. ${o.room}` : ""}${skipping ? " · не пойду" : ""} · подробнее`}
                       className={cx("absolute inset-x-1 overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left text-[11px] leading-tight transition-colors", skipping ? "bg-transparent text-text-subtle line-through" : past ? "bg-surface-1 text-text-muted" : "bg-surface-2 hover:bg-surface-3")}
                       style={{ top: top(hhmmToMinutes(o.gridStart)) + 1, height: top(hhmmToMinutes(o.end)) - top(hhmmToMinutes(o.gridStart)) - 2, borderColor: `var(--color-cat-${color}-fill)` }}>
                       <div className="truncate font-semibold">{o.courseCode} <span className={cx("font-normal", !past && !skipping && "text-text-muted")}>{o.kind}</span>{days.length === 1 && courseMap.get(o.courseCode)?.title ? <span className="font-normal text-text-muted"> · {courseMap.get(o.courseCode)!.title}</span> : null}</div>
@@ -233,13 +241,15 @@ function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: stri
             const due = [...(dueByDay.get(date) ?? []), ...(slotByDay.get(date) ?? [])];
             const w = workouts.find((x) => x.date === date);
             return (
-              <button key={date} type="button" onClick={() => onPickDay(date)} aria-label={`${fmtDay(date, "d MMMM")}: ${classes.length} пар, ${due.length} дел${w ? ", тренировка" : ""}`}
-                className={cx("flex min-h-24 flex-col gap-1 border-b border-border p-1.5 text-left transition-colors hover:bg-surface-2", i % 7 !== 0 && "border-l", !inMonth && "opacity-45", isToday && "bg-accent-soft/50")}>
-                <div className="flex items-center justify-between"><span className={cx("font-display text-sm font-semibold tnum", isToday && "rounded-pill bg-accent px-1.5 text-accent-fg")}>{Number(date.slice(8, 10))}</span>{w && <span className="text-[10px]" title={`Тренировка · день ${w.day}`}>🏋</span>}</div>
-                {classes.length > 0 && <span className="text-[10px] text-text-muted">{classes.length} {classes.length === 1 ? "пара" : classes.length < 5 ? "пары" : "пар"} · {classes[0].start}–{classes[classes.length - 1].end}</span>}
-                {due.slice(0, 2).map((t) => <span key={t.id} className={cx("truncate rounded-sm px-1 text-[10px] font-medium", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : date < today ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{t.title}</span>)}
-                {due.length > 2 && <span className="text-[10px] text-text-subtle">+{due.length - 2}</span>}
-              </button>
+              <div key={date} className={cx("flex min-h-24 flex-col gap-1 border-b border-border p-1.5 text-left", i % 7 !== 0 && "border-l", !inMonth && "opacity-45", isToday && "bg-accent-soft/50")}>
+                <div className="flex items-center justify-between">
+                  <button type="button" onClick={() => onPickDay(date)} aria-label={`${fmtDay(date, "d MMMM")}: ${classes.length} пар, ${due.length} дел${w ? ", тренировка" : ""} — открыть день`} className={cx("rounded-pill px-1.5 font-display text-sm font-semibold tnum hover:bg-surface-2", isToday && "bg-accent text-accent-fg hover:bg-accent-hover")}>{Number(date.slice(8, 10))}</button>
+                  {w && <button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="text-[10px]" title={`Тренировка · день ${w.day}${w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}`} aria-label={`Тренировка, день ${w.day}`}>{w.done ? "🏋✓" : w.skipped ? "🏋✗" : "🏋"}</button>}
+                </div>
+                {classes.length > 0 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-muted hover:underline">{classes.length} {classes.length === 1 ? "пара" : classes.length < 5 ? "пары" : "пар"} · {classes[0].start}–{classes[classes.length - 1].end}</button>}
+                {due.slice(0, 2).map((t) => <button type="button" key={t.id} onClick={() => ctx.setOpen(t)} title={`${t.title} — открыть`} className={cx("truncate rounded-sm px-1 text-left text-[10px] font-medium hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : date < today ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{t.title}</button>)}
+                {due.length > 2 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-subtle hover:underline">+{due.length - 2}</button>}
+              </div>
             );
           })}
         </div>
@@ -269,11 +279,11 @@ function Agenda({ ctx, from, to }: { ctx: GridCtx; from: string; to: string }) {
                 <li key={o.key} className={cx("flex items-center gap-2", o.attendance === "skipping" && "text-text-subtle line-through")}>
                   <span className="w-24 shrink-0 tnum text-text-muted">{o.start}–{o.end}</span>
                   <span className="size-2 shrink-0 rounded-full" style={{ background: `var(--color-cat-${courseMap.get(o.courseCode)?.color ?? "study"}-fill)` }} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{courseMap.get(o.courseCode)?.title ?? o.courseCode} <span className="text-text-muted">· {o.kind}{o.room ? ` · ${o.room}` : o.online ? " · онлайн" : ""}</span></span>
+                  <button type="button" onClick={(e) => ctx.openClass(o, e.currentTarget.getBoundingClientRect())} className="min-w-0 flex-1 truncate text-left hover:underline">{courseMap.get(o.courseCode)?.title ?? o.courseCode} <span className="text-text-muted">· {o.kind}{o.room ? ` · ${o.room}` : o.online ? " · онлайн" : ""}</span></button>
                   {date >= today && <button type="button" onClick={() => setAttendance(o.ruleId, o.date, o.attendance === "skipping" ? null : "skipping")} className="text-xs text-text-subtle hover:text-text">{o.attendance === "skipping" ? "пойду" : "не пойду"}</button>}
                 </li>
               ))}
-              {w && <li className="flex items-center gap-2"><span className="w-24 shrink-0 tnum text-text-muted">~{w.durationMin} мин</span><span>🏋</span><Link href="/training" className="min-w-0 flex-1 truncate hover:underline">Тренировка · день {w.day}{w.done ? " · сделано" : ""}</Link></li>}
+              {w && <li className="flex items-center gap-2"><span className="w-24 shrink-0 tnum text-text-muted">~{w.durationMin} мин</span><span>🏋</span><button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="min-w-0 flex-1 truncate text-left hover:underline">Тренировка · день {w.day}{w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}</button></li>}
               {items.map(({ t, time }) => (
                 <li key={t.id} className="flex items-center gap-2">
                   <span className="w-24 shrink-0 tnum text-text-muted">{time || "дедлайн"}</span>
@@ -286,5 +296,62 @@ function Agenda({ ctx, from, to }: { ctx: GridCtx; from: string; to: string }) {
         );
       })}
     </div>
+  );
+}
+
+
+/** Пара: подробности и явная кнопка «Иду / Не иду» (для прошедших — только справка). */
+function ClassPopover({ occ, course, anchor, today, onClose }: { occ: ClassOccurrence; course?: Course; anchor: DOMRect; today: string; onClose: () => void }) {
+  const skipping = occ.attendance === "skipping";
+  const past = occ.date < today || (occ.date === today && hhmmToMinutes(occ.end) <= currentMinutes(new Date()));
+  return (
+    <Popover anchor={anchor} onClose={onClose} title={<><span className="mr-1.5 inline-block size-2.5 rounded-full align-middle" style={{ background: `var(--color-cat-${course?.color ?? "study"}-fill)` }} aria-hidden />{course?.title ?? occ.courseCode}</>}>
+      <div className="text-text-muted">{occ.kind} · {fmtDay(occ.date, "EEEEEE, d MMM")} · <span className="tnum">{occ.start}–{occ.end}</span>{occ.moved ? " · перенос" : ""}</div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
+        {occ.room && <span><MapPin className="mr-1 inline size-3" aria-hidden />ауд. {occ.room}</span>}
+        {occ.online && <span>онлайн: {occ.online}</span>}
+        {occ.teacher && <span>{occ.teacher}</span>}
+      </div>
+      {past ? (
+        <p className="text-xs text-text-subtle">{skipping ? "Отмечено: не был(а)." : "Пара прошла."} Статистика — в Настройках → предмет.</p>
+      ) : (
+        <div role="radiogroup" aria-label="Посещение" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
+          <button type="button" role="radio" aria-checked={!skipping} onClick={() => setAttendance(occ.ruleId, occ.date, null)} className={cx("rounded-pill px-3 py-1.5 font-medium", !skipping ? "bg-ok-bg text-ok-fg" : "text-text-muted")}><Check className="mr-1 inline size-3.5" aria-hidden />Иду</button>
+          <button type="button" role="radio" aria-checked={skipping} onClick={() => setAttendance(occ.ruleId, occ.date, "skipping")} className={cx("rounded-pill px-3 py-1.5 font-medium", skipping ? "bg-danger-bg text-danger-fg" : "text-text-muted")}><X className="mr-1 inline size-3.5" aria-hidden />Не иду</button>
+        </div>
+      )}
+      {!past && skipping && <p className="text-xs text-text-subtle">Окно освобождается под дела; пропуск попадёт в статистику посещаемости.</p>}
+    </Popover>
+  );
+}
+
+/** Тренировка в календаре: выполнена / пропущена / записать подходы; задним числом — тоже. */
+function WorkoutPopover({ w, anchor, today, onClose, onOpenSession }: { w: PlannedWorkout; anchor: DOMRect; today: string; onClose: () => void; onOpenSession: () => void }) {
+  const [hasSets, setHasSets] = useState<boolean | null>(null);
+  const day = DAY_BY_ID[w.day];
+  const future = w.date > today;
+  if (w.sessionId && hasSets === null) sessionHasSets(w.sessionId).then(setHasSets);
+  return (
+    <Popover anchor={anchor} onClose={onClose} title={<><Dumbbell className="mr-1.5 inline size-4 text-cat-health-fill" aria-hidden />{day.title}</>}>
+      <div className="text-text-muted">{day.subtitle} · неделя {w.week} · ~{w.durationMin} мин · {fmtDay(w.date, "EEEEEE, d MMM")}</div>
+      <div className="flex flex-wrap gap-2">
+        {w.done ? (
+          <>
+            <span className="rounded-pill bg-ok-bg px-2.5 py-1 text-xs font-medium text-ok-fg"><Check className="mr-1 inline size-3.5" aria-hidden />Выполнена{hasSets === false ? " (без подходов)" : ""}</span>
+            <Button size="sm" variant="ghost" onClick={onOpenSession}><ClipboardList className="size-4" /> Дневник</Button>
+            {hasSets === false && w.sessionId && <Button size="sm" variant="ghost" onClick={async () => { await deleteSession(w.sessionId!); onClose(); }}><Trash2 className="size-4" /> Снять отметку</Button>}
+          </>
+        ) : future ? (
+          <p className="text-xs text-text-subtle">Запланирована. Отметить можно в день тренировки или позже.</p>
+        ) : (
+          <>
+            <Button size="sm" variant="primary" onClick={async () => { await logQuickSession(w.date, w.day, w.week); onClose(); }}><Check className="size-4" /> Выполнена</Button>
+            <Button size="sm" variant={w.skipped ? "primary" : "ghost"} onClick={async () => { await toggleSkipped(w.date); onClose(); }}><X className="size-4" /> {w.skipped ? "Пропущена ✓" : "Пропущена"}</Button>
+            <Button size="sm" variant="ghost" onClick={async () => { await startSession(w.day, w.week, w.date); onOpenSession(); }}><ClipboardList className="size-4" /> Записать подходы</Button>
+          </>
+        )}
+      </div>
+      {!w.done && !future && <p className="text-xs text-text-subtle">«Выполнена» — быстрая отметка без подходов; «Записать подходы» откроет тренировку этой датой в разделе Спорт.</p>}
+    </Popover>
   );
 }

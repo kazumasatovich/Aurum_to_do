@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, Plus, Square, Trash2 } from "lucide-react";
 import { Button, Checkbox, cx } from "@/components/ui/primitives";
+import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { useTraining } from "@/components/training/TrainingShell";
 import type { TrainingSession, TrainingSet } from "@/lib/db/types";
 import { DAY_BY_ID, type Exercise } from "@/lib/training/data/program";
@@ -49,7 +50,7 @@ export function SessionRun({ session }: { session: TrainingSession }) {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold md:text-3xl">{day.title} · неделя {session.week}</h1>
-          <p className="text-sm text-text-muted">{day.subtitle} · начало {started.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })} · {done} / {sets.length} подходов · тоннаж {Math.round(tonnage(sets))} кг</p>
+          <p className="text-sm text-text-muted">{day.subtitle} · {session.date !== todayISO() ? <span className="text-caution-fg">за {fmtDay(session.date, "d MMM")} · </span> : null}начало {started.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })} · {done} / {sets.length} подходов · тоннаж {Math.round(tonnage(sets))} кг</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => confirm("Удалить эту тренировку без сохранения?") && discardSession(session.id)}><Trash2 className="size-4" /> Отменить</Button>

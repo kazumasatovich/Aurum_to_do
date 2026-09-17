@@ -272,4 +272,6 @@ export interface TrainingSettings {
   mesocycle: number;
   startWeights: Record<string, number>;
   gymReminder: boolean; // напоминание «в зал» за 15 мин до свободного окна
+  /** Даты, когда тренировка сознательно пропущена (отметка в календаре); ротацию не двигает. */
+  skippedDates: string[];
 }

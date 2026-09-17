@@ -10,7 +10,7 @@ import { plannedWorkouts } from "./plan";
 
 export const DEFAULT_TRAINING: TrainingSettings = {
   cycleStart: todayISO(), trainingDays: [1, 3, 5], weightKg: 72.2, bodyFatPct: 14, heightCm: 172, activityFactor: 1.5, surplusPct: 12,
-  timerSound: true, timerVibrate: true, timerVolume: 1, mesocycle: 1, startWeights: {}, gymReminder: true,
+  timerSound: true, timerVibrate: true, timerVolume: 1, mesocycle: 1, startWeights: {}, gymReminder: true, skippedDates: [],
 };
 const KEYS = Object.keys(DEFAULT_TRAINING) as (keyof TrainingSettings)[];
 
@@ -54,6 +54,33 @@ export const removeSet = (id: number) => db.trSets.delete(id);
 export const finishSession = (id: number, feeling: number | null, note: string) => db.trSessions.update(id, { finishedAt: Date.now(), feeling, note });
 export const discardSession = (id: number) => db.transaction("rw", [db.trSessions, db.trSets], async () => { await db.trSets.where("sessionId").equals(id).delete(); await db.trSessions.delete(id); });
 export const deleteSession = discardSession;
+
+/** Отметить/снять «пропущена» для даты (календарь). Ротацию A→B→C не двигает. */
+export async function toggleSkipped(date: string) {
+  const row = await db.settings.get("training.skippedDates");
+  const list = new Set((row?.value as string[] | undefined) ?? []);
+  if (list.has(date)) list.delete(date); else list.add(date);
+  await db.settings.put({ key: "training.skippedDates", value: [...list].sort() });
+}
+
+/** Быстрая отметка «выполнена» задним числом — сессия без подходов (тоннаж 0), закрыта сразу. */
+export async function logQuickSession(date: string, day: TrainingDayId, week: number) {
+  if (!(await db.settings.get("training.cycleStart"))) await db.settings.put({ key: "training.cycleStart", value: date });
+  const at = Date.parse(`${date}T12:00:00`);
+  const row = await db.settings.get("training.skippedDates");
+  const list = ((row?.value as string[] | undefined) ?? []).filter((d) => d !== date);
+  await db.settings.put({ key: "training.skippedDates", value: list });
+  return db.trSessions.add({ date, day, week, startedAt: at, finishedAt: at + 60 * 60_000, note: "отмечено задним числом", feeling: null } as TrainingSession);
+}
+
+/** Есть ли у сессии записанные подходы (быстрые отметки — без них). */
+export const sessionHasSets = (id: number) => db.trSets.where("sessionId").equals(id).count().then((n) => n > 0);
+
+/** Начать новый мезоцикл сегодня: номер +1, старт цикла = сегодня (как в оригинале). */
+export async function startNewMesocycle(current: number) {
+  await db.settings.put({ key: "training.cycleStart", value: todayISO() });
+  await db.settings.put({ key: "training.mesocycle", value: current + 1 });
+}
 export const putBodyWeight = (date: string, kg: number) => db.trBodyWeights.put({ date, kg });
 export const putMeasurement = (m: Measurement) => db.trMeasurements.put(m);
 export async function updateNutrition(date: string, patch: Partial<NutritionDay>) {

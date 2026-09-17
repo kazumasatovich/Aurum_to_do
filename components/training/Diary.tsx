@@ -1,17 +1,23 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ChevronDown, Scale, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronDown, Scale, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { MiniCalendar } from "@/components/ui/MiniCalendar";
+import { DAY_ORDER } from "@/lib/training/data/program";
+import { addISODays } from "@/lib/domain/dates";
 import { Button, EmptyState, cx } from "@/components/ui/primitives";
 import { useTraining } from "@/components/training/TrainingShell";
 import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { DAY_BY_ID, findExercise } from "@/lib/training/data/program";
-import { deleteSession, putBodyWeight, useBodyWeights } from "@/lib/training/store";
+import { deleteSession, logQuickSession, putBodyWeight, startSession, useActiveSession, useBodyWeights } from "@/lib/training/store";
+import type { TrainingDayId } from "@/lib/db/types";
 import { bestE1RM, tonnage } from "@/lib/training/training";
 import { Body } from "@/components/training/Body";
 
 const FEEL = ["😵", "😕", "😐", "🙂", "🔥"];
 
 export function Diary() {
+  const [backdate, setBackdate] = useState(false);
   const { ready, sessions, sets } = useTraining();
   const weights = useBodyWeights();
   const [open, setOpen] = useState<number | null>(null);
@@ -25,7 +31,11 @@ export function Diary() {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <section className="space-y-3" aria-labelledby="diary-h">
-        <h2 id="diary-h" className="font-display text-xl font-semibold">Тренировки · {finished.length}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="diary-h" className="font-display text-xl font-semibold">Тренировки · {finished.length}</h2>
+          <Button size="sm" onClick={() => setBackdate(!backdate)} aria-expanded={backdate}><CalendarPlus className="size-4" /> Записать за прошлый день</Button>
+        </div>
+        {backdate && <Backdate onDone={() => setBackdate(false)} />}
         {finished.length === 0 ? <EmptyState title="Пока пусто" hint="Первая тренировка появится здесь после «Завершить»." /> : (
           <div className="surface divide-y divide-border">
             {finished.map((s) => {
@@ -72,6 +82,42 @@ export function Diary() {
         </ul>
       </section>
       <Body />
+    </div>
+  );
+}
+/** Забыл записать: выбрать дату (до вчера), день A/B/C и неделю → быстрая отметка или тренировка этой датой с подходами. */
+function Backdate({ onDone }: { onDone: () => void }) {
+  const { week, sessions } = useTraining();
+  const active = useActiveSession();
+  const router = useRouter();
+  const today = todayISO();
+  const [date, setDate] = useState<string | undefined>(addISODays(today, -1));
+  const finished = sessions.filter((s) => s.finishedAt !== null).sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0));
+  const suggested: TrainingDayId = finished[0] ? DAY_ORDER[(DAY_ORDER.indexOf(finished[0].day) + 1) % DAY_ORDER.length] : "A";
+  const [day, setDay] = useState<TrainingDayId>(suggested);
+  const [w, setW] = useState(week);
+  const taken = date ? sessions.some((s) => s.date === date) : false;
+  const marks = new Map(sessions.filter((s) => s.finishedAt).map((s) => [s.date, "var(--color-ok-fg)"]));
+  return (
+    <div className="surface grid gap-4 p-4 md:grid-cols-[auto_minmax(0,1fr)]" role="group" aria-label="Тренировка за прошлый день">
+      <MiniCalendar value={date} onChange={setDate} today={today} max={addISODays(today, -1)} marks={marks} compact />
+      <div className="space-y-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2">День
+          <span role="radiogroup" aria-label="День" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
+            {DAY_ORDER.map((d) => <button key={d} type="button" role="radio" aria-checked={day === d} onClick={() => setDay(d)} className={cx("rounded-pill px-3 py-1 font-medium", day === d ? "bg-accent text-accent-fg" : "text-text-muted")}>{d}</button>)}
+          </span>
+          <span className="text-xs text-text-subtle">по ротации следующий — {suggested}</span>
+        </div>
+        <label className="flex items-center gap-2">Неделя <input inputMode="numeric" value={w} onChange={(e) => setW(Math.min(6, Math.max(1, Number(e.target.value) || 1)))} className="w-14 rounded-md border border-border bg-surface-1 px-2 py-1 tnum outline-none focus:border-accent" /></label>
+        {taken && <p className="text-xs text-caution-fg">На эту дату уже есть запись.</p>}
+        {active && <p className="text-xs text-caution-fg">Сначала заверши или отмени текущую незакрытую тренировку.</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="primary" disabled={!date || taken} onClick={async () => { await logQuickSession(date!, day, w); onDone(); }}>Отметить выполненной</Button>
+          <Button size="sm" disabled={!date || taken || !!active} onClick={async () => { await startSession(day, w, date!); router.push("/training"); }}>Записать подходы</Button>
+          <Button size="sm" variant="ghost" onClick={onDone}>Отмена</Button>
+        </div>
+        <p className="text-xs text-text-subtle">«Записать подходы» откроет тренировку выбранной датой в разделе «Сегодня» — заполни веса и заверши.</p>
+      </div>
     </div>
   );
 }
