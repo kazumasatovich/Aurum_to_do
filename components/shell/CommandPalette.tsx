@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
+import { BookHeart, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
 import { startFocus } from "@/lib/focus/store";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
@@ -45,6 +45,7 @@ export function CommandPalette() {
       { id: "settings", label: "Настройки", hint: "G S", icon: Settings, run: go("/settings"), group: "Переходы" },
       { id: "new", label: "Новая задача", hint: "N", icon: Plus, run: () => { setOpen(false); if (path === "/today" || path === "/list") window.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })); else router.push("/list?new=1"); }, group: "Действия" },
       { id: "focus", label: "Помидор 25 минут", hint: "фокус", icon: Timer, run: () => { setOpen(false); startFocus({ minutes: 25 }); }, group: "Действия" },
+      { id: "reflect", label: "Рефлексия — дневник с мыслями", hint: "сегодня", icon: BookHeart, run: go("/today?sel=reflect"), group: "Действия" },
       { id: "theme", label: theme === "dark" ? "Светлая тема" : "Тёмная тема", icon: theme === "dark" ? Sun : Moon, run: () => { setOpen(false); toggle(); }, group: "Действия" },
     ];
     const needle = q.trim().toLowerCase();

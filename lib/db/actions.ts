@@ -2,7 +2,7 @@
 import { nanoid } from "nanoid";
 import { db } from "./index";
 import { nextOccurrence, parseRRule } from "@/lib/domain/recurrence";
-import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction, DepKind } from "./types";
+import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction, DepKind, Habit } from "./types";
 
 const now = () => new Date().toISOString();
 
@@ -117,6 +117,27 @@ export async function toggleHabit(habitId: string, date: string) {
   const existing = await db.habitChecks.get(id);
   if (existing) return db.habitChecks.delete(id);
   return db.habitChecks.put({ id, habitId, date });
+}
+
+// ---------- Привычки: создать, переименовать, «зачем», порядок, архив ----------
+export async function createHabit(name: string, why?: string) {
+  const n = name.trim(); if (!n) return;
+  const count = await db.habits.count();
+  return db.habits.add({ id: `habit-${nanoid(6)}`, name: n, why: why?.trim() || undefined, order: count });
+}
+export const updateHabit = (id: string, patch: Partial<Pick<Habit, "name" | "why" | "archived">>) => db.habits.update(id, patch);
+/** Удалить привычку вместе с отметками. */
+export async function deleteHabit(id: string) {
+  await db.transaction("rw", [db.habits, db.habitChecks], async () => {
+    await db.habitChecks.where("habitId").equals(id).delete();
+    await db.habits.delete(id);
+  });
+}
+export async function moveHabit(id: string, dir: -1 | 1) {
+  const list = (await db.habits.orderBy("order").toArray()).filter((h) => !h.archived);
+  const i = list.findIndex((h) => h.id === id); const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  await db.transaction("rw", db.habits, async () => { await db.habits.update(list[i].id, { order: list[j].order }); await db.habits.update(list[j].id, { order: list[i].order }); });
 }
 
 export async function addTransaction(input: Omit<Transaction, "id" | "createdAt" | "updatedAt">) {

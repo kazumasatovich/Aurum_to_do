@@ -21,7 +21,9 @@ const MAX_FOCUS = 3;
 export function Review({ today, minutes, tasks, windows, classesCount, onOpen }: { today: string; minutes: number; tasks: Task[]; windows: Window[]; classesCount: number; onOpen: (t: Task) => void }) {
   const morningDone = useSetting<boolean>(`review.morning:${today}`, false);
   const eveningDone = useSetting<boolean>(`review.evening:${today}`, false);
-  const journal = useSetting<string>(`journal:${today}`, "");
+  const journalRaw = useSetting<unknown>(`journal:${today}`, "");
+  const journal = typeof journalRaw === "string" ? journalRaw : ((journalRaw as { thoughts?: string } | null)?.thoughts ?? "");
+  const saveJournal = (text: string) => putSetting(`journal:${today}`, { ...(typeof journalRaw === "object" && journalRaw ? journalRaw : {}), thoughts: text, updatedAt: new Date().toISOString() });
   const pomodoros = useLiveQuery(() => db.pomodoros.where("date").equals(today).and((p) => p.kind === "focus").toArray(), [today]) ?? [];
   const focusMin = pomodoros.reduce((s, p) => s + p.minutes, 0);
   const habits = useHabits();
@@ -93,9 +95,9 @@ export function Review({ today, minutes, tasks, windows, classesCount, onOpen }:
             </div>
           )}
           <label className="flex flex-col gap-1 text-xs text-text-muted">Итог дня (одна-две строки)
-            <textarea value={note ?? journal} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== null && note !== journal && putSetting(`journal:${today}`, note)} rows={2} placeholder="Что получилось, что мешало, что завтра первым" className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text outline-none focus:border-accent" />
+            <textarea value={note ?? journal} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== null && note !== journal && saveJournal(note)} rows={2} placeholder="Что получилось, что мешало, что завтра первым" className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text outline-none focus:border-accent" />
           </label>
-          <div className="flex justify-end"><Button size="sm" variant="primary" onClick={async () => { if (note !== null && note !== journal) await putSetting(`journal:${today}`, note); await putSetting(`review.evening:${today}`, true); }}>Закрыть день</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Link href="/today?sel=reflect" className="text-xs text-plasma-fg hover:underline">Развёрнутая рефлексия →</Link><Button size="sm" variant="primary" onClick={async () => { if (note !== null && note !== journal) await saveJournal(note); await putSetting(`review.evening:${today}`, true); }}>Закрыть день</Button></div>
         </section>
       )}
     </>

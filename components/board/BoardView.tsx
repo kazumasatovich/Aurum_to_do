@@ -68,15 +68,16 @@ export function BoardView() {
 
   const hero = (
     <Hero>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold md:text-3xl">Доска</h1>
           <p className="text-sm text-text-muted">{ready ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : "Kanban по статусам — загружаем…"}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button size="sm" variant={showLinks ? "primary" : "ghost"} onClick={() => setShowLinks(!showLinks)} aria-pressed={showLinks} title="Показать связи между делами"><Waypoints className="size-4" /> Связи{edges.length ? ` · ${edges.length}` : ""}</Button>
+            <Button size="sm" variant="primary" onClick={() => setAdding({ col: "todo", title: "" })} disabled={!ready}><Plus className="size-4" /> Новое дело</Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button size="sm" variant={showLinks ? "primary" : "ghost"} onClick={() => setShowLinks(!showLinks)} aria-pressed={showLinks} title="Показать связи между делами"><Waypoints className="size-4" /> Связи{edges.length ? ` · ${edges.length}` : ""}</Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Фильтр по категории">
+        <div className="flex flex-wrap items-center gap-1.5 md:justify-end" role="group" aria-label="Фильтр по категории">
           <button type="button" onClick={() => setCat(null)} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
           {categories.map((c) => <button key={c.id} type="button" onClick={() => setCat(cat === c.id ? null : c.id)} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
         </div>

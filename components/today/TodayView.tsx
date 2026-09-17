@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CheckCheck, Dumbbell, LayoutDashboard, Plus, Sparkles } from "lucide-react";
+import { BookHeart, CheckCheck, Dumbbell, LayoutDashboard, Plus, Sparkles } from "lucide-react";
+import { Reflection } from "@/components/today/Reflection";
 import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
@@ -50,8 +51,16 @@ export function TodayView() {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Task | null>(null);
   // выбранный элемент ленты дня: пара / тренировка / привычки; задача — через open
-  const [sel, setSel] = useState<{ kind: "class"; key: string } | { kind: "workout" } | { kind: "habits" } | { kind: "dashboard" } | null>(null);
+  const [sel, setSel] = useState<{ kind: "class"; key: string } | { kind: "workout" } | { kind: "habits" } | { kind: "dashboard" } | { kind: "reflect" } | null>(null);
   const workout = usePlannedWorkouts(today, today)[0];
+  // ?sel=reflect|habits — прямой переход (палитра, вечерний обзор)
+  const [consumed, setConsumed] = useState(false);
+  if (mounted && !consumed) {
+    setConsumed(true);
+    const v = new URLSearchParams(window.location.search).get("sel");
+    if (v === "reflect" || v === "habits") setSel({ kind: v });
+  }
+  useEffect(() => { if (consumed && window.location.search) window.history.replaceState(null, "", "/today"); }, [consumed]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -132,7 +141,9 @@ export function TodayView() {
         ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Тренировка</h1><WorkoutCard today={today} windows={windows} /><Link href="/training" className="text-sm text-accent-text hover:underline">Открыть программу →</Link></div>
         : sel?.kind === "habits"
           ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Привычки</h1><Habits today={today} /></div>
-          : dashboard;
+          : sel?.kind === "reflect"
+            ? <Reflection today={today} />
+            : dashboard;
   const showDetail = open !== null || sel !== null;
   const back = () => { setOpen(null); setSel(null); };
 
@@ -166,7 +177,8 @@ export function TodayView() {
                 badge={t.due ? <span className={cx("text-[11px] font-medium", tone === "overdue" ? "text-danger-fg" : tone === "today" ? "text-accent-text" : "text-text-subtle")}>{deadlineLabel(t.due.date, today)}</span> : null} />
             ); })}
             <div className="row-sep">Ещё</div>
-            <Row active={sel?.kind === "habits"} onClick={() => { setOpen(null); setSel({ kind: "habits" }); }} avatar={<IconAvatar icon={CheckCheck} tone="plasma" />} title="Привычки" preview="отметить за сегодня" />
+            <Row active={sel?.kind === "habits"} onClick={() => { setOpen(null); setSel({ kind: "habits" }); }} avatar={<IconAvatar icon={CheckCheck} tone="plasma" />} title="Привычки" preview="отметить за сегодня · изменить список" />
+            <Row active={sel?.kind === "reflect"} onClick={() => { setOpen(null); setSel({ kind: "reflect" }); }} avatar={<IconAvatar icon={BookHeart} tone="plasma" />} title="Рефлексия" preview="дневник с мыслями: настроение, что получилось, что мешало" />
             <Row onClick={() => { setOpen(null); setSel({ kind: "dashboard" }); }} active={sel?.kind === "dashboard"} avatar={<IconAvatar icon={LayoutDashboard} />} title="Обзор дня" preview="показатели, подсказки, фокус" />
           </>
         )}
