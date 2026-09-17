@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Repeat, X } from "lucide-react";
+import { CalendarDays, ListTree, Repeat, Trash2, X } from "lucide-react";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { MiniCalendar } from "@/components/ui/MiniCalendar";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
@@ -31,6 +31,10 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const [rrule, setRrule] = useState("");
   const [touched, setTouched] = useState<{ due?: boolean; priority?: boolean; rrule?: boolean }>({});
   const [showCal, setShowCal] = useState(true);
+  // подзадачи создаются вместе с делом: Enter — добавить, вставка нескольких строк — по одной на подзадачу
+  const [subs, setSubs] = useState<string[]>([]);
+  const [subDraft, setSubDraft] = useState("");
+  const addSubs = (raw: string) => { const list = raw.split(/\r?\n/).map((x) => x.replace(/^[\s\-•*\d.)]+/, "").trim()).filter(Boolean); if (list.length) setSubs((prev) => [...prev, ...list]); setSubDraft(""); };
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   const parsed = useMemo(() => parseQuickAdd(text, today), [text, today]);
@@ -47,12 +51,14 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
 
   const submit = async () => {
     if (!title) return;
-    await createTask({
+    const parent = await createTask({
       title, kind, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
       tags: parsed.tags.filter((t) => !catByTag.has(t)),
       due: effDue ? { date: effDue, time: effTime || undefined } : undefined,
       rrule: ruleObj ? formatRRule(ruleObj) : undefined, start: ruleObj ? (effDue ?? today) : undefined,
     });
+    const pending = [...subs, ...(subDraft.trim() ? [subDraft.trim()] : [])];
+    for (const [i, st] of pending.entries()) await createTask({ title: st, parentId: parent.id, categoryId: effectiveCat, order: i });
     onClose();
   };
   const quick = (label: string, d: string | undefined) => <button key={label} type="button" onClick={() => { setDue(d); setTouched((t) => ({ ...t, due: true })); }} className={cx("rounded-pill px-2 py-0.5 text-[11px] font-medium", effDue === d && d ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{label}</button>;
@@ -107,6 +113,27 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             <CategoryPicker categories={categories} value={effectiveCat} onChange={setCategoryId} />
           </div>
         </div>
+      </div>
+
+      <div className="relative space-y-1.5">
+        <span className="caps text-text-muted"><ListTree className="mr-1 inline size-3.5" aria-hidden />Подзадачи{subs.length ? ` · ${subs.length}` : ""}</span>
+        {subs.length > 0 && (
+          <ol className="space-y-1 text-sm">
+            {subs.map((st, i) => (
+              <li key={`${i}-${st}`} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1">
+                <span className="w-4 shrink-0 text-right text-[11px] tnum text-text-subtle">{i + 1}</span>
+                <input defaultValue={st} aria-label={`Подзадача ${i + 1}`} onBlur={(e) => { const v = e.target.value.trim(); setSubs((prev) => prev.map((x, j) => (j === i ? (v || x) : x))); }} className="min-w-0 flex-1 bg-transparent outline-none" />
+                <button type="button" onClick={() => setSubs((prev) => prev.filter((_, j) => j !== i))} aria-label={`Убрать подзадачу «${st}»`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+              </li>
+            ))}
+          </ol>
+        )}
+        <input value={subDraft} onChange={(e) => setSubDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (subDraft.trim()) addSubs(subDraft); else submit(); } }}
+          onPaste={(e) => { const text = e.clipboardData.getData("text"); if (text.includes("\n")) { e.preventDefault(); addSubs((subDraft ? subDraft + "\n" : "") + text); } }}
+          placeholder={subs.length ? "Ещё подзадача — Enter" : "Подзадача — Enter добавит, можно вставить список строками"} aria-label="Новая подзадача"
+          className="w-full rounded-md border border-dashed border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none placeholder:text-text-subtle focus:border-accent" />
+        {subs.length > 0 && <p className="text-[11px] text-text-subtle">Прогресс дела будет считаться по этим подзадачам: {subs.length} шт. Категория наследуется.</p>}
       </div>
 
       <div className="relative flex items-center justify-between gap-2 text-xs text-text-muted">
