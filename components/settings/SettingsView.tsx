@@ -10,6 +10,8 @@ import { deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from
 import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
 import { useTheme, type ThemePref } from "@/components/shell/Sidebar";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
+import { IconAvatar } from "@/components/ui/Avatar";
+import { Bell, Database, Download, GraduationCap, Palette, Tags, type LucideIcon } from "lucide-react";
 import { expandRules } from "@/lib/domain/schedule";
 import { todayISO } from "@/lib/domain/dates";
 import type { CategoryKey, ClassRule } from "@/lib/db/types";
@@ -57,19 +59,19 @@ export function SettingsView() {
   }, [rules, semester, today, attendance]);
   if (!ready) return <div className="h-96 animate-pulse rounded-lg bg-surface-2" />;
   const enabledRules = rules.filter((r) => r.enabled).length;
-  const SECTIONS: { key: SectionKey; label: string; hint: string; glyph: string }[] = [
-    { key: "courses", label: "Предметы и потоки", hint: `${courses.filter((c) => c.enabled).length} из ${courses.length} · ${enabledRules} пар в неделю`, glyph: "П" },
-    { key: "theme", label: "Тема", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", glyph: "◐" },
-    { key: "import", label: "Импорт расписания", hint: ".ics ЛЭТИ, выбор потока", glyph: "↓" },
-    { key: "notify", label: "Напоминания", hint: "уведомления браузера", glyph: "🔔" },
-    { key: "categories", label: "Категории", hint: `${categories.length} категорий`, glyph: "#" },
-    { key: "data", label: "Данные", hint: "экспорт .ics, резервная копия", glyph: "⛁" },
+  const SECTIONS: { key: SectionKey; label: string; hint: string; icon: LucideIcon }[] = [
+    { key: "courses", label: "Предметы и потоки", hint: `${courses.filter((c) => c.enabled).length} из ${courses.length} · ${enabledRules} пар в неделю`, icon: GraduationCap },
+    { key: "theme", label: "Тема", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", icon: Palette },
+    { key: "import", label: "Импорт расписания", hint: ".ics ЛЭТИ, выбор потока", icon: Download },
+    { key: "notify", label: "Напоминания", hint: "уведомления браузера", icon: Bell },
+    { key: "categories", label: "Категории", hint: `${categories.length} категорий`, icon: Tags },
+    { key: "data", label: "Данные", hint: "экспорт .ics, резервная копия", icon: Database },
   ];
   const list = (
     <>
       <PaneHeader title="Настройки" subtitle={`${semester?.university ?? ""} · группа ${semester?.group ?? ""}`} />
       <div className="list-scroll">
-        {SECTIONS.map((x) => <Row key={x.key} active={section === x.key} onClick={() => setSection(x.key)} avatar={<span className="grid size-full place-items-center rounded-full bg-surface-3 text-sm font-bold" aria-hidden>{x.glyph}</span>} title={x.label} preview={x.hint} />)}
+        {SECTIONS.map((x) => <Row key={x.key} active={section === x.key} onClick={() => setSection(x.key)} avatar={<IconAvatar icon={x.icon} />} title={x.label} preview={x.hint} />)}
       </div>
     </>
   );

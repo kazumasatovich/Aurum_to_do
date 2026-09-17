@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Dumbbell, Plus, Sparkles } from "lucide-react";
+import { CheckCheck, Dumbbell, LayoutDashboard, Plus, Sparkles } from "lucide-react";
 import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
@@ -19,7 +19,7 @@ import { Review } from "@/components/today/Review";
 import { Orbital } from "@/components/three/Orbital";
 import { Tilt } from "@/components/three/Tilt";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
-import { CatAvatar } from "@/components/tasks/ListView";
+import { CatAvatar, IconAvatar } from "@/components/ui/Avatar";
 import { usePlannedWorkouts } from "@/lib/training/store";
 import { DAY_BY_ID } from "@/lib/training/data/program";
 import { deadlineLabel } from "@/lib/domain/tasks";
@@ -153,21 +153,21 @@ export function TodayView() {
             ); })}
             {workout && (
               <Row active={sel?.kind === "workout"} onClick={() => { setOpen(null); setSel({ kind: "workout" }); }} strike={workout.done}
-                avatar={<span className="grid size-full place-items-center rounded-full bg-cat-health-fill text-ink-on-fill" aria-hidden><Dumbbell className="size-5" /></span>}
+                avatar={<IconAvatar icon={Dumbbell} tone="health" />}
                 title={`Тренировка · ${DAY_BY_ID[workout.day].title}`} meta={`${workout.durationMin} мин`} preview={`неделя ${workout.week} · ${DAY_BY_ID[workout.day].subtitle}`} badge={workout.done ? <span className="text-[10px] text-ok-fg">✓ сделано</span> : null} />
             )}
             <div className="row-sep">{focusDay.length ? "Фокус дня и дедлайны" : "Дедлайны недели"}</div>
             {focus.length === 0 && <p className="px-3 py-2 text-sm text-text-muted">На этой неделе дедлайнов нет.</p>}
             {focus.map((t) => { const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const tone = deadlineTone(t.due?.date, today); return (
               <Row key={t.id} active={open?.id === t.id} onClick={() => { setSel(null); setOpen(t); }}
-                avatar={<CatAvatar category={cat} />}
+                avatar={<CatAvatar category={cat} goal={t.kind === "goal"} />}
                 title={<>{t.focusDate === today && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">фокус</span>}{t.title}</>}
                 meta={t.due ? fmtDay(t.due.date, "d MMM") : null} preview={cat?.name ?? "без категории"}
                 badge={t.due ? <span className={cx("text-[11px] font-medium", tone === "overdue" ? "text-danger-fg" : tone === "today" ? "text-accent-text" : "text-text-subtle")}>{deadlineLabel(t.due.date, today)}</span> : null} />
             ); })}
             <div className="row-sep">Ещё</div>
-            <Row active={sel?.kind === "habits"} onClick={() => { setOpen(null); setSel({ kind: "habits" }); }} avatar={<span className="grid size-full place-items-center rounded-full bg-plasma-bg text-plasma-fg" aria-hidden>✓</span>} title="Привычки" preview="отметить за сегодня" />
-            <Row onClick={() => { setOpen(null); setSel({ kind: "dashboard" }); }} active={sel?.kind === "dashboard"} avatar={<span className="grid size-full place-items-center rounded-full bg-surface-3 text-text-muted" aria-hidden>◎</span>} title="Обзор дня" preview="показатели, подсказки, фокус" />
+            <Row active={sel?.kind === "habits"} onClick={() => { setOpen(null); setSel({ kind: "habits" }); }} avatar={<IconAvatar icon={CheckCheck} tone="plasma" />} title="Привычки" preview="отметить за сегодня" />
+            <Row onClick={() => { setOpen(null); setSel({ kind: "dashboard" }); }} active={sel?.kind === "dashboard"} avatar={<IconAvatar icon={LayoutDashboard} />} title="Обзор дня" preview="показатели, подсказки, фокус" />
           </>
         )}
       </div>

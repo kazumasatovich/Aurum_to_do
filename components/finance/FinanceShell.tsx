@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, List, Percent, PieChart, PiggyBank, Settings, Table2, TrendingUp, type LucideIcon } from "lucide-react";
+import { IconAvatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/primitives";
 import { MobileNav, useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
 import { Rail } from "@/components/shell/Rail";
@@ -12,15 +13,15 @@ import { ensureMonthPlan } from "@/lib/db/actions";
 import { fmtDay, fmtMoney, todayISO } from "@/lib/domain/dates";
 import { monthSummary, type MonthSummary } from "@/lib/domain/finance";
 
-const NAV = [
-  { href: "/finance", label: "Обзор", hint: "KPI месяца, 50/30/20, диаграммы", glyph: "₽" },
-  { href: "/finance/transactions", label: "Транзакции", hint: "журнал, быстрый ввод, теги", glyph: "≡" },
-  { href: "/finance/budget", label: "Бюджет", hint: "план / факт по категориям", glyph: "Б" },
-  { href: "/finance/year", label: "Год", hint: "динамика по месяцам", glyph: "12" },
-  { href: "/finance/funds", label: "Фонды", hint: "цели накопления", glyph: "◎" },
-  { href: "/finance/forecast", label: "Прогноз", hint: "денежный поток на 10 месяцев", glyph: "↗" },
-  { href: "/finance/debts", label: "Рассрочка", hint: "три сценария закрытия", glyph: "%" },
-  { href: "/finance/settings", label: "Настройки", hint: "категории, норма сбережений, экспорт", glyph: "⚙" },
+const NAV: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+  { href: "/finance", label: "Обзор", hint: "KPI месяца, 50/30/20, диаграммы", icon: PieChart },
+  { href: "/finance/transactions", label: "Транзакции", hint: "журнал, быстрый ввод, теги", icon: List },
+  { href: "/finance/budget", label: "Бюджет", hint: "план / факт по категориям", icon: Table2 },
+  { href: "/finance/year", label: "Год", hint: "динамика по месяцам", icon: BarChart3 },
+  { href: "/finance/funds", label: "Фонды", hint: "цели накопления", icon: PiggyBank },
+  { href: "/finance/forecast", label: "Прогноз", hint: "денежный поток на 10 месяцев", icon: TrendingUp },
+  { href: "/finance/debts", label: "Рассрочка", hint: "три сценария закрытия", icon: Percent },
+  { href: "/finance/settings", label: "Настройки", hint: "категории, норма сбережений, экспорт", icon: Settings },
 ];
 
 interface Ctx { month: string; setMonth: (m: string) => void; summary: MonthSummary | null; ready: boolean }
@@ -54,7 +55,7 @@ export function FinanceShell({ children }: { children: ReactNode }) {
         </div>
       </PaneHeader>
       <div className="list-scroll">
-        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<span className="grid size-full place-items-center rounded-full bg-accent text-sm font-bold text-accent-fg" aria-hidden>{n.glyph}</span>} title={n.label} preview={n.hint} />)}
+        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<IconAvatar icon={n.icon} tone="accent" />} title={n.label} preview={n.hint} />)}
       </div>
     </>
   );

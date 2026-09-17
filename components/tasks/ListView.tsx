@@ -8,9 +8,9 @@ import { Timeline } from "@/components/tasks/Timeline";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { Orbital } from "@/components/three/Orbital";
+import { CatAvatar } from "@/components/ui/Avatar";
 import { Button, DeadlineBadge, EmptyState, KpiTile, ProgressRing, cx } from "@/components/ui/primitives";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
-import type { Category } from "@/lib/db/types";
 import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { deadlineLabel, deadlineTone, taskProgress, tasksSummary } from "@/lib/domain/tasks";
 
@@ -24,11 +24,6 @@ const QUADRANTS = [
   { key: "C", title: "C · Срочно, не важно", hint: "Делегируйте или ускорьте", tone: "bg-caution-bg text-caution-fg" },
   { key: "D", title: "D · Не срочно, не важно", hint: "Уберите — это шум", tone: "bg-surface-3 text-text-muted" },
 ] as const;
-
-/** Аватар строки: инициал категории на её цвете (как аватар чата). */
-export function CatAvatar({ category, done }: { category?: Category; done?: boolean }) {
-  return <span className={cx("grid size-full place-items-center rounded-full text-sm font-bold", done && "opacity-60")} style={{ background: category ? `var(--color-cat-${category.color}-fill)` : "var(--color-surface-3)", color: "var(--color-ink-on-fill)" }} aria-hidden>{category ? category.name.slice(0, 1).toUpperCase() : "•"}</span>;
-}
 
 /** Список: слева лента задач (поиск, фильтры, строки как чаты), справа — выбранная задача или обзор (матрица / таймлайн). */
 export function ListView() {
@@ -102,7 +97,7 @@ export function ListView() {
           const kids = tasks.filter((k) => k.parentId === t.id && !k.deletedAt).length;
           return (
             <Row key={t.id} active={openId === t.id} onClick={() => setOpenId(t.id)} strike={done}
-              avatar={<CatAvatar category={cat} done={done} />}
+              avatar={<CatAvatar category={cat} done={done} goal={t.kind === "goal"} />}
               title={<>{t.kind === "goal" && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}{t.title}</>}
               meta={t.due ? fmtDay(t.due.date, "d MMM") : t.slot ? fmtDay(t.slot.start.slice(0, 10), "d MMM") : null}
               preview={<>{cat?.name ?? "без категории"}{kids ? ` · ${p.done}/${p.total} подзадач` : ""}{t.notes ? ` · ${t.notes}` : ""}</>}

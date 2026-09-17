@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BookOpen, Compass, Dumbbell, Settings, TrendingUp, Utensils, type LucideIcon } from "lucide-react";
+import { IconAvatar } from "@/components/ui/Avatar";
 import { MobileNav, useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
 import { Rail } from "@/components/shell/Rail";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
@@ -13,13 +14,13 @@ import { buildHistory } from "@/lib/training/history";
 import { useSessions, useSets, useTrainingSettings } from "@/lib/training/store";
 import { currentWeek, sessionsToNextWeek, type LastPerformance } from "@/lib/training/training";
 
-const NAV = [
-  { href: "/training", label: "Сегодня", hint: "тренировка дня и план недели", glyph: "A" },
-  { href: "/training/diary", label: "Дневник", hint: "история, вес, замеры, фото", glyph: "Д" },
-  { href: "/training/progress", label: "Прогресс", hint: "объём, e1RM, вес тела", glyph: "↗" },
-  { href: "/training/nutrition", label: "Питание", hint: "рацион дня и энергобаланс", glyph: "К" },
-  { href: "/training/guide", label: "Гид", hint: "мезоцикл, техника, принципы", glyph: "?" },
-  { href: "/training/settings", label: "Настройки", hint: "дни, веса, импорт", glyph: "⚙" },
+const NAV: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+  { href: "/training", label: "Сегодня", hint: "тренировка дня и план недели", icon: Dumbbell },
+  { href: "/training/diary", label: "Дневник", hint: "история, вес, замеры, фото", icon: BookOpen },
+  { href: "/training/progress", label: "Прогресс", hint: "объём, e1RM, вес тела", icon: TrendingUp },
+  { href: "/training/nutrition", label: "Питание", hint: "рацион дня и энергобаланс", icon: Utensils },
+  { href: "/training/guide", label: "Гид", hint: "мезоцикл, техника, принципы", icon: Compass },
+  { href: "/training/settings", label: "Настройки", hint: "дни, веса, импорт", icon: Settings },
 ];
 
 interface Ctx { ready: boolean; settings: TrainingSettings; sessions: TrainingSession[]; sets: TrainingSet[]; week: number; plan: WeekPlan; toNextWeek: number; history: Map<string, LastPerformance[]> }
@@ -41,7 +42,7 @@ export function TrainingShell({ children }: { children: ReactNode }) {
     <>
       <PaneHeader title="Массанабор" subtitle={`Неделя ${week} / ${MESOCYCLE_WEEKS} · мезоцикл ${settings.mesocycle}`} actions={<Link href="/today" aria-label="Мой день" title="Мой день (G T)" className="grid size-9 shrink-0 place-items-center rounded-md border border-border-strong text-text-muted hover:bg-surface-2 hover:text-text"><ArrowLeft className="size-4" /></Link>} />
       <div className="list-scroll">
-        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<span className="grid size-full place-items-center rounded-full bg-cat-health-fill text-sm font-bold text-ink-on-fill" aria-hidden>{n.glyph}</span>} title={n.label} preview={n.hint} />)}
+        {NAV.map((n) => <Row key={n.href} active={path === n.href} onClick={() => router.push(n.href)} avatar={<IconAvatar icon={n.icon} tone="health" />} title={n.label} preview={n.hint} />)}
       </div>
     </>
   );
