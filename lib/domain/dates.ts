@@ -20,7 +20,10 @@ export const hhmmToMinutes = (t: HHMM) => { const [h, m] = t.split(":").map(Numb
 export const minutesToHHMM = (m: number): HHMM => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 export const currentMinutes = (now: Date = new Date()) => { const d = nowTZ(now); return d.getHours() * 60 + d.getMinutes(); };
 export const monthKey = (d: ISODate) => d.slice(0, 7);
-export const fmtDay = (d: ISODate, pattern = "EEEEEE d MMM") => format(fromISODate(d), pattern, { locale: ru });
+export const fmtDay = (d: ISODate, pattern = "EEEEEE d MMM") => {
+  const dt = fromISODate(d);
+  return Number.isNaN(dt.getTime()) ? String(d) : format(dt, pattern, { locale: ru }); // битая дата не должна ронять экран
+};
 export const fmtMoney = (n: number, currency = "₽") =>
   `${new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(Math.round(n))} ${currency}`;
 export const fmtMoneyExact = (n: number, currency = "₽") =>

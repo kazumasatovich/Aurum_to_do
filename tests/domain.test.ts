@@ -148,3 +148,20 @@ describe("связи задач на доске", async () => {
     expect(blockers(d, byId).map((t) => t.id)).toEqual(["c"]);
   });
 });
+
+describe("quick-add: даты с точкой и время", async () => {
+  const { parseQuickAdd, isValidISODate } = await import("@/lib/nlp/quickadd");
+  const T = "2026-09-17";
+  it("«21.0» по ходу набора — не дата, «21.09» — дата, а не время 21:09", () => {
+    const a = parseQuickAdd("Сдать 21.0", T); expect(a.title).toBe("Сдать 21.0"); expect(a.due).toBeUndefined(); expect(a.time).toBeUndefined();
+    const b = parseQuickAdd("Сдать 21.09", T); expect(b.title).toBe("Сдать"); expect(b.due).toBe("2026-09-21"); expect(b.time).toBeUndefined();
+    const c = parseQuickAdd("Сдать 31.02", T); expect(c.title).toBe("Сдать 31.02"); expect(c.due).toBeUndefined();
+  });
+  it("время: «в 15.00» и «15:00» — да, «21.09» без предлога — нет; 25:00 — нет", () => {
+    expect(parseQuickAdd("Созвон в 15.00", T).time).toBe("15:00");
+    expect(parseQuickAdd("Созвон 15:00", T).time).toBe("15:00");
+    expect(parseQuickAdd("Созвон 25:00", T).time).toBeUndefined();
+    expect(parseQuickAdd("Лаба 21.09 в 15:00", T)).toMatchObject({ due: "2026-09-21", time: "15:00", title: "Лаба" });
+    expect(isValidISODate("2026-00-21")).toBe(false);
+  });
+});
