@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { BookHeart, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
+import { BookHeart, Bot, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
 import { startFocus } from "@/lib/focus/store";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
@@ -41,6 +41,7 @@ export function CommandPalette() {
       { id: "list", label: "Список задач", hint: "G L", icon: ListChecks, run: go("/list"), group: "Переходы" },
       { id: "board", label: "Доска", hint: "G B", icon: SquareKanban, run: go("/board"), group: "Переходы" },
       { id: "training", label: "Тренировки", hint: "G W", icon: Dumbbell, run: go("/training"), group: "Переходы" },
+      { id: "mentor", label: "Ментор", hint: "G M", icon: Bot, run: go("/mentor"), group: "Переходы" },
       { id: "finance", label: "Финансы (отдельное окно)", hint: "G F", icon: Wallet, run: go("/finance"), group: "Переходы" },
       { id: "settings", label: "Настройки", hint: "G S", icon: Settings, run: go("/settings"), group: "Переходы" },
       { id: "new", label: "Новая задача", hint: "N", icon: Plus, run: () => { setOpen(false); if (path === "/today" || path === "/list") window.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })); else router.push("/list?new=1"); }, group: "Действия" },

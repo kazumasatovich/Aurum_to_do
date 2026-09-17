@@ -53,3 +53,7 @@ next-env.d.ts
 /docs/gauntlet/report.json
 !/data/finance/planner-import.example.json
 /public/workers/
+
+# ментор: личные знания и ключи
+/claude/*
+!/claude/README.md

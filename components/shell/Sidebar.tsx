@@ -46,7 +46,7 @@ export function useNavHotkeys() {
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (e.key === "g" || e.key === "G") { armed = true; clearTimeout(timer); timer = setTimeout(() => (armed = false), 1200); return; }
       if (!armed) return;
-      const map: Record<string, string> = { t: "/today", c: "/calendar", l: "/list", b: "/board", f: "/finance", s: "/settings", w: "/training" };
+      const map: Record<string, string> = { t: "/today", c: "/calendar", l: "/list", b: "/board", f: "/finance", s: "/settings", w: "/training", m: "/mentor" };
       const to = map[e.key.toLowerCase()];
       if (to) { e.preventDefault(); router.push(to); }
       armed = false;

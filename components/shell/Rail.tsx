@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
-import { CalendarDays, Dumbbell, ListChecks, Moon, Search, Settings, SquareKanban, Sun, SunMedium, Wallet } from "lucide-react";
+import { Bot, CalendarDays, Dumbbell, ListChecks, Moon, Search, Settings, SquareKanban, Sun, SunMedium, Wallet } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 import { useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
 import { db } from "@/lib/db";
@@ -16,6 +16,7 @@ export const RAIL_NAV = [
   { href: "/board", label: "Доска", key: "B", icon: SquareKanban },
   { href: "/training", label: "Спорт", key: "W", icon: Dumbbell },
   { href: "/finance", label: "Финансы", key: "F", icon: Wallet },
+  { href: "/mentor", label: "Ментор", key: "M", icon: Bot },
   { href: "/settings", label: "Настройки", key: "S", icon: Settings },
 ] as const;
 
