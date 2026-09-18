@@ -101,7 +101,7 @@ export function Sidebar() {
 export function MobileNav() {
   const path = usePathname();
   return (
-    <nav className="glass fixed inset-x-3 bottom-3 z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
+    <nav className="glass fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
         {[...NAV.filter((n) => n.href !== "/settings"), { href: "/finance", label: "Финансы", key: "F", icon: Wallet }].map(({ href, label, icon: Icon }) => {
           const active = path?.startsWith(href);
           return (

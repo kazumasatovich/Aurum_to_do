@@ -1,6 +1,6 @@
 {
   "name": "aurum",
-  "version": "0.1.0",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -18,10 +18,19 @@
     "lighthouse": "node scripts/lighthouse.mjs http://localhost:3211 mobile",
     "lighthouse:devtools": "node scripts/lighthouse-devtools.mjs /today,/calendar,/list,/finance,/training 2",
     "start:prod": "next start -p 3211",
-    "figma:plugin": "node scripts/figma-variables-payload.mjs > .figma-payload.json && node scripts/build-figma-plugin.mjs"
+    "figma:plugin": "node scripts/figma-variables-payload.mjs > .figma-payload.json && node scripts/build-figma-plugin.mjs",
+    "build:native": "node scripts/native/export.mjs",
+    "dist:win": "node scripts/native/build-desktop.mjs",
+    "dist:android": "node scripts/native/build-android.mjs",
+    "dist": "npm run dist:win && npm run dist:android",
+    "toolchain:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/native/install-android-toolchain.ps1",
+    "desktop:restore": "npm --prefix desktop exec -- electron desktop/restore.cjs",
+    "desktop:dump-browser": "python scripts/native/dump-browser-db.py"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",
+    "@capacitor/android": "^8.5.2",
+    "@capacitor/core": "^8.5.2",
     "@date-fns/tz": "^1.5.0",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -44,6 +53,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
+    "@capacitor/cli": "^8.5.2",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4",
     "@types/js-yaml": "^4.0.9",

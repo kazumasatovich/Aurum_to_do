@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Check, ChevronRight, Loader2, RefreshCw, Send, Sparkles, Trash2 } from "lucide-react";
+import { MentorSetup } from "@/components/mentor/MentorSetup";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { IconAvatar } from "@/components/ui/Avatar";
@@ -9,6 +10,7 @@ import { Button, cx } from "@/components/ui/primitives";
 import { createTask, linkTasks, putSetting, setTaskFocus, updateTask } from "@/lib/db/actions";
 import { useCategories, useDbReady, useSetting, useTasks } from "@/lib/db/hooks";
 import { fmtDay, todayISO } from "@/lib/domain/dates";
+import { askMentor, mentorStatus, type MentorStatus } from "@/lib/mentor/client";
 import { PROPOSAL_LABEL, type MentorTurn, type Proposal } from "@/lib/mentor/proposals";
 import { buildSnapshot } from "@/lib/mentor/snapshot";
 
@@ -30,11 +32,12 @@ export function MentorView() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<{ configured: boolean; model: string; missing: string[] } | null>(null);
+  const [status, setStatus] = useState<MentorStatus | null>(null);
+  const [statusTick, setStatusTick] = useState(0);
   const [applied, setApplied] = useState<Record<string, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
-  useEffect(() => { fetch("/api/mentor").then((r) => r.json()).then(setStatus).catch(() => setStatus({ configured: false, model: "", missing: [] })); }, []);
+  useEffect(() => { if (ready) mentorStatus().then(setStatus); }, [ready, statusTick]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [thread.length, busy]);
 
   const send = async (text: string) => {
@@ -44,10 +47,8 @@ export function MentorView() {
     await putSetting(THREAD_KEY, next);
     try {
       const snapshot = await buildSnapshot();
-      const res = await fetch("/api/mentor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.text })), snapshot }) });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error ?? `Ошибка ${res.status}`); await putSetting(THREAD_KEY, thread); setInput(q); return; }
-      await putSetting(THREAD_KEY, [...next, { role: "assistant", text: data.text || "(пусто)", proposals: data.proposals ?? [], at: new Date().toISOString() }]);
+      const data = await askMentor(next.map((m) => ({ role: m.role, content: m.text })), snapshot, status ?? (await mentorStatus()));
+      await putSetting(THREAD_KEY, [...next, { role: "assistant", text: data.text, proposals: data.proposals, at: new Date().toISOString() }]);
     } catch (e) { setError(String((e as Error).message)); await putSetting(THREAD_KEY, thread); setInput(q); }
     finally { setBusy(false); }
   };
@@ -71,16 +72,12 @@ export function MentorView() {
 
   const list = (
     <>
-      <PaneHeader title="Ментор" subtitle={status ? (status.configured ? `Claude · ${status.model}` : "нет ключа API") : "…"} actions={thread.length ? <Button size="sm" variant="ghost" onClick={() => confirm("Начать новый разговор? История сотрётся.") && putSetting(THREAD_KEY, [])} aria-label="Новый разговор"><Trash2 className="size-4" /></Button> : undefined} />
+      <PaneHeader title="Ментор" subtitle={status ? (status.configured ? `Claude · ${status.model}${status.transport === "device" ? " · ключ на устройстве" : ""}` : "нет ключа API") : "…"} actions={thread.length ? <Button size="sm" variant="ghost" onClick={() => confirm("Начать новый разговор? История сотрётся.") && putSetting(THREAD_KEY, [])} aria-label="Новый разговор"><Trash2 className="size-4" /></Button> : undefined} />
       <div className="list-scroll">
         <div className="row-sep">Быстрые вопросы</div>
         {QUICK.map((q) => <Row key={q.label} onClick={() => send(q.prompt)} avatar={<IconAvatar icon={Sparkles} tone="plasma" />} title={q.label} preview={q.hint} />)}
-        <div className="row-sep">Знания</div>
-        <div className="px-3 py-1 text-xs text-text-muted">
-          {status?.configured === false && <p className="mb-1 text-danger-fg">Добавь <code>ANTHROPIC_API_KEY</code> в <code>.env.local</code> и перезапусти <code>npm run dev</code>.</p>}
-          {status && status.missing.length > 0 && <p>Нет файлов: {status.missing.join(", ")} — положи их в <code>claude/</code> (см. <code>claude/README.md</code>).</p>}
-          {status && status.missing.length === 0 && status.configured && <p className="text-ok-fg">Все файлы знаний на месте.</p>}
-        </div>
+        <div className="row-sep">Ключ и знания</div>
+        <MentorSetup status={status} onChange={() => setStatusTick((n) => n + 1)} />
       </div>
     </>
   );
@@ -90,7 +87,7 @@ export function MentorView() {
       <div className="flex h-full min-h-[70dvh] flex-col gap-4">
         <Hero art={<Orbital size={120} className="hidden sm:block" />}>
           <h1 className="font-display text-2xl font-bold md:text-3xl"><Bot className="mr-2 inline size-6 text-plasma-fg" aria-hidden />Ментор</h1>
-          <p className="text-sm text-text-muted">Видит твои дела, пары, окна, привычки, фокус, рефлексию, финансы и тренировки — и метод из <code>claude/</code>. Предлагает изменения планов; применяешь ты.</p>
+          <p className="text-sm text-text-muted">Видит твои дела, пары, окна, привычки, фокус, рефлексию, финансы и тренировки — и метод менторских сессий из файлов знаний. Предлагает изменения планов; применяешь ты.</p>
         </Hero>
 
         <div className="flex-1 space-y-3">

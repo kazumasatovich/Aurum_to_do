@@ -1,0 +1,36 @@
+# electron-builder: Windows-сборка Aurum. Запуск — npm run dist:win из корня (собирает out/, копирует в desktop/app, пакует).
+appId: ru.aurum.planner
+productName: Aurum
+copyright: © 2026 kazumasatovich
+directories:
+  output: ../dist/windows
+  buildResources: build
+files:
+  - main.cjs
+  - serve.cjs
+  - restore.cjs
+  - preload.cjs
+  - app/**/*
+  - build/icon.ico
+asar: true
+compression: normal
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Aurum
+  artifactName: ${productName}-Setup-${version}.${ext}
+  language: "1049"
+  deleteAppDataOnUninstall: false
+portable:
+  artifactName: ${productName}-${version}-portable.${ext}

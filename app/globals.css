@@ -77,7 +77,7 @@
 
 @layer components {
 /* ---------- Шелл «Noir»: рельса · список · контент (референс — Telegram) ---------- */
-.app-shell { min-height: 100dvh; }
+.app-shell { min-height: 100dvh; padding-top: env(safe-area-inset-top, 0px); } /* safe-area — Android edge-to-edge в Capacitor, в браузере 0 */
 @media (min-width: 768px) {
   .app-shell { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); height: 100dvh; overflow: hidden; }
 }

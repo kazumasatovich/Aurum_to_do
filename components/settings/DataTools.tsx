@@ -10,7 +10,8 @@ const save = (name: string, data: BlobPart, type: string) => {
   const a = document.createElement("a"); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
-const TABLES = ["semesters", "courses", "classRules", "classExceptions", "classAttendance", "categories", "tasks", "habits", "habitChecks", "finCategories", "budgetPlans", "transactions", "sinkingFunds", "finSettings", "settings"] as const;
+// Все таблицы кроме attachments (Blob) и outbox (очередь синка). Тот же список читает desktop/restore.cjs.
+const TABLES = ["semesters", "courses", "classRules", "classExceptions", "classAttendance", "categories", "tasks", "habits", "habitChecks", "finCategories", "budgetPlans", "transactions", "sinkingFunds", "finSettings", "settings", "pomodoros", "trSessions", "trSets", "trBodyWeights", "trMeasurements", "trNutrition"] as const;
 
 /** Экспорт .ics / полный JSON-бэкап и восстановление; persist storage. */
 export function DataTools() {
@@ -28,7 +29,7 @@ export function DataTools() {
     const data: Record<string, unknown[]> = {};
     for (const t of TABLES) data[t] = await db.table(t).toArray();
     save(`aurum-backup-${day}.json`, JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), data }, null, 1), "application/json");
-    setMsg("Бэкап сохранён (без вложений — они остаются в браузере).");
+    setMsg("Бэкап сохранён: задачи, расписание, финансы, привычки, тренировки, помидоры (без вложений — они остаются в браузере).");
   };
   const restore = async (file: File) => {
     try {

@@ -52,6 +52,8 @@ export async function ensureSeeded(): Promise<boolean> {
     await db.settings.put({ key: "seed.version", value: SEED_VERSION });
     await db.settings.put({ key: "profile.theme", value: "dark" });
   });
+  // Свежая база должна выглядеть как мигрированная: июль/август из Excel убираем, сентябрь — из выписки (иначе новая установка exe/apk показывала старый план)
+  await applyBankSeptember();
   return true;
 }
 
