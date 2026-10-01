@@ -65,8 +65,10 @@ else {
   app.whenReady().then(() => {
     nativeTheme.themeSource = "dark";
     installProtocol();
-    // Разрешения (уведомления и т. п.) — только своему origin
-    session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(wc.getURL().startsWith(ORIGIN) && permission === "notifications"));
+    // Разрешения — только своему origin: уведомления и буфер обмена (кнопка «Из буфера» — вставить скриншот в задачу)
+    const ALLOWED = new Set(["notifications", "clipboard-read", "clipboard-sanitized-write"]);
+    session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(wc.getURL().startsWith(ORIGIN) && ALLOWED.has(permission)));
+    session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => (ALLOWED.has(permission) ? origin.startsWith(ORIGIN) : true)); // остальные проверки — как по умолчанию (persistent-storage и т. п.)
     createWindow();
     app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });

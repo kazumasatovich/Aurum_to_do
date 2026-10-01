@@ -24,7 +24,8 @@ npm run dev   # http://localhost:3000 (tokens.css собирается авто�
 - [docs/gauntlet/](docs/gauntlet/) — отчёты итераций Propose → Build → Critique → Refine → Validate
 - [docs/decisions.md](docs/decisions.md) — журнал решений
 - [docs/deploy.md](docs/deploy.md) — деплой на Vercel, CI, заголовки безопасности
-- [docs/gauntlet/iter-6.md](docs/gauntlet/iter-6.md) — последняя итерация: Pomodoro, обзоры дня, подсказки, таймлайн
+- [docs/gauntlet/iter-7.md](docs/gauntlet/iter-7.md) — последняя итерация: удаление с доски с отменой, матрица Эйзенхауэра, скрытие связей готовых дел, картинки и скриншоты из буфера, разбор UX
+- [docs/gauntlet/iter-6.md](docs/gauntlet/iter-6.md) — Pomodoro, обзоры дня, подсказки, таймлайн
 - [data/schedule/README.md](data/schedule/README.md) — разбор расписания группы 5382
 - [user-profile.yaml](user-profile.yaml) — профиль пользователя (ground truth персонализации)
 - Notion-хаб: страница «Aurum · Hub» (архитектура, дизайн-система, финансы, решения, база «Модули · Gauntlet»)

@@ -14,7 +14,8 @@ export function Toaster() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{t.title}</p>
             {t.body && <p className="text-xs text-text-muted">{t.body}</p>}
-            {t.action && <Link href={t.action.href} onClick={() => dismiss(t.id)} className="mt-1 inline-block text-xs font-medium text-accent-text underline underline-offset-2">{t.action.label}</Link>}
+            {t.action?.href && <Link href={t.action.href} onClick={() => dismiss(t.id)} className="mt-1 inline-block text-xs font-medium text-accent-text underline underline-offset-2">{t.action.label}</Link>}
+            {t.action?.run && <button type="button" onClick={() => { t.action!.run!(); dismiss(t.id); }} className="mt-1 inline-block text-xs font-semibold text-accent-text underline underline-offset-2">{t.action.label}</button>}
           </div>
           <button type="button" onClick={() => dismiss(t.id)} aria-label="Закрыть уведомление" className="text-text-subtle hover:text-text"><X className="size-4" /></button>
         </div>

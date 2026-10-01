@@ -139,9 +139,9 @@ describe("связи задач на доске", async () => {
     const a = mk("a", "done"), b = mk("b", "todo", [{ taskId: "a", kind: "after" }, { taskId: "c", kind: "part" }]), c = mk("c", "todo", [{ taskId: "b", kind: "part" }]), d = mk("d", "todo", [{ taskId: "c", kind: "after" }]);
     const edges = collectEdges([a, b, c, d]);
     expect(edges).toEqual([
-      { from: "a", to: "b", kind: "after", done: true },
-      { from: "c", to: "b", kind: "part", done: false },
-      { from: "c", to: "d", kind: "after", done: false },
+      { from: "a", to: "b", kind: "after", done: true, closed: true },
+      { from: "c", to: "b", kind: "part", done: false, closed: false },
+      { from: "c", to: "d", kind: "after", done: false, closed: false },
     ]);
     const byId = new Map([a, b, c, d].map((t) => [t.id, t]));
     expect(blockers(b, byId)).toEqual([]);

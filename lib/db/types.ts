@@ -128,6 +128,10 @@ export interface Attachment {
   mime: string;
   size: number;
   blob: Blob;
+  /** превью картинки (WebP ≤ 480 px) — для доски и галереи; у старых вложений и не-картинок нет */
+  thumb?: Blob;
+  width?: number;
+  height?: number;
   createdAt: ISODateTime;
 }
 

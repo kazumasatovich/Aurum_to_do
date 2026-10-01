@@ -1,15 +1,20 @@
 "use client";
 import { useRef, useState, type DragEvent } from "react";
-import { FileText, Image as ImageIcon, Link2, Paperclip, Trash2, Upload, X } from "lucide-react";
+import { ClipboardPaste, FileText, ImagePlus, Link2, Paperclip, Trash2, Upload, X } from "lucide-react";
+import { BlobImg } from "@/components/ui/BlobImg";
+import { ImageViewer } from "@/components/tasks/ImageViewer";
+import { removeAttachmentWithUndo } from "@/components/tasks/undo";
 import { Button, cx } from "@/components/ui/primitives";
-import { addAttachments, addLink, removeAttachment, removeLink } from "@/lib/db/actions";
+import { canReadClipboard, readClipboardImages, usePasteFiles } from "@/lib/attachments/clipboard";
+import { fmtSize, isImageMime } from "@/lib/attachments/naming";
+import { addAttachments, addLink, removeLink } from "@/lib/db/actions";
 import { useAttachments } from "@/lib/db/hooks";
 import type { Attachment, Task } from "@/lib/db/types";
+import { toast } from "@/lib/reminders/toast";
 
-const fmtSize = (n: number) => (n < 1024 ? `${n} Б` : n < 1024 ** 2 ? `${Math.round(n / 1024)} КБ` : `${(n / 1024 ** 2).toFixed(1)} МБ`);
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 
-/** Открыть вложение: Blob из IndexedDB → object URL (ничего не покидает устройство). */
+/** Открыть файл: Blob из IndexedDB → object URL (ничего не покидает устройство). */
 function openAttachment(a: Attachment) {
   const url = URL.createObjectURL(a.blob);
   const w = window.open(url, "_blank");
@@ -17,64 +22,104 @@ function openAttachment(a: Attachment) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Прикрепить файлы к задаче с понятным откликом: тост «прикреплено», ошибка про размер — рядом. */
+export async function attachFiles(taskId: string, files: FileList | File[], how: "drop" | "paste" | "pick" = "pick") {
+  const list = [...files]; if (!list.length) return { tooBig: [] as string[] };
+  const { added, tooBig } = await addAttachments(taskId, list);
+  if (added) {
+    const imgs = list.filter((f) => isImageMime(f.type)).length;
+    toast({ title: how === "paste" ? (imgs ? "Скриншот прикреплён" : "Файл прикреплён") : added === 1 ? "Прикреплено" : `Прикреплено: ${added}`, body: list.length === 1 ? list[0].name : undefined, tone: "ok" }, 4000);
+  }
+  return { tooBig };
+}
+const tooBigMsg = (names: string[]) => (names.length ? `Больше 25 МБ, пропущено: ${names.join(", ")}` : null);
+
 export function useFileDrop(taskId: string) {
   const [over, setOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const onDragOver = (e: DragEvent) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); setOver(true); } };
   const onDragLeave = () => setOver(false);
   const onDrop = async (e: DragEvent) => {
-    e.preventDefault(); setOver(false);
     if (!e.dataTransfer.files.length) return;
-    const { tooBig } = await addAttachments(taskId, e.dataTransfer.files);
-    setError(tooBig.length ? `Больше 25 МБ, пропущено: ${tooBig.join(", ")}` : null);
+    e.preventDefault(); setOver(false);
+    const { tooBig } = await attachFiles(taskId, e.dataTransfer.files, "drop");
+    setError(tooBigMsg(tooBig));
   };
   return { over, error, setError, handlers: { onDragOver, onDragLeave, onDrop } };
 }
 
-/** Вложения + ссылки задачи (панель задачи). Файлы — Blob в IndexedDB, лимит 25 МБ/файл. */
+/** Вложения + ссылки задачи (панель задачи). Картинки — галереей с просмотром; Ctrl+V вставляет скриншот, пока панель открыта. */
 export function Attachments({ task }: { task: Task }) {
-  const files = useAttachments(task.id);
-  const input = useRef<HTMLInputElement>(null);
+  const all = useAttachments(task.id);
+  const images = all.filter((a) => isImageMime(a.mime));
+  const files = all.filter((a) => !isImageMime(a.mime));
+  const imgInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const { over, error, setError, handlers } = useFileDrop(task.id);
+  const [viewing, setViewing] = useState<number | null>(null);
   const [url, setUrl] = useState("");
-  const pick = async (list: FileList | null) => { if (!list?.length) return; const { tooBig } = await addAttachments(task.id, list); setError(tooBig.length ? `Больше 25 МБ, пропущено: ${tooBig.join(", ")}` : null); if (input.current) input.current.value = ""; };
+  const pick = async (list: FileList | null, el: HTMLInputElement | null) => { if (!list?.length) return; const { tooBig } = await attachFiles(task.id, list, "pick"); setError(tooBigMsg(tooBig)); if (el) el.value = ""; };
+  usePasteFiles(async (pasted) => { const { tooBig } = await attachFiles(task.id, pasted, "paste"); setError(tooBigMsg(tooBig)); });
+  const fromClipboard = async () => { try { const got = await readClipboardImages(); const { tooBig } = await attachFiles(task.id, got, "paste"); setError(tooBigMsg(tooBig)); } catch (e) { setError((e as Error).message); } };
+
   return (
-    <section className="relative space-y-2" aria-labelledby="att-h">
-      <h3 id="att-h" className="font-display text-base font-semibold">Вложения и ссылки</h3>
-      <div {...handlers} className={cx("flex items-center justify-center gap-2 rounded-md border border-dashed px-3 py-3 text-sm transition-colors", over ? "border-accent bg-accent-soft" : "border-border-strong text-text-muted")}>
-        <Upload className="size-4" aria-hidden />
-        <span>Перетащи файлы сюда или</span>
-        <button type="button" onClick={() => input.current?.click()} className="font-medium text-accent-text underline-offset-2 hover:underline">выбери</button>
-        <input ref={input} type="file" multiple className="sr-only" aria-label="Выбрать файлы" onChange={(e) => pick(e.target.files)} />
+    <section {...handlers} className={cx("relative space-y-2 rounded-md transition-colors", over && "bg-accent-soft outline-2 outline-dashed outline-accent")} aria-labelledby={`att-h-${task.id}`}>
+      <h3 id={`att-h-${task.id}`} className="font-display text-base font-semibold">Вложения{all.length ? <span className="ml-1.5 text-sm font-normal text-text-muted tnum">{all.length}</span> : null}</h3>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button size="sm" onClick={() => imgInput.current?.click()} title="Картинка с диска или из галереи телефона"><ImagePlus className="size-4" /> Картинка</Button>
+        <Button size="sm" variant="ghost" onClick={() => fileInput.current?.click()} title="Любой файл до 25 МБ"><Paperclip className="size-4" /> Файл</Button>
+        {canReadClipboard() && <Button size="sm" variant="ghost" onClick={fromClipboard} title="Вставить скриншот из буфера обмена"><ClipboardPaste className="size-4" /> Из буфера</Button>}
+        <input ref={imgInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать картинки" onChange={(e) => pick(e.target.files, e.currentTarget)} />
+        <input ref={fileInput} type="file" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать файлы" onChange={(e) => pick(e.target.files, e.currentTarget)} />
       </div>
-      {error && <p className="flex items-center gap-2 rounded-md bg-danger-bg px-2.5 py-1.5 text-xs text-danger-fg">{error}<button onClick={() => setError(null)} aria-label="Скрыть" className="ml-auto"><X className="size-3.5" /></button></p>}
-      {files.length > 0 && (
-        <ul className="space-y-1">
-          {files.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1.5 text-sm">
-              {a.mime.startsWith("image/") ? <ImageIcon className="size-4 shrink-0 text-text-muted" aria-hidden /> : <FileText className="size-4 shrink-0 text-text-muted" aria-hidden />}
-              <button type="button" onClick={() => openAttachment(a)} className="min-w-0 flex-1 truncate text-left hover:text-accent-text" title={a.name}>{a.name}</button>
-              <span className="shrink-0 text-xs tnum text-text-subtle">{fmtSize(a.size)}</span>
-              <button onClick={() => removeAttachment(a.id)} aria-label={`Удалить ${a.name}`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+      {error && <p role="alert" className="flex items-center gap-2 rounded-md bg-danger-bg px-2.5 py-1.5 text-xs text-danger-fg">{error}<button type="button" onClick={() => setError(null)} aria-label="Скрыть" className="ml-auto"><X className="size-3.5" /></button></p>}
+
+      {images.length > 0 && (
+        <ul className="grid grid-cols-3 gap-2" aria-label="Картинки">
+          {images.map((a, i) => (
+            <li key={a.id} className="group/img relative overflow-hidden rounded-md border border-border bg-surface-1">
+              <button type="button" onClick={() => setViewing(i)} className="block aspect-[4/3] w-full" aria-label={`Открыть ${a.name}`} title={a.name}>
+                <BlobImg blob={a.thumb ?? a.blob} alt="" loading="lazy" className="size-full object-cover" />
+              </button>
+              <button type="button" onClick={() => removeAttachmentWithUndo(a.id)} aria-label={`Удалить ${a.name}`} className="absolute right-1 top-1 grid size-7 place-items-center rounded-md bg-surface-2 text-text-muted opacity-0 shadow-1 hover:text-danger-fg focus-visible:opacity-100 group-hover/img:opacity-100 [@media(hover:none)]:opacity-100"><Trash2 className="size-3.5" /></button>
             </li>
           ))}
         </ul>
       )}
+
+      {files.length > 0 && (
+        <ul className="space-y-1" aria-label="Файлы">
+          {files.map((a) => (
+            <li key={a.id} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1.5 text-sm">
+              <FileText className="size-4 shrink-0 text-text-muted" aria-hidden />
+              <button type="button" onClick={() => openAttachment(a)} className="min-w-0 flex-1 truncate text-left hover:text-accent-text" title={a.name}>{a.name}</button>
+              <span className="shrink-0 text-xs tnum text-text-subtle">{fmtSize(a.size)}</span>
+              <button type="button" onClick={() => removeAttachmentWithUndo(a.id)} aria-label={`Удалить ${a.name}`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {all.length === 0 && (
+        <p className="flex items-center gap-2 rounded-md border border-dashed border-border-strong px-3 py-3 text-xs text-text-muted"><Upload className="size-4 shrink-0" aria-hidden />Перетащи файл или картинку сюда, или вставь скриншот — <kbd className="rounded-sm border border-border bg-surface-2 px-1 font-mono text-[11px]">Ctrl+V</kbd>, пока задача открыта.</p>
+      )}
+
       {task.links.length > 0 && (
-        <ul className="space-y-1">
+        <ul className="space-y-1" aria-label="Ссылки">
           {task.links.map((l) => (
             <li key={l.url} className="flex items-center gap-2 rounded-md bg-surface-1 px-2.5 py-1.5 text-sm">
               <Favicon url={l.url} />
               <a href={l.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate hover:text-accent-text">{l.title ?? serviceName(l.url)}<span className="ml-1 text-xs text-text-subtle">{l.title ? host(l.url) : pathHint(l.url)}</span></a>
-              <button onClick={() => removeLink(task.id, l.url)} aria-label="Удалить ссылку" className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+              <button type="button" onClick={() => removeLink(task.id, l.url)} aria-label="Удалить ссылку" className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
             </li>
           ))}
         </ul>
       )}
       <form onSubmit={(e) => { e.preventDefault(); if (url.trim()) { addLink(task.id, url); setUrl(""); } }} className="flex gap-2">
-        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Ссылка: github.com/…, docs.google.com/…" aria-label="Добавить ссылку" className="flex-1 rounded-md border border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none focus:border-accent" />
-        <Button type="submit" size="sm" disabled={!url.trim()}><Link2 className="size-4" /></Button>
+        <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Ссылка: github.com/…, docs.google.com/…" aria-label="Добавить ссылку" className="min-w-0 flex-1 rounded-md border border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none focus:border-accent" />
+        <Button type="submit" size="sm" disabled={!url.trim()} aria-label="Добавить ссылку"><Link2 className="size-4" /></Button>
       </form>
+      {viewing !== null && images.length > 0 && <ImageViewer images={images} index={Math.min(viewing, images.length - 1)} onIndex={setViewing} onClose={() => setViewing(null)} onDelete={(a) => { removeAttachmentWithUndo(a.id); if (images.length <= 1) setViewing(null); }} />}
     </section>
   );
 }
@@ -95,7 +140,7 @@ function Favicon({ url }: { url: string }) {
 export function AttachmentBadge({ task, files }: { task: Task; files: number }) {
   if (!files && !task.links.length) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-text-subtle" aria-label={`${files} файлов, ${task.links.length} ссылок`}>
+    <span className="inline-flex items-center gap-1 text-text-subtle" aria-label={`${files} вложений, ${task.links.length} ссылок`}>
       {files > 0 && <><Paperclip className="size-3" aria-hidden />{files}</>}
       {task.links.length > 0 && <><Link2 className="size-3" aria-hidden />{task.links.length}</>}
     </span>

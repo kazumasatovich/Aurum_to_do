@@ -1,10 +1,13 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Link2, ListTree, Repeat, Search, Trash2, Waypoints, X } from "lucide-react";
+import { CalendarDays, ClipboardPaste, ImagePlus, Link2, ListTree, Paperclip, Repeat, Search, Trash2, Waypoints, X } from "lucide-react";
+import { BlobImg } from "@/components/ui/BlobImg";
+import { canReadClipboard, readClipboardImages, usePasteFiles } from "@/lib/attachments/clipboard";
+import { fmtSize, isImageMime } from "@/lib/attachments/naming";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { MiniCalendar } from "@/components/ui/MiniCalendar";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { addLink, createTask, linkTasks } from "@/lib/db/actions";
+import { MAX_ATTACHMENT_BYTES, addAttachments, addLink, createTask, linkTasks } from "@/lib/db/actions";
 import { useTasks } from "@/lib/db/hooks";
 import type { DepKind } from "@/lib/db/types";
 import type { Category, Priority } from "@/lib/db/types";
@@ -44,6 +47,17 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const [urlDraft, setUrlDraft] = useState("");
   const depOptions = useMemo(() => { const q = depQ.trim().toLowerCase(); if (!q) return []; const taken = new Set(deps.map((d) => d.taskId)); return allTasks.filter((t) => !t.parentId && !taken.has(t.id) && t.title.toLowerCase().includes(q)).sort((a, b) => (a.kind === "goal" ? 0 : 1) - (b.kind === "goal" ? 0 : 1)).slice(0, 6); }, [allTasks, deps, depQ]);
   const addUrl = () => { const v = urlDraft.trim(); if (!v) return; setUrls((u) => [...u, ...v.split(/[\s,]+/).filter(Boolean)]); setUrlDraft(""); };
+  // картинки и файлы: Ctrl+V со скриншотом, кнопки «Картинка» / «Из буфера» — прикрепятся к созданному делу
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const imgInput = useRef<HTMLInputElement>(null);
+  const addFiles = (list: File[]) => {
+    const big = list.filter((f) => f.size > MAX_ATTACHMENT_BYTES).map((f) => f.name);
+    setFiles((prev) => [...prev, ...list.filter((f) => f.size <= MAX_ATTACHMENT_BYTES)]);
+    setFileNote(big.length ? `Больше 25 МБ, пропущено: ${big.join(", ")}` : null);
+  };
+  usePasteFiles(addFiles);
+  const fromClipboard = async () => { try { addFiles(await readClipboardImages()); } catch (e) { setFileNote((e as Error).message); } };
   const [subDraft, setSubDraft] = useState("");
   const addSubs = (raw: string) => { const list = raw.split(/\r?\n/).map((x) => x.replace(/^[\s\-•*\d.)]+/, "").trim()).filter(Boolean); if (list.length) setSubs((prev) => [...prev, ...list]); setSubDraft(""); };
   const ref = useRef<HTMLInputElement>(null);
@@ -72,6 +86,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
     for (const [i, st] of pending.entries()) await createTask({ title: st, parentId: parent.id, categoryId: effectiveCat, order: i });
     for (const d of deps) await linkTasks(parent.id, d.taskId, d.kind);
     for (const u of [...urls, ...(urlDraft.trim() ? [urlDraft.trim()] : [])]) await addLink(parent.id, u);
+    if (files.length) await addAttachments(parent.id, files);
     onClose();
   };
   const quick = (label: string, d: string | undefined) => <button key={label} type="button" onClick={() => { setDue(d); setTouched((t) => ({ ...t, due: true })); }} className={cx("rounded-pill px-2 py-0.5 text-[11px] font-medium", effDue === d && d ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{label}</button>;
@@ -189,6 +204,28 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             className="w-full rounded-md border border-dashed border-border bg-surface-1 px-2.5 py-1.5 text-sm outline-none placeholder:text-text-subtle focus:border-accent" />
           <p className="text-[11px] text-text-subtle">Без https:// тоже можно — добавится само; фавикон и имя сервиса появятся в карточке.</p>
         </div>
+      </div>
+
+      <div className="relative space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="caps mr-auto text-text-muted"><Paperclip className="mr-1 inline size-3.5" aria-hidden />Картинки и файлы{files.length ? ` · ${files.length}` : ""}</span>
+          <Button type="button" size="sm" variant="ghost" onClick={() => imgInput.current?.click()}><ImagePlus className="size-4" /> Картинка</Button>
+          {canReadClipboard() && <Button type="button" size="sm" variant="ghost" onClick={fromClipboard}><ClipboardPaste className="size-4" /> Из буфера</Button>}
+          <input ref={imgInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-label="Выбрать картинки" onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.currentTarget.value = ""; }} />
+        </div>
+        {files.length > 0 ? (
+          <ul className="flex flex-wrap gap-2" aria-label="Будут прикреплены">
+            {files.map((f, i) => (
+              <li key={`${i}-${f.name}`} className="relative">
+                {isImageMime(f.type)
+                  ? <BlobImg blob={f} alt={f.name} title={f.name} className="size-16 rounded-md border border-border object-cover" />
+                  : <span className="flex h-16 w-28 flex-col justify-center rounded-md border border-border bg-surface-1 px-2 text-[11px]" title={f.name}><span className="truncate">{f.name}</span><span className="text-text-subtle tnum">{fmtSize(f.size)}</span></span>}
+                <button type="button" onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))} aria-label={`Убрать ${f.name}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-pill border border-border bg-surface-2 text-text-muted shadow-1 hover:text-danger-fg"><X className="size-3" /></button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-[11px] text-text-subtle">Вставь скриншот <kbd className="rounded-sm border border-border bg-surface-2 px-1 font-mono">Ctrl+V</kbd> прямо сюда — прикрепится к делу.</p>}
+        {fileNote && <p role="alert" className="text-[11px] text-danger-fg">{fileNote}</p>}
       </div>
 
       <div className="relative flex items-center justify-between gap-2 text-xs text-text-muted">

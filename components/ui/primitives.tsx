@@ -63,7 +63,7 @@ export function ProgressRing({ ratio, size = 40, label, stroke = 4 }: { ratio: n
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={gold ? "var(--color-plasma-fg)" : "var(--color-accent)"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, Math.max(0, ratio)))} className="anim-ring" />
       </svg>
-      <span className={cx("absolute font-display font-bold tnum", size < 40 ? "text-[10px]" : "text-xs", gold ? "text-plasma-fg" : "text-text")}>{pct}%</span>
+      <span aria-hidden className={cx("absolute font-display font-bold tnum", size < 40 ? "text-[10px]" : "text-xs", gold ? "text-plasma-fg" : "text-text")}>{gold && size < 34 ? "✓" : `${pct}%`}</span>
     </div>
   );
 }

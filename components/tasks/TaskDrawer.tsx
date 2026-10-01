@@ -5,7 +5,8 @@ import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
 import { HabitsForTask } from "@/components/today/HabitsForTask";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { FOCUS_LIMIT, createTask, setTaskFocus, softDeleteTask, toggleTaskDone, updateTask } from "@/lib/db/actions";
+import { FOCUS_LIMIT, createTask, setTaskFocus, toggleTaskDone, updateTask } from "@/lib/db/actions";
+import { deleteTaskWithUndo } from "@/components/tasks/undo";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
 import { taskProgress } from "@/lib/domain/tasks";
 import { RRULE_PRESETS, formatRRule, parseRRule, presetKey, describeRRule } from "@/lib/domain/recurrence";
@@ -108,6 +109,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
         <label className="relative flex flex-col gap-1 text-xs text-text-muted">Заметки
           <textarea defaultValue={task.notes ?? ""} rows={2} onBlur={(e) => e.target.value !== (task.notes ?? "") && updateTask(task.id, { notes: e.target.value })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text" />
         </label>
+        <Attachments task={task} />
         <section className="relative space-y-2">
           <h3 className="font-display text-base font-semibold">Подзадачи · чек-лист</h3>
           {kids.map((k) => (
@@ -115,7 +117,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
               <Checkbox checked={k.status === "done"} onChange={() => toggleTaskDone(k.id)} label={k.title} />
               <span className={cx("flex-1", k.status === "done" && "text-text-subtle line-through")}>{k.title}</span>
               {k.due && <span className="text-xs tnum text-text-muted">{k.due.date.slice(8, 10)}.{k.due.date.slice(5, 7)}</span>}
-              <button onClick={() => softDeleteTask(k.id)} aria-label={`Удалить «${k.title}»`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
+              <button type="button" onClick={() => deleteTaskWithUndo(k)} aria-label={`Удалить «${k.title}»`} className="text-text-subtle hover:text-danger-fg"><Trash2 className="size-3.5" /></button>
             </div>
           ))}
           <form onSubmit={(e) => { e.preventDefault(); addSub(); }} className="flex gap-2">
@@ -124,9 +126,8 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
           </form>
         </section>
         <HabitsForTask taskId={task.id} today={today} />
-        <Attachments task={task} />
         <div className="relative mt-auto flex flex-wrap justify-between gap-2 pt-2">
-          <Button variant="danger" size="sm" onClick={() => { softDeleteTask(task.id); onClose(); }}><Trash2 className="size-4" /> Удалить</Button>
+          <Button variant="danger" size="sm" onClick={() => { deleteTaskWithUndo(task); onClose(); }}><Trash2 className="size-4" /> Удалить</Button>
           <Button size="sm" disabled={focus.status !== "idle"} onClick={() => { startFocus({ minutes: 25, taskId: task.id, taskTitle: task.title }); onClose(); }} title="Помидор 25 минут по этой задаче"><Play className="size-4" /> Фокус 25 мин</Button>
           <Button variant="primary" size="sm" onClick={onClose}>Готово</Button>
         </div>

@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
-import { CalendarDays, ListChecks, Sun, Wallet, Moon, SunMedium, ExternalLink, Settings, Dumbbell, SquareKanban } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Bot, CalendarDays, ListChecks, LayoutGrid, Sun, Wallet, Moon, SunMedium, ExternalLink, Settings, Dumbbell, SquareKanban } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 
 const NAV = [
@@ -97,19 +97,53 @@ export function Sidebar() {
   );
 }
 
-/** Нижняя навигация для телефона — общая для основного приложения, тренировок и финансов. */
+/** Нижняя навигация для телефона: четыре главных раздела + «Ещё» (Спорт, Финансы, Ментор, Настройки, тема) —
+    раньше Ментор и Настройки с телефона были недоступны вовсе. Общая для основного приложения, тренировок и финансов. */
+const MOBILE_MAIN = NAV.filter((n) => ["/today", "/calendar", "/list", "/board"].includes(n.href));
+const MOBILE_MORE = [
+  { href: "/training", label: "Спорт", icon: Dumbbell },
+  { href: "/finance", label: "Финансы", icon: Wallet },
+  { href: "/mentor", label: "Ментор", icon: Bot },
+  { href: "/settings", label: "Настройки", icon: Settings },
+];
 export function MobileNav() {
   const path = usePathname();
+  const { theme, toggle } = useTheme();
+  const [more, setMore] = useState(false);
+  const moreActive = MOBILE_MORE.some((n) => path?.startsWith(n.href));
+  useEffect(() => {
+    if (!more) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setMore(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [more]);
+  const item = "flex min-w-14 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px]";
   return (
-    <nav className="glass fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
-        {[...NAV.filter((n) => n.href !== "/settings"), { href: "/finance", label: "Финансы", key: "F", icon: Wallet }].map(({ href, label, icon: Icon }) => {
+    <>
+      {more && (
+        <div className="fixed inset-0 z-[var(--z-sidebar)] md:hidden" role="presentation" onClick={() => setMore(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Ещё разделы" onClick={(e) => e.stopPropagation()} className="surface anim-drawer absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] grid grid-cols-4 gap-1 p-2 shadow-3">
+            {MOBILE_MORE.map(({ href, label, icon: Icon }) => {
+              const active = path?.startsWith(href);
+              return <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active ? "page" : undefined} className={cx(item, "py-2.5", active ? "bg-accent-soft text-accent-text" : "text-text-muted hover:bg-surface-2 hover:text-text")}><Icon className="size-5" aria-hidden />{label}</Link>;
+            })}
+            <button type="button" onClick={toggle} className={cx(item, "col-span-4 flex-row justify-center gap-2 py-2 text-xs text-text-muted hover:bg-surface-2 hover:text-text")}>{theme === "dark" ? <SunMedium className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}{theme === "dark" ? "Светлая тема" : "Тёмная тема"}</button>
+          </div>
+        </div>
+      )}
+      <nav className="glass fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-[var(--z-sidebar)] flex justify-around p-1 md:hidden" aria-label="Навигация">
+        {MOBILE_MAIN.map(({ href, label, icon: Icon }) => {
           const active = path?.startsWith(href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cx("flex min-w-12 flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[11px]", active ? "text-accent-text" : "text-text-muted")}>
+            <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active ? "page" : undefined} className={cx(item, active ? "text-accent-text" : "text-text-muted")}>
               <Icon className="size-5" aria-hidden />{label}
             </Link>
           );
         })}
-    </nav>
+        <button type="button" onClick={() => setMore(!more)} aria-expanded={more} aria-haspopup="dialog" className={cx(item, more || moreActive ? "text-accent-text" : "text-text-muted")}>
+          <LayoutGrid className="size-5" aria-hidden />Ещё
+        </button>
+      </nav>
+    </>
   );
 }

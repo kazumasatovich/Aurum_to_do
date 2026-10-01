@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { appendFileSync, mkdirSync } from "node:fs";
 
-const ROUTES = ["/today", "/calendar", "/list", "/board", "/mentor", "/settings", "/finance", "/finance/transactions", "/finance/budget", "/finance/year", "/finance/funds", "/finance/forecast", "/finance/debts", "/finance/settings", "/training", "/training/diary", "/training/progress", "/training/nutrition", "/training/guide", "/training/settings"];
+const ROUTES = ["/today", "/calendar", "/list", "/board", "/board?view=matrix", "/mentor", "/settings", "/finance", "/finance/transactions", "/finance/budget", "/finance/year", "/finance/funds", "/finance/forecast", "/finance/debts", "/finance/settings", "/training", "/training/diary", "/training/progress", "/training/nutrition", "/training/guide", "/training/settings"];
 const VIEWPORTS = { mobile: { width: 375, height: 812 }, tablet: { width: 768, height: 1024 }, desktop: { width: 1280, height: 900 } } as const;
 const THEMES = ["dark", "light"] as const;
 const OUT = "docs/gauntlet/shots";
@@ -29,7 +29,7 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
           await page.goto(route);
           await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
           await settle(page);
-          const name = `${route.replace(/\//g, "_").replace(/^_/, "") || "root"}--${vpName}--${theme}.png`;
+          const name = `${route.replace(/[^a-z0-9-]+/gi, "_").replace(/^_/, "") || "root"}--${vpName}--${theme}.png`; // «?» и «=» недопустимы в именах файлов Windows
           await page.screenshot({ path: `${OUT}/${name}`, fullPage: vpName !== "mobile" });
           const glass = await page.locator(".glass").count();
           const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();

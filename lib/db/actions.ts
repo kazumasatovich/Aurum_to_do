@@ -2,7 +2,8 @@
 import { nanoid } from "nanoid";
 import { db } from "./index";
 import { nextOccurrence, parseRRule } from "@/lib/domain/recurrence";
-import type { AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction, DepKind, Habit } from "./types";
+import { makeThumb } from "@/lib/attachments/image";
+import type { Attachment, AttendanceStatus, Category, CategoryKey, Task, TaskStatus, Transaction, DepKind, Habit } from "./types";
 
 const now = () => new Date().toISOString();
 
@@ -120,8 +121,22 @@ export async function setTaskFocus(id: string, on: boolean) {
   return true;
 }
 
+/** Удаление «в корзину»: задача и её подзадачи получают одну метку времени — restoreTask вернёт ровно их. */
 export async function softDeleteTask(id: string) {
-  return db.tasks.update(id, { deletedAt: now(), updatedAt: now() });
+  const stamp = now();
+  await db.transaction("rw", db.tasks, async () => {
+    await db.tasks.update(id, { deletedAt: stamp, updatedAt: stamp });
+    await db.tasks.where("parentId").equals(id).filter((k) => !k.deletedAt).modify({ deletedAt: stamp, updatedAt: stamp });
+  });
+  return stamp;
+}
+
+/** Отмена удаления (тост «Вернуть»). */
+export async function restoreTask(id: string, stamp?: string) {
+  await db.transaction("rw", db.tasks, async () => {
+    await db.tasks.update(id, { deletedAt: undefined, updatedAt: now() });
+    if (stamp) await db.tasks.where("parentId").equals(id).filter((k) => k.deletedAt === stamp).modify({ deletedAt: undefined, updatedAt: now() });
+  });
 }
 
 export async function toggleHabit(habitId: string, date: string) {
@@ -188,26 +203,40 @@ export async function addAttachments(taskId: string, files: FileList | File[]) {
   const list = [...files];
   const tooBig = list.filter((f) => f.size > MAX_ATTACHMENT_BYTES).map((f) => f.name);
   const ok = list.filter((f) => f.size <= MAX_ATTACHMENT_BYTES);
+  // превью считаем до транзакции: await не-IndexedDB промиса внутри неё закрыл бы транзакцию
+  const previews = await Promise.all(ok.map((f) => (f.type.startsWith("image/") ? makeThumb(f) : Promise.resolve({}))));
+  const ids: string[] = [];
   await db.transaction("rw", [db.attachments, db.tasks], async () => {
-    const ids: string[] = [];
-    for (const f of ok) {
+    for (const [i, f] of ok.entries()) {
       const id = nanoid();
-      await db.attachments.add({ id, taskId, name: f.name, mime: f.type || "application/octet-stream", size: f.size, blob: f, createdAt: now() });
+      await db.attachments.add({ id, taskId, name: f.name, mime: f.type || "application/octet-stream", size: f.size, blob: f, createdAt: now(), ...previews[i] });
       ids.push(id);
     }
     const t = await db.tasks.get(taskId);
     if (t) await db.tasks.update(taskId, { attachmentIds: [...t.attachmentIds, ...ids], updatedAt: now() });
   });
-  return { added: ok.length, tooBig };
+  return { added: ok.length, tooBig, ids };
 }
 
-export async function removeAttachment(id: string) {
+/** Удаляет вложение и возвращает его запись — для «Вернуть» в тосте. */
+export async function removeAttachment(id: string): Promise<Attachment | undefined> {
+  let removed: Attachment | undefined;
   await db.transaction("rw", [db.attachments, db.tasks], async () => {
     const a = await db.attachments.get(id);
     if (!a) return;
+    removed = a;
     await db.attachments.delete(id);
     const t = await db.tasks.get(a.taskId);
     if (t) await db.tasks.update(t.id, { attachmentIds: t.attachmentIds.filter((x) => x !== id), updatedAt: now() });
+  });
+  return removed;
+}
+
+export async function restoreAttachment(a: Attachment) {
+  await db.transaction("rw", [db.attachments, db.tasks], async () => {
+    await db.attachments.put(a);
+    const t = await db.tasks.get(a.taskId);
+    if (t && !t.attachmentIds.includes(a.id)) await db.tasks.update(t.id, { attachmentIds: [...t.attachmentIds, a.id], updatedAt: now() });
   });
 }
 

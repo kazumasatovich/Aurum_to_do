@@ -4,26 +4,9 @@ import { Link2, Search, Trash2, X } from "lucide-react";
 import { Button, cx } from "@/components/ui/primitives";
 import { linkTasks, unlinkTasks } from "@/lib/db/actions";
 import type { DepKind, Task } from "@/lib/db/types";
+import { hubsOf, type Edge } from "@/lib/domain/links";
 
-export interface Edge { from: string; to: string; kind: DepKind; done: boolean }
-
-/** Все рёбра графа: after — стрелка от предшественника к задаче; part — линия без направления (дедуп по паре). */
-export function collectEdges(tasks: Task[]): Edge[] {
-  const byId = new Map(tasks.map((t) => [t.id, t]));
-  const out: Edge[] = []; const seen = new Set<string>();
-  for (const t of tasks) for (const d of t.deps ?? []) {
-    const o = byId.get(d.taskId); if (!o) continue;
-    const key = d.kind === "part" ? [t.id, o.id].sort().join("|") : `${o.id}>${t.id}`;
-    if (seen.has(key)) continue; seen.add(key);
-    out.push(d.kind === "after" ? { from: o.id, to: t.id, kind: "after", done: o.status === "done" } : { from: o.id, to: t.id, kind: "part", done: false });
-  }
-  return out;
-}
-
-/** Задача заблокирована, если хоть один предшественник («после») не закрыт. */
-export function blockers(t: Task, byId: Map<string, Task>): Task[] {
-  return (t.deps ?? []).filter((d) => d.kind === "after").map((d) => byId.get(d.taskId)).filter((x): x is Task => !!x && x.status !== "done");
-}
+export { blockers, collectEdges, hubsOf, visibleEdges, type Edge } from "@/lib/domain/links";
 
 type Pt = { x: number; y: number; w: number; h: number };
 const PAD = 72; // запас вокруг сетки: скобки у первой колонки уходят влево за её край
@@ -31,8 +14,6 @@ const PAD = 72; // запас вокруг сетки: скобки у перв�
 /** Палитра связей: каждой «точке схода» (предшественник / общее задание) — свой цвет, чтобы линии не сливались. */
 export const LINK_COLORS = ["plasma-fg", "comet-fg", "star-fg", "ember-fg", "caution-fg", "ok-fg", "nebula-fg", "chart-6"] as const;
 export const linkColorOf = (hubId: string, hubs: string[]) => `var(--color-${LINK_COLORS[Math.max(0, hubs.indexOf(hubId)) % LINK_COLORS.length]})`;
-/** Узлы-«хабы» в порядке первого появления — стабильная раскраска. */
-export const hubsOf = (edges: Edge[]) => { const out: string[] = []; for (const e of edges) if (!out.includes(e.from)) out.push(e.from); return out; };
 
 /** SVG-слой связей поверх колонок: считает прямоугольники карточек относительно контейнера и рисует кривые.
     Цвет — по хабу (from); точки крепления веером по краю карточки, чтобы несколько линий к одной карточке не сходились в одну точку;
@@ -44,7 +25,7 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
     const root = container.current; if (!root) return;
     const base = root.getBoundingClientRect();
     const m = new Map<string, Pt>();
-    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => { const r = el.getBoundingClientRect(); m.set(el.dataset.taskId!, { x: r.left - base.left + root.scrollLeft + PAD, y: r.top - base.top + root.scrollTop + PAD, w: r.width, h: r.height }); });
+    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => { const r = el.getBoundingClientRect(); if (!r.width || !r.height) return; m.set(el.dataset.taskId!, { x: r.left - base.left + root.scrollLeft + PAD, y: r.top - base.top + root.scrollTop + PAD, w: r.width, h: r.height }); });
     setRects(m); setSize({ w: root.scrollWidth + PAD * 2, h: root.scrollHeight + PAD * 2 });
   };
   useEffect(() => {

@@ -34,7 +34,18 @@ export const useBudgetPlans = (month: string) => useLiveQuery(() => db.budgetPla
 export const useTransactions = () => useLiveQuery(() => db.transactions.filter((t) => !t.deletedAt).toArray(), []) ?? [];
 export const useFinSettings = () => useLiveQuery(() => db.finSettings.get("default"), []);
 export const useFunds = () => useLiveQuery(() => db.sinkingFunds.filter((f) => !f.archived).toArray(), []) ?? [];
-export const useAttachments = (taskId: string) => useLiveQuery(() => db.attachments.where("taskId").equals(taskId).toArray(), [taskId]) ?? [];
+export const useAttachments = (taskId: string) => useLiveQuery(() => db.attachments.where("taskId").equals(taskId).sortBy("createdAt"), [taskId]) ?? [];
+
+/** Обложки карточек доски: первая картинка каждой задачи (превью, если есть) и сколько всего картинок. */
+export function useImageCovers(taskIds: string[]) {
+  const key = taskIds.join(",");
+  return useLiveQuery(async () => {
+    const rows = await db.attachments.where("taskId").anyOf(key ? key.split(",") : []).filter((a) => a.mime.startsWith("image/")).sortBy("createdAt");
+    const m = new Map<string, { blob: Blob; count: number; name: string }>();
+    for (const a of rows) { const cur = m.get(a.taskId); if (cur) cur.count++; else m.set(a.taskId, { blob: a.thumb ?? a.blob, count: 1, name: a.name }); }
+    return m;
+  }, [key]);
+}
 
 /** Произвольная настройка из таблицы settings (JSON-значение) с дефолтом. */
 export function useSetting<T>(key: string, fallback: T): T {

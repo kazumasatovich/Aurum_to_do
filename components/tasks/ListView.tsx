@@ -5,6 +5,7 @@ import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Timeline } from "@/components/tasks/Timeline";
+import { EisenhowerMatrix } from "@/components/tasks/Matrix";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { Orbital } from "@/components/three/Orbital";
@@ -18,12 +19,6 @@ type Filter = "all" | "goals" | "tasks" | "today" | "overdue" | "done";
 const FILTERS: { key: Filter; label: string }[] = [{ key: "all", label: "Все" }, { key: "goals", label: "Цели" }, { key: "tasks", label: "Задачи" }, { key: "today", label: "Сегодня" }, { key: "overdue", label: "Просрочено" }, { key: "done", label: "Готово" }];
 type Mode = "overview" | "matrix" | "timeline";
 const MODE_LABEL: Record<Mode, string> = { overview: "Обзор", matrix: "Матрица", timeline: "Таймлайн" };
-const QUADRANTS = [
-  { key: "A", title: "A · Срочно и важно", hint: "Делайте сейчас — кризисы и дедлайны", tone: "bg-danger-bg text-danger-fg" },
-  { key: "B", title: "B · Важно, не срочно", hint: "Планируйте — здесь растёт ваша жизнь", tone: "bg-ok-bg text-ok-fg" },
-  { key: "C", title: "C · Срочно, не важно", hint: "Делегируйте или ускорьте", tone: "bg-caution-bg text-caution-fg" },
-  { key: "D", title: "D · Не срочно, не важно", hint: "Уберите — это шум", tone: "bg-surface-3 text-text-muted" },
-] as const;
 
 /** Список: слева лента задач (поиск, фильтры, строки как чаты), справа — выбранная задача или обзор (матрица / таймлайн). */
 export function ListView() {
@@ -136,18 +131,7 @@ export function ListView() {
       ) : mode === "timeline" ? (
         <Timeline tasks={tasks.filter((t) => t.status !== "done" || t.parentId)} catMap={catMap} today={today} onOpen={(x) => setOpenId(x.id)} />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
-          {QUADRANTS.map((qd) => {
-            const items = tops.filter((t) => t.priority === qd.key && t.status !== "done");
-            return (
-              <section key={qd.key} className="surface space-y-2 p-3">
-                <div className="flex items-center justify-between"><span className={cx("rounded-pill px-2 py-0.5 text-xs font-semibold", qd.tone)}>{qd.title}</span><span className="text-xs tnum text-text-muted">{items.length}</span></div>
-                <p className="text-xs text-text-subtle">{qd.hint}</p>
-                {items.map((t) => <TaskCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={(x) => setOpenId(x.id)} dense />)}
-              </section>
-            );
-          })}
-        </div>
+        <EisenhowerMatrix tasks={tops} catMap={catMap} today={today} onOpen={(x) => setOpenId(x.id)} />
       )}
     </div>
   );
