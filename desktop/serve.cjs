@@ -53,4 +53,4 @@ function serve(request) {
 /** После app.whenReady(). */
 const installProtocol = () => protocol.handle(SCHEME, serve);
 
-module.exports = { APP_DIR, SCHEME, ORIGIN, registerScheme, installProtocol, resolveFile };
+module.exports = { APP_DIR, SCHEME, ORIGIN, registerScheme, installProtocol, resolveFile, serve };

@@ -63,6 +63,8 @@ for store in db.object_store_names:
         if val is UNDEF or val is None or isinstance(val, dict) and not val:
             skipped[store] = skipped.get(store, 0) + 1
             continue
+        if store == "settings" and isinstance(val, dict) and val.get("key") == "mentor.apiKey":
+            continue
         rows.append(val)
     data[store] = rows
 shutil.rmtree(tmp, ignore_errors=True)

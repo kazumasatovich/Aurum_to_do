@@ -6,7 +6,8 @@ import { isNative, platform, type Platform } from "@/lib/native";
 import { DEFAULT_MODEL, buildParams, buildSystem, describeApiError, parseResponse, type ChatMessage, type KnowledgeFile } from "./prompt";
 import type { Proposal } from "./proposals";
 
-export const MENTOR_KEY = "mentor.apiKey";
+import { MENTOR_KEY } from "./settings";
+export { MENTOR_KEY };
 export const MENTOR_KNOWLEDGE = "mentor.knowledge";
 export const MENTOR_MODEL = "mentor.model";
 

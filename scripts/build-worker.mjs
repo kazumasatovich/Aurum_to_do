@@ -5,12 +5,12 @@ import { mkdirSync } from "node:fs";
 
 mkdirSync("public/workers", { recursive: true });
 await build({
-  entryPoints: ["lib/db/seed.worker.ts"],
+  entryPoints: { seed: "lib/db/seed.worker.ts", backup: "lib/db/backup.worker.ts" },
   bundle: true, minify: true, format: "iife", platform: "browser", target: "es2022",
-  outfile: "public/workers/seed.js",
+  outdir: "public/workers",
   alias: { "@": "." },
   loader: { ".json": "json" },
   define: { "process.env.NODE_ENV": '"production"' },
   logLevel: "warning",
 });
-console.log("worker: public/workers/seed.js");
+console.log("workers: seed.js, backup.js");

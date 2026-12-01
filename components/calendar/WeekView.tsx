@@ -86,11 +86,7 @@ export function WeekView() {
   const days = mode === "month" ? [] : mode === "day" ? [anchor] : Array.from({ length: mode === "week" ? 7 : 14 }, (_, i) => addISODays(from, i));
   const list = (
     <>
-      <PaneHeader title="Календарь" subtitle={ready ? `${title}${parityLabel}` : "загружаем…"} actions={<div className="flex gap-1"><Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button><Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button><Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button></div>}>
-        <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
-          {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
-        </div>
-      </PaneHeader>
+      <PaneHeader title="Календарь" subtitle={ready ? `${title}${parityLabel}` : "загружаем…"} />
       <div className="list-scroll">
         {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : (
           <>
@@ -124,6 +120,16 @@ export function WeekView() {
       <TwoPane list={list} showDetail>
         <div className="space-y-4">
           {hero}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
+              {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
+            </div>
+            <div className="flex gap-1">
+              <Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button>
+              <Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button>
+              <Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button>
+            </div>
+          </div>
           {!ready ? <div className="h-96 animate-pulse rounded-lg bg-surface-2" /> : mode === "month" ? (
             <MonthGrid ctx={ctx} first={from} month={anchor.slice(0, 7)} onPickDay={(d) => { setAnchor(d); pick("day"); }} />
           ) : mode === "agenda" ? (
