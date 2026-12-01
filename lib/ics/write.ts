@@ -1,4 +1,5 @@
 // Экспорт в .ics (RFC 5545) без зависимостей: задачи со слотом/дедлайном и (опционально) пары как RRULE-события.
+import { addISODays } from "@/lib/domain/dates";
 import type { ClassRule, Course, Semester, Task } from "@/lib/db/types";
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
@@ -17,6 +18,17 @@ export function buildIcs({ tasks = [], rules = [], courses = [], semester, calen
   for (const t of tasks) {
     if (t.deletedAt || (!t.slot && !t.due)) continue;
     const lines = [`UID:aurum-task-${t.id}@aurum.local`, `DTSTAMP:${now}`, `SUMMARY:${esc(t.title)}`, `STATUS:${t.status === "done" ? "COMPLETED" : "CONFIRMED"}`];
+    if (t.periodStart && t.due) {
+      const range = [
+        `UID:aurum-${t.slot ? "period" : "task"}-${t.id}@aurum.local`, ...lines.slice(1),
+        `DTSTART;VALUE=DATE:${t.periodStart.replace(/-/g, "")}`,
+        `DTEND;VALUE=DATE:${addISODays(t.due.date, 1).replace(/-/g, "")}`,
+        `X-AURUM-ID:${t.id}`, "CATEGORIES:Aurum",
+      ];
+      if (t.notes) range.push(`DESCRIPTION:${esc(t.notes)}`);
+      out.push(...vevent(range));
+      if (!t.slot) continue;
+    }
     if (t.slot) {
       const s = t.slot.start.slice(0, 16), e = t.slot.end.slice(0, 16);
       lines.push(`DTSTART;TZID=${tz}:${s.replace(/[-:]/g, "")}00`, `DTEND;TZID=${tz}:${e.replace(/[-:]/g, "")}00`);

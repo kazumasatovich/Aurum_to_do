@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
+import { SelectTask, TaskSelectionBar, useTaskSelection } from "@/components/tasks/TaskSelection";
+import { taskOnDay } from "@/lib/domain/task-calendar";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
@@ -24,6 +26,7 @@ const MODE_LABEL: Record<Mode, string> = { overview: "Обзор", matrix: "Ма
 export function ListView() {
   const ready = useDbReady();
   const today = todayISO();
+  const selection = useTaskSelection();
   const tasks = useTasks();
   const categories = useCategories();
   const [filter, setFilter] = useState<Filter>("all");
@@ -67,27 +70,29 @@ export function ListView() {
       else if (t.status === "done") return false;
       if (filter === "goals" && t.kind !== "goal") return false;
       if (filter === "tasks" && t.kind === "goal") return false;
-      if (filter === "today" && !(t.due?.date === today || t.focusDate === today || t.slot?.start.startsWith(today))) return false;
+      if (filter === "today" && !taskOnDay(t, today)) return false;
       if (filter === "overdue" && deadlineTone(t.due?.date, today) !== "overdue") return false;
       if (ql && !t.title.toLowerCase().includes(ql) && !(t.notes ?? "").toLowerCase().includes(ql)) return false;
       return true;
     }).sort((a, b) => (a.kind === "goal" ? 0 : 1) - (b.kind === "goal" ? 0 : 1) || (a.due?.date ?? "9").localeCompare(b.due?.date ?? "9") || a.order - b.order);
   }, [tops, filter, q, today]);
   const summary = tasksSummary(tasks, today);
-  const counts = { all: tops.filter((t) => t.status !== "done").length, goals: tops.filter((t) => t.kind === "goal" && t.status !== "done").length, tasks: tops.filter((t) => t.kind !== "goal" && t.status !== "done").length, today: tops.filter((t) => t.status !== "done" && (t.due?.date === today || t.focusDate === today)).length, overdue: summary.overdue, done: tops.filter((t) => t.status === "done").length };
+  const counts = { all: tops.filter((t) => t.status !== "done").length, goals: tops.filter((t) => t.kind === "goal" && t.status !== "done").length, tasks: tops.filter((t) => t.kind !== "goal" && t.status !== "done").length, today: tops.filter((t) => t.status !== "done" && taskOnDay(t, today)).length, overdue: summary.overdue, done: tops.filter((t) => t.status === "done").length };
 
   const list = (
     <>
       <PaneHeader title="Список" subtitle={ready ? `${counts.all} открытых · просрочено ${counts.overdue}` : "загружаем…"} actions={<Button variant="primary" size="sm" onClick={() => setAdding(true)} disabled={!ready} aria-label="Новое дело (N)"><Plus className="size-4" /></Button>}>
-        <label className="pane-search"><Search className="size-4 shrink-0" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по делам" aria-label="Поиск по делам" /></label>
+        <label className="pane-search"><Search className="size-4 shrink-0" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (selection.ids) selection.setIds([]); }} placeholder="Поиск по делам" aria-label="Поиск по делам" /></label>
         <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Фильтр">
-          {FILTERS.map((f) => <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)} className={cx("shrink-0 rounded-pill px-2.5 py-1 text-xs font-medium", filter === f.key ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{f.label}{counts[f.key] ? <span className="ml-1 tnum opacity-80">{counts[f.key]}</span> : null}</button>)}
+          {FILTERS.map((f) => <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => { setFilter(f.key); if (selection.ids) selection.setIds([]); }} className={cx("shrink-0 rounded-pill px-2.5 py-1 text-xs font-medium", filter === f.key ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{f.label}{counts[f.key] ? <span className="ml-1 tnum opacity-80">{counts[f.key]}</span> : null}</button>)}
         </div>
+        {ready && <TaskSelectionBar tasks={visible} selection={selection} />}
       </PaneHeader>
       <div className="list-scroll">
         {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : visible.length === 0 ? (
           <p className="px-3 py-10 text-center text-sm text-text-muted">{q ? "Ничего не найдено" : "Пусто — добавь дело (N)"}</p>
         ) : visible.map((t) => {
+          if (selection.ids !== null) return <SelectTask key={t.id} task={t} selection={selection} />;
           const p = taskProgress(t, tasks); const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const done = t.status === "done";
           const tone = deadlineTone(t.due?.date, today, done);
           const kids = tasks.filter((k) => k.parentId === t.id && !k.deletedAt).length;
@@ -118,7 +123,7 @@ export function ListView() {
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Показатели">
             <KpiTile label="Открыто" value={counts.all} hint="целей и задач" />
-            <KpiTile label="Сегодня" value={counts.today} hint="дедлайн или фокус дня" />
+            <KpiTile label="Сегодня" value={counts.today} hint="по плану или в фокусе дня" />
             <KpiTile label="Просрочено" value={counts.overdue} hint={counts.overdue ? "перенеси или закрой" : "всё в срок"} className={counts.overdue ? "border-danger-fg/40" : undefined} />
             <KpiTile label="Готово" value={counts.done} hint="за всё время" gold={counts.done > 0 && counts.all === 0} />
           </section>

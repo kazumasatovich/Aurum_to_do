@@ -1,10 +1,12 @@
 // Windows-сборка: статический экспорт Next (AURUM_TARGET=native) → desktop/app → electron-builder → dist/windows/*.exe.
 // Флаги: --skip-web (не пересобирать out/), --smoke (после сборки прогнать electron без окна и проверить IndexedDB).
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cp } from "node:fs/promises";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
-const root = new URL("../../", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const desktop = join(root, "desktop");
 const args = new Set(process.argv.slice(2));
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
@@ -21,7 +23,7 @@ if (!existsSync(join(root, "out", "today.html"))) { console.error("нет out/to
 
 console.log("▶ out/ → desktop/app/");
 rmSync(join(desktop, "app"), { recursive: true, force: true });
-cpSync(join(root, "out"), join(desktop, "app"), { recursive: true });
+await cp(join(root, "out"), join(desktop, "app"), { recursive: true });
 
 // версия — из корневого package.json
 const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));

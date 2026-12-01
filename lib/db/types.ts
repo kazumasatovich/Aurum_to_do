@@ -24,6 +24,7 @@ export interface Task {
   parentId?: Id;
   order: number;
   start?: ISODate; // «Начало» из планера дел
+  periodStart?: ISODate; // Первый день показа в календаре, последний — due.date включительно
   due?: { date: ISODate; time?: HHMM };
   slot?: { start: ISODateTime; end: ISODateTime; allDay?: boolean };
   rrule?: string;

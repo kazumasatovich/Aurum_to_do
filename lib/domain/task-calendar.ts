@@ -1,0 +1,45 @@
+import type { ISODate, Task } from "@/lib/db/types";
+import { addISODays, daysBetween } from "./dates";
+
+export function taskOnDay(task: Task, date: ISODate) {
+  return task.focusDate === date || task.slot?.start.slice(0, 10) === date ||
+    (!!task.due && (task.periodStart ?? task.due.date) <= date && date <= task.due.date);
+}
+
+/** Only expand the intersection with the visible calendar, even for multi-year tasks. */
+export function calendarDays(tasks: Task[], from: ISODate, to: ISODate) {
+  const result = new Map<ISODate, Task[]>();
+  for (const task of tasks) {
+    if (!task.due || task.deletedAt || task.parentId || (task.slot && !task.periodStart)) continue;
+    const start = task.periodStart ?? task.due.date;
+    const end = task.due.date < to ? task.due.date : to;
+    for (let day = start < from ? from : start; day <= end; day = addISODays(day, 1)) {
+      const bucket = result.get(day);
+      if (bucket) bucket.push(task);
+      else result.set(day, [task]);
+    }
+  }
+  return result;
+}
+
+export function firstPlannedDay(task: Task) {
+  return task.periodStart ?? task.slot?.start.slice(0, 10) ?? task.due?.date ?? task.start ?? task.focusDate;
+}
+
+/** Preserve wall times and offsets. A task without a date receives the chosen day. */
+export function shiftTaskDates(task: Task, days: number, destination: ISODate): Partial<Task> {
+  const shift = (date: string) => addISODays(date.slice(0, 10), days) + date.slice(10);
+  return {
+    periodStart: task.periodStart && shift(task.periodStart),
+    start: task.start && shift(task.start),
+    due: task.due ? { ...task.due, date: shift(task.due.date) } : !task.slot ? { date: destination } : undefined,
+    slot: task.slot && { ...task.slot, start: shift(task.slot.start), end: shift(task.slot.end) },
+    focusDate: task.focusDate && shift(task.focusDate),
+    reminders: task.reminders.map((r) => r.fired ? r : { ...r, at: shift(r.at) }),
+  };
+}
+
+export function groupDateShift(tasks: Task[], destination: ISODate) {
+  const first = tasks.map(firstPlannedDay).filter((d): d is string => !!d).sort()[0];
+  return first ? daysBetween(first, destination) : 0;
+}

@@ -1,6 +1,6 @@
 {
   "name": "aurum",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -10,10 +10,12 @@
     "tokens": "tsx scripts/build-tokens.ts",
     "predev": "node scripts/ensure-seed.mjs && tsx scripts/build-tokens.ts && node scripts/build-worker.mjs",
     "prebuild": "node scripts/ensure-seed.mjs && tsx scripts/build-tokens.ts && node scripts/build-worker.mjs",
+    "pretest": "node scripts/ensure-seed.mjs",
     "test": "vitest run",
+    "pretypecheck": "node scripts/ensure-seed.mjs && next typegen",
     "typecheck": "tsc --noEmit",
     "figma:payload": "node scripts/figma-variables-payload.mjs > .figma-payload.json",
-    "gauntlet": "playwright test e2e/gauntlet.spec.ts",
+    "gauntlet": "playwright test",
     "gauntlet:report": "node scripts/gauntlet-report.mjs",
     "lighthouse": "node scripts/lighthouse.mjs http://localhost:3211 mobile",
     "lighthouse:devtools": "node scripts/lighthouse-devtools.mjs /today,/calendar,/list,/finance,/training 2",

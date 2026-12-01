@@ -74,6 +74,7 @@ async function migrate(from: number) {
 /** 17.09: полноценный учёт начинается с сентября — июль/август из Excel убираем, сентябрь берём из выписки Т-Банка, остатки счетов — на 17.09. Идемпотентно. */
 export async function applyBankSeptember() {
   const { default: bank } = await import("@/data/finance/bank-2026-09.json");
+  if ("disabled" in bank && bank.disabled === true) return;
   const b = bank as unknown as BankSeed;
   const now = new Date().toISOString();
   await db.transaction("rw", [db.transactions, db.budgetPlans, db.finCategories, db.finSettings], async () => {

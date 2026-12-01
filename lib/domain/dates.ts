@@ -1,5 +1,5 @@
 // Даты в часовом поясе пользователя (Europe/Moscow по профилю). Внутри домена — ISO-строки.
-import { TZDate } from "@date-fns/tz";
+import { TZDate, tz } from "@date-fns/tz";
 import { addDays, differenceInCalendarDays, format, parseISO, startOfWeek } from "date-fns";
 import { ru } from "date-fns/locale";
 import type { ISODate, HHMM } from "@/lib/db/types";
@@ -9,7 +9,7 @@ export const TZ = "Europe/Moscow";
 export const nowTZ = (now: Date = new Date()) => new TZDate(now, TZ);
 export const toISODate = (d: Date): ISODate => format(d, "yyyy-MM-dd");
 export const todayISO = (now: Date = new Date()): ISODate => toISODate(nowTZ(now));
-export const fromISODate = (d: ISODate) => new TZDate(parseISO(d), TZ);
+export const fromISODate = (d: ISODate) => parseISO(d, { in: tz(TZ) });
 export const addISODays = (d: ISODate, n: number): ISODate => toISODate(addDays(fromISODate(d), n));
 export const daysBetween = (a: ISODate, b: ISODate) => differenceInCalendarDays(fromISODate(b), fromISODate(a));
 /** Понедельник недели, содержащей дату (ISO-неделя). */
