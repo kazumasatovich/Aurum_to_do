@@ -13,11 +13,11 @@ export function Surface({ variant = "solid", className, ...rest }: HTMLAttribute
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
 export function Button({ variant = "secondary", size = "md", className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: "sm" | "md" }) {
-  const base = "inline-flex items-center gap-2 rounded-md font-medium transition-[background,transform,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:translate-y-px disabled:opacity-50 disabled:pointer-events-none";
+  const base = "aurum-button inline-flex items-center justify-center gap-2 rounded-md font-medium disabled:opacity-50 disabled:pointer-events-none";
   const sizes = size === "sm" ? "h-8 px-3 text-sm" : "h-9 px-4 text-sm";
   const variants: Record<BtnVariant, string> = {
-    primary: "bg-accent text-accent-fg hover:bg-accent-hover shadow-1 hover:shadow-2",
-    secondary: "bg-surface-2 text-text border border-border-strong hover:bg-surface-3",
+    primary: "bg-accent text-accent-fg hover:bg-accent-hover shadow-1",
+    secondary: "bg-surface-1 text-text border border-border-strong hover:bg-surface-2 hover:border-text-subtle",
     ghost: "text-text-muted hover:text-text hover:bg-surface-2",
     danger: "bg-danger-bg text-danger-fg hover:brightness-110",
   };

@@ -7,7 +7,7 @@ import { IconAvatar } from "@/components/ui/Avatar";
 import { MobileNav, useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
 import { Rail } from "@/components/shell/Rail";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
-import { useDbReady } from "@/lib/db/hooks";
+import { useDbReady, useSportEnabled } from "@/lib/db/hooks";
 import type { TrainingSession, TrainingSet, TrainingSettings } from "@/lib/db/types";
 import { MESOCYCLE_WEEKS, weekPlan, type WeekPlan } from "@/lib/training/data/mesocycle";
 import { buildHistory } from "@/lib/training/history";
@@ -28,13 +28,20 @@ const TrainingCtx = createContext<Ctx | null>(null);
 export const useTraining = () => { const c = useContext(TrainingCtx); if (!c) throw new Error("useTraining outside TrainingShell"); return c; };
 
 export function TrainingShell({ children }: { children: ReactNode }) {
+  const enabled = useSportEnabled();
+  useTheme();
+  if (enabled === undefined) return null;
+  if (!enabled) return <main className="mx-auto max-w-lg space-y-3 p-6"><h1 className="text-xl font-semibold">Спорт скрыт</h1><Link className="text-accent-text underline" href="/settings">Настройки → Оформление и разделы</Link></main>;
+  return <EnabledTrainingShell>{children}</EnabledTrainingShell>;
+}
+
+function EnabledTrainingShell({ children }: { children: ReactNode }) {
   const ready = useDbReady();
   const path = usePathname();
   const router = useRouter();
   const settings = useTrainingSettings();
   const sessions = useSessions();
   const sets = useSets();
-  useTheme();
   const week = currentWeek(settings, sessions);
   useNavHotkeys();
   const ctx = useMemo<Ctx>(() => ({ ready, settings, sessions, sets, week, plan: weekPlan(week), toNextWeek: sessionsToNextWeek(settings, sessions), history: buildHistory(sessions, sets) }), [ready, settings, sessions, sets, week]);

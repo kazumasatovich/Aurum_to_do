@@ -47,6 +47,9 @@ export function useImageCovers(taskIds: string[]) {
   }, [key]);
 }
 
+export const SPORT_SETTING = "ui.showSport";
+export const useSportEnabled = () => useLiveQuery(async () => (await db.settings.get(SPORT_SETTING))?.value === true, []);
+
 /** Произвольная настройка из таблицы settings (JSON-значение) с дефолтом. */
 export function useSetting<T>(key: string, fallback: T): T {
   const row = useLiveQuery(() => db.settings.get(key), [key]);

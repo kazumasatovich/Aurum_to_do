@@ -20,7 +20,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: saved?.width ?? 1280, height: saved?.height ?? 820, x: saved?.x, y: saved?.y,
     minWidth: 360, minHeight: 560,
-    title: "Aurum", backgroundColor: "#000000", autoHideMenuBar: true, show: false,
+    title: "Aurum", backgroundColor: "#100F15", autoHideMenuBar: true, show: false,
     ...(isMac ? {} : { icon: path.join(__dirname, "build", "icon.ico") }),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, additionalArguments: [`--aurum-version=${app.getVersion()}`] },
   });

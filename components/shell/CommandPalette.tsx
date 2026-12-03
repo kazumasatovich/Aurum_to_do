@@ -5,7 +5,7 @@ import { BookHeart, Bot, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search,
 import { startFocus } from "@/lib/focus/store";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
-import { useTasks } from "@/lib/db/hooks";
+import { useTasks, useSportEnabled } from "@/lib/db/hooks";
 import { deadlineLabel } from "@/lib/domain/tasks";
 import { todayISO } from "@/lib/domain/dates";
 
@@ -17,6 +17,7 @@ export function CommandPalette() {
   const path = usePathname();
   const { theme, toggle } = useTheme();
   const tasks = useTasks();
+  const sport = useSportEnabled();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
@@ -53,9 +54,9 @@ export function CommandPalette() {
     const found = needle.length >= 2
       ? tasks.filter((t) => !t.parentId && t.status !== "done" && t.title.toLowerCase().includes(needle)).slice(0, 8).map<Item>((t) => ({ id: `task:${t.id}`, label: t.title, hint: t.due ? deadlineLabel(t.due.date, today) : undefined, icon: ListChecks, run: go(`/list?open=${t.id}`), group: "Задачи" }))
       : [];
-    const filtered = needle ? base.filter((b) => b.label.toLowerCase().includes(needle)) : base;
+    const filtered = base.filter(b => (sport || b.id !== "training") && b.label.toLowerCase().includes(needle));
     return [...filtered, ...found];
-  }, [q, tasks, router, path, theme, toggle, today]);
+  }, [q, tasks, router, path, theme, toggle, today, sport]);
 
   if (!open) return null;
   const groups = [...new Set(items.map((i) => i.group))];

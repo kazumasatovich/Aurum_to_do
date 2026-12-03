@@ -6,8 +6,8 @@ import { CATEGORY_COLORS, CategoryPicker } from "@/components/tasks/CategoryPick
 import { ImportSchedule } from "@/components/settings/ImportSchedule";
 import { DataTools } from "@/components/settings/DataTools";
 import { Notifications } from "@/components/settings/Notifications";
-import { deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from "@/lib/db/actions";
-import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
+import { putSetting, deleteCategory, setCourseEnabled, setRuleEnabled, updateCategory } from "@/lib/db/actions";
+import { SPORT_SETTING, useSportEnabled, useAttendance, useCategories, useClassRules, useCourses, useDbReady, useSemester, useTasks } from "@/lib/db/hooks";
 import { useTheme, type ThemePref } from "@/components/shell/Sidebar";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { IconAvatar } from "@/components/ui/Avatar";
@@ -24,7 +24,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
       className={cx("relative h-5 w-9 shrink-0 rounded-pill border transition-colors", on ? "border-accent bg-accent" : "border-border-strong bg-surface-3")}>
-      <span className={cx("absolute top-0.5 size-3.5 rounded-full bg-bg-1 transition-transform", on ? "left-0.5 translate-x-4" : "left-0.5")} />
+      <span className={cx("absolute left-0.5 top-0.5 size-3.5 rounded-full transition-transform duration-150 ease-out", on ? "translate-x-4 bg-accent-fg" : "bg-text-muted")} />
     </button>
   );
 }
@@ -43,6 +43,7 @@ export function SettingsView() {
   const conflicts = useMemo(() => new Set(conflictGroups(rules.filter((r) => r.enabled)).flat().map((r) => r.id)), [rules]);
   const byCourse = useMemo(() => { const m = new Map<string, ClassRule[]>(); for (const r of rules) m.set(r.courseCode, [...(m.get(r.courseCode) ?? []), r]); return m; }, [rules]);
   const usage = useMemo(() => { const m = new Map<string, number>(); for (const t of tasks) if (t.categoryId) m.set(t.categoryId, (m.get(t.categoryId) ?? 0) + 1); return m; }, [tasks]);
+  const sport = useSportEnabled() === true;
   const { pref, setPref } = useTheme();
   const today = todayISO();
   const attendance = useAttendance(semester?.start ?? today, today);
@@ -61,7 +62,7 @@ export function SettingsView() {
   const enabledRules = rules.filter((r) => r.enabled).length;
   const SECTIONS: { key: SectionKey; label: string; hint: string; icon: LucideIcon }[] = [
     { key: "courses", label: "Предметы и потоки", hint: `${courses.filter((c) => c.enabled).length} из ${courses.length} · ${enabledRules} пар в неделю`, icon: GraduationCap },
-    { key: "theme", label: "Тема", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", icon: Palette },
+    { key: "theme", label: "Оформление и разделы", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", icon: Palette },
     { key: "import", label: "Импорт расписания", hint: ".ics ЛЭТИ, выбор потока", icon: Download },
     { key: "notify", label: "Напоминания", hint: "уведомления браузера", icon: Bell },
     { key: "categories", label: "Категории", hint: `${categories.length} категорий`, icon: Tags },
@@ -123,7 +124,8 @@ export function SettingsView() {
       </section>}
 
       {section === "theme" && <section aria-labelledby="theme-h" className="space-y-3">
-        <h2 id="theme-h" className="font-display text-xl font-semibold">Тема</h2>
+        <h2 id="theme-h" className="font-display text-xl font-semibold">Оформление и разделы</h2>
+        <div className="surface flex items-center justify-between gap-4 px-4 py-3"><div><strong>Спорт</strong><p className="text-sm text-text-muted">Раздел тренировок и занятия в календаре</p></div><Toggle on={sport} label="Показывать раздел Спорт" onChange={value => void putSetting(SPORT_SETTING, value)} /></div>
         <div className="surface flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
           <div role="radiogroup" aria-label="Тема оформления" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5">
             {([["dark", "Тёмная"], ["light", "Светлая"], ["system", "Как в системе"]] as [ThemePref, string][]).map(([v, l]) => (

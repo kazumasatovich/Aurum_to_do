@@ -100,3 +100,27 @@ jobs:
           path: dist/macos
       - name: Install and open the same DMG on Intel
         run: bash scripts/native/check-dmg.sh dist/macos/*.dmg
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Выпустить Aurum ')
+    needs: intel
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Aurum-*
+          path: installers
+          merge-multiple: true
+      - name: Publish verified installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mv "installers/Aurum-Setup-$version.exe" installers/Aurum-Windows-x64.exe
+          mv "installers/Aurum-$version-universal.dmg" installers/Aurum-macOS-universal.dmg
+          gh release create "v$version" installers/*.exe installers/*.dmg --target "$GITHUB_SHA" --latest --title "Aurum $version" --generate-notes

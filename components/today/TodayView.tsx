@@ -143,7 +143,7 @@ export function TodayView() {
     ? <div className="surface h-full min-h-[60dvh]"><TaskDrawer key={open.id} task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} mode="pane" /></div>
     : selectedClass
       ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">{courseMap.get(selectedClass.courseCode)?.title ?? selectedClass.courseCode}</h1><ClassCard occ={selectedClass} state={states[occ.indexOf(selectedClass)]} color={courseMap.get(selectedClass.courseCode)?.color ?? "study"} title={courseMap.get(selectedClass.courseCode)?.title} /><p className="text-sm text-text-muted">Отметь «пойду / не пойду» — пропущенные пары не занимают окно в расписании и считаются в статистике посещаемости (Настройки → предмет).</p><Link href="/calendar" className="text-sm text-accent-text hover:underline">Открыть неделю →</Link></div>
-      : sel?.kind === "workout"
+      : workout && sel?.kind === "workout"
         ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Тренировка</h1><WorkoutCard today={today} windows={windows} /><Link href="/training" className="text-sm text-accent-text hover:underline">Открыть программу →</Link></div>
         : sel?.kind === "habits"
           ? <div className="space-y-4"><h1 className="font-display text-2xl font-bold">Привычки</h1><Habits today={today} /></div>
