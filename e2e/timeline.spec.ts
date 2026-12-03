@@ -1,5 +1,47 @@
 import { expect, test } from "@playwright/test";
 
+test("свой период включает обе границы и сохраняется после перезапуска", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.setFixedTime(new Date("2028-02-29T10:00:00+03:00"));
+  await page.goto("/list");
+  const tab = page.getByRole("tab", { name: "Таймлайн" });
+  await tab.click();
+  const chart = page.getByRole("region", { name: "Таймлайн задач" });
+  const days = chart.locator("time");
+  const choose = chart.getByRole("button", { name: "Свой период" });
+  const form = chart.getByRole("form", { name: "Выбор дат таймлайна" });
+  const start = form.getByLabel("С", { exact: true });
+  const end = form.getByLabel("По", { exact: true });
+  const apply = form.getByRole("button", { name: "Применить" });
+  await chart.getByRole("button", { name: "2 недели" }).click();
+  await expect(days).toHaveCount(14);
+  await choose.click();
+  await start.fill("2027-11-30");
+  await expect(apply).toBeDisabled();
+  await start.fill("2028-02-27");
+  await end.fill("2028-02-26");
+  await expect(apply).toBeDisabled();
+  await end.fill("2028-03-02");
+  await apply.click();
+  await expect(days).toHaveCount(5);
+  await expect(days.first()).toHaveAttribute("datetime", "2028-02-27");
+  await expect(days.last()).toHaveAttribute("datetime", "2028-03-02");
+  await chart.getByRole("button", { name: "До дедлайна" }).click();
+  await expect(days).toHaveCount(5);
+  await chart.getByRole("button", { name: "Следующий период" }).click();
+  await expect(days.first()).toHaveAttribute("datetime", "2028-03-03");
+  await page.reload();
+  await tab.click();
+  await expect(choose).toHaveAttribute("aria-pressed", "true");
+  await expect(days.first()).toHaveAttribute("datetime", "2028-02-27");
+  await choose.click();
+  await start.fill("2028-03-02");
+  await apply.click();
+  await expect(days).toHaveCount(1);
+  await chart.getByRole("button", { name: "Сегодня", exact: true }).click();
+  await expect(days.first()).toHaveAttribute("datetime", "2028-02-29");
+});
+
 test("период, однодневная отметка и дедлайн в двух масштабах", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.setFixedTime(new Date("2026-12-01T10:00:00+03:00"));

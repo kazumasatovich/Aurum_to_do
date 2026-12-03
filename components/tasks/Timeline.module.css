@@ -18,10 +18,14 @@
 .period h2::first-letter { text-transform: uppercase; }
 .controls { flex-wrap: wrap; gap: .6rem; }
 .nav { gap: .2rem; }
-.segment { padding: 3px; border: 1px solid var(--color-border); background: var(--color-bg-1); border-radius: 999px; }
+.segment { max-width: 100%; flex-wrap: wrap; padding: 3px; border: 1px solid var(--color-border); background: var(--color-bg-1); border-radius: 1.15rem; }
 .segment button, .modes button { font-size: .79rem; font-weight: 550; color: var(--color-text-muted); cursor: pointer; }
-.segment button { border-radius: 999px; padding: .3rem .65rem; }
+.segment button { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .3rem .65rem; white-space: nowrap; }
 .segment button[aria-pressed=true] { color: var(--color-text); background: var(--color-surface-3); box-shadow: var(--shadow-1); }
+.rangeForm { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: 0 1rem .5rem; }
+.rangeForm label { display: grid; gap: .25rem; font-size: .75rem; color: var(--color-text-muted); }
+.rangeForm input { min-width: 0; height: 2rem; padding: 0 .45rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-text); font-variant-numeric: tabular-nums; }
+.rangeForm p { flex-basis: 100%; color: var(--color-danger-fg); font-size: .78rem; }
 .modes { gap: 1.25rem; padding: 0 1rem; border-bottom: 1px solid var(--color-border); }
 .modes button { padding: .55rem 0; border-bottom: 2px solid transparent; }
 .modes button[aria-pressed=true] { color: var(--color-text); border-color: var(--color-nebula-fg); }

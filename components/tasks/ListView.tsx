@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { SelectTask, TaskSelectionBar, useTaskSelection } from "@/components/tasks/TaskSelection";
-import { taskOnDay, type TimelineMode } from "@/lib/domain/task-calendar";
+import { readTimelineScale, taskOnDay, type TimelineMode, type TimelineScale } from "@/lib/domain/task-calendar";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
-import { Timeline, type TimelineScale } from "@/components/tasks/Timeline";
+import { Timeline } from "@/components/tasks/Timeline";
 import { EisenhowerMatrix } from "@/components/tasks/Matrix";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
@@ -44,12 +44,12 @@ export function ListView() {
   const [timelineMode, setTimelineMode] = useState<TimelineMode>("period");
   const [timelineAnchor, setTimelineAnchor] = useState<string | null>(null);
   const [timelineScale, setTimelineScale] = useState<TimelineScale>(() => {
-    try { return window.localStorage.getItem("aurum.timeline-scale") === "week" ? "week" : "month"; }
+    try { return readTimelineScale(window.localStorage.getItem("aurum.timeline-scale"), today); }
     catch { return "month"; }
   });
   const changeTimelineScale = (scale: TimelineScale) => {
     setTimelineScale(scale);
-    try { window.localStorage.setItem("aurum.timeline-scale", scale); } catch {}
+    try { window.localStorage.setItem("aurum.timeline-scale", typeof scale === "string" ? scale : JSON.stringify(scale)); } catch {}
   };
   const [mobileOverview, setMobileOverview] = useState(false);
   const [adding, setAdding] = useState(false);
