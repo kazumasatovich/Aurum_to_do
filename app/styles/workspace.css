@@ -1,0 +1,48 @@
+/* Keep compact navigation in split-screen windows. */
+.rail-brand { display: flex; align-items: center; gap: .65rem; margin: .25rem 0 1.1rem; }
+.rail-brand span { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: .65rem .65rem .2rem .65rem; background: var(--color-accent); color: var(--color-accent-fg); font: bold 1.25rem Georgia, serif; }
+.rail-brand strong { display: none; }
+.rail .rail-item { position: relative; }
+.rail .rail-badge { top: .1rem; right: .15rem; }
+@media (min-width: 1200px) {
+  .app-shell { --rail-w: 10.6rem; --list-w: clamp(18rem, 23vw, 23rem); }
+  .rail { padding: 1.25rem .65rem .8rem; }
+  .rail-brand { align-self: stretch; margin-left: .5rem; }
+  .rail-brand strong { display: block; font-size: 1.3rem; letter-spacing: -.05em; }
+  .rail .rail-item { flex-direction: row; gap: .65rem; text-align: left; min-height: 2.65rem; padding: .5rem .65rem; font-size: .88rem; }
+  .rail .rail-badge { position: static; margin-left: auto; background: var(--color-surface-3); color: var(--color-text); }
+  .rail-item--active { box-shadow: inset 2px 0 var(--color-accent); }
+  .rail nav a[href="/training"] { margin-top: 1rem; }
+}
+.list-pane .pane-header { padding: 1rem .95rem .8rem; }
+.list-pane .pane-search { border-radius: .55rem; }
+.list-pane .row--active { background: var(--color-accent-soft); color: var(--color-text); box-shadow: inset 2px 0 var(--color-accent); }
+.list-pane .row--active .row-preview { color: var(--color-text-muted) !important; }
+.list-pane .row--active :is(.text-text-subtle,.text-text-muted,.text-danger-fg,.text-plasma-fg,.text-accent-text,.text-ok-fg) { color: var(--color-accent-text) !important; }
+.content-pane::before { opacity: .32; }
+[data-theme="light"] .content-pane::before { opacity: .12; }
+.tasks-heading { padding-top: .75rem; }
+.tasks-heading h1, .hero.day-heading h1 { font-family: var(--font-display); font-size: clamp(1.75rem, 2.6vw, 2.8rem); line-height: 1.1; font-weight: 650; letter-spacing: -.045em; }
+.tasks-heading p { color: var(--color-text-muted); margin-top: .45rem; font-size: .9rem; }
+.task-views { display: flex; gap: 1.5rem; margin-top: 1.35rem; border-bottom: 1px solid var(--color-border-strong); }
+.task-views button { padding: .45rem 0 .65rem; color: var(--color-text-muted); border-bottom: 2px solid transparent; }
+.task-views button[aria-selected=true] { border-color: var(--color-accent); color: var(--color-text); font-weight: 600; }
+.metric-strip { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .8rem 0; padding-block: 1rem; border-block: 1px solid var(--color-border); background: var(--color-bg-1); }
+.metric-strip > div { padding-inline: clamp(.6rem,1.3vw,1.4rem); border-inline-start: 1px solid var(--color-border); }
+.metric-strip > div:first-child { border: 0; }
+.metric-strip dt { font-size: .78rem; color: var(--color-text-muted); }
+.metric-strip dd { margin-top: .2rem; font-size: clamp(1.4rem,2.1vw,2rem); font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing: -.035em; }
+.hero.day-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; padding: clamp(1rem,2.4vw,2rem); }
+.day-heading > div { flex: 1 1 16rem; }
+.day-heading h1 { margin-block: .45rem; }
+.week-preview { align-self: flex-end; display: grid; grid-template-columns: repeat(7,1fr); gap: .15rem; padding: .4rem; border-radius: .7rem; background: var(--color-bg-1); border: 1px solid var(--color-border-strong); }
+.week-preview time { display: grid; justify-items: center; align-content: center; min-width: 1.8rem; padding: .3rem .1rem; border-radius: .4rem; }
+.week-preview small { font-size: .66rem; color: var(--color-text-muted); }
+.week-preview strong { font-size: .91rem; font-variant-numeric: tabular-nums; }
+.week-preview [aria-current=date] { background: var(--color-accent); color: var(--color-accent-fg); }
+.week-preview [aria-current=date] small { color: inherit; }
+.week-preview:hover { border-color: var(--color-accent); }
+@media (max-width: 960px) {
+  .metric-strip { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .metric-strip > div:nth-child(3) { border: 0; }
+}

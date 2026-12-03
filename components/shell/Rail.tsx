@@ -40,17 +40,17 @@ export function Rail() {
   const openPalette = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
   return (
     <aside className="rail hidden md:flex" aria-label="Разделы">
-      <Link href="/today" className="mb-2 grid size-10 place-items-center rounded-md bg-accent font-display text-sm font-bold text-accent-fg shadow-glow" aria-label="Aurum — Мой день">Au</Link>
+      <Link href="/today" className="rail-brand" aria-label="Aurum — Мой день"><span>Au</span><strong>Aurum</strong></Link>
       <nav className="flex w-full flex-1 flex-col gap-0.5">
         {RAIL_NAV.map(({ href, label, key, icon: Icon }) => {
           const active = path?.startsWith(href);
           const badge = badges[href];
           const cls = cx("rail-item", active && "rail-item--active");
-          const inner = (<><span className="relative"><Icon className="size-[22px]" aria-hidden />{badge ? <span className="rail-badge" aria-label={`${badge}`}>{badge > 99 ? "99+" : badge}</span> : null}</span><span className="rail-label">{label}</span></>);
+          const inner = (<><Icon className="size-5 shrink-0" aria-hidden /><span className="rail-label">{label}</span>{badge ? <span className="rail-badge" aria-label={`${badge}`}>{badge > 99 ? "99+" : badge}</span> : null}</>);
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cls} title={`${label} · G ${key}`}>{inner}</Link>;
         })}
       </nav>
-      <button type="button" onClick={openPalette} className="rail-item" title="Поиск и команды · Ctrl K"><Search className="size-[22px]" aria-hidden /><span className="rail-label">Поиск</span></button>
+      <button type="button" onClick={openPalette} className="rail-item" title="Поиск и команды"><Search className="size-[22px]" aria-hidden /><span className="rail-label">Поиск</span></button>
       <button type="button" onClick={toggle} className="rail-item" aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>{theme === "dark" ? <SunMedium className="size-[22px]" aria-hidden /> : <Moon className="size-[22px]" aria-hidden />}<span className="rail-label">Тема</span></button>
     </aside>
   );

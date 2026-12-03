@@ -8,7 +8,7 @@ import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import type { Task } from "@/lib/db/types";
 import { Habits } from "@/components/today/Habits";
-import { Button, KpiTile, cx } from "@/components/ui/primitives";
+import { Button, cx } from "@/components/ui/primitives";
 import { useDbReady, useTodayBundle } from "@/lib/db/hooks";
 import { currentMinutes, fmtDay, hhmmToMinutes, todayISO, addISODays, mondayOf } from "@/lib/domain/dates";
 import { expandRules, freeWindows, weekParity } from "@/lib/domain/schedule";
@@ -17,8 +17,7 @@ import { WorkoutCard } from "@/components/today/WorkoutCard";
 import { Hero } from "@/components/shell/Hero";
 import { FocusStats } from "@/components/focus/FocusStats";
 import { Review } from "@/components/today/Review";
-import { Orbital } from "@/components/three/Orbital";
-import { Tilt } from "@/components/three/Tilt";
+import { MetricStrip } from "@/components/ui/MetricStrip";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { CatAvatar, IconAvatar } from "@/components/ui/Avatar";
 import { usePlannedWorkouts } from "@/lib/training/store";
@@ -94,7 +93,14 @@ export function TodayView() {
 
   const dateTitle = (() => { const d = fmtDay(today, "EEEE, d MMMM"); return d[0].toUpperCase() + d.slice(1); })();
   const hero = (
-    <Hero art={<Orbital size={148} className="hidden sm:block" />}>
+    <Hero className="day-heading" art={mounted && <Link href="/calendar" className="week-preview" aria-label="Открыть календарь на текущей неделе">
+      {Array.from({ length: 7 }, (_, index) => {
+        const date = addISODays(mondayOf(today), index);
+        return <time key={date} dateTime={date} aria-current={date === today ? "date" : undefined}>
+          <small>{fmtDay(date, "EEEEEE")}</small><strong>{fmtDay(date, "d")}</strong>
+        </time>;
+      })}
+    </Link>}>
       <p className="text-sm text-text-muted">{mounted ? `${greeting}, Вячеслав` : "Aurum"}</p>
       <h1 className="font-display text-2xl font-bold md:text-3xl">{mounted ? dateTitle : "Мой день"}</h1>
       <p className="mt-1 text-sm text-text-muted">{ready ? `${semester?.parityLabels[String(parity) as "1" | "2"] ?? ""} · ${occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · ${focus.length} ${focus.length === 1 ? "дедлайн" : "дедлайнов"} на неделе` : "Расписание, дедлайны и привычки — загружаем…"}</p>
@@ -109,12 +115,12 @@ export function TodayView() {
       {ready && <Review today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />}
       {!ready ? <div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div> : (
         <>
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Показатели">
-            <Tilt><KpiTile label="Всего дел" value={summary.total} hint="цели + задачи" /></Tilt>
-            <Tilt><KpiTile label="Выполнено" value={`${summary.done} / ${summary.total}`} hint="закрытых дел" gold={summary.done > 0 && summary.done === summary.total} /></Tilt>
-            <Tilt><KpiTile label="Средний прогресс" value={`${Math.round(summary.avgProgress * 100)}%`} hint="доля закрытых подзадач" /></Tilt>
-            <Tilt><KpiTile label="Просрочено" value={summary.overdue} hint={summary.overdue ? "требует внимания сегодня" : "всё в срок"} className={summary.overdue ? "border-danger-fg/40" : undefined} /></Tilt>
-          </section>
+          <MetricStrip items={[
+            { label: "Всего дел", value: summary.total },
+            { label: "Выполнено", value: summary.done },
+            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%" },
+            { label: "Просрочено", value: summary.overdue, urgent: summary.overdue > 0 },
+          ]} />
           {windows.length > 0 && (
             <div className="surface flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-sm">
               <Sparkles className="size-4 text-comet-fg" aria-hidden />
