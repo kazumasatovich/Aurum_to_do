@@ -8,11 +8,10 @@ import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Timeline } from "@/components/tasks/Timeline";
 import { EisenhowerMatrix } from "@/components/tasks/Matrix";
-import { Hero } from "@/components/shell/Hero";
+import { MetricStrip } from "@/components/ui/MetricStrip";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
-import { Orbital } from "@/components/three/Orbital";
 import { CatAvatar } from "@/components/ui/Avatar";
-import { Button, DeadlineBadge, EmptyState, KpiTile, ProgressRing, cx } from "@/components/ui/primitives";
+import { Button, DeadlineBadge, EmptyState, ProgressRing, cx } from "@/components/ui/primitives";
 import { useCategories, useDbReady, useTasks } from "@/lib/db/hooks";
 import { fmtDay, todayISO } from "@/lib/domain/dates";
 import { deadlineLabel, deadlineTone, taskProgress, tasksSummary } from "@/lib/domain/tasks";
@@ -133,21 +132,21 @@ export function ListView() {
 
   const overview = (
     <div className="space-y-4">
-      <Hero art={<Orbital size={140} className="hidden sm:block" />}>
-        <h1 className="font-display text-2xl font-bold md:text-3xl">Дела</h1>
-        <p className="text-sm text-text-muted">{ready ? [`${summary.total} дел`, `выполнено ${summary.done}`, mode !== "timeline" && `средний прогресс ${Math.round(summary.avgProgress * 100)}%`, `просрочено ${summary.overdue}`].filter(Boolean).join(" · ") : "Цели, задачи и подзадачи — загружаем…"}</p>
-        <div role="tablist" className="mt-3 inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
-          {(["overview", "matrix", "timeline"] as Mode[]).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cx("rounded-pill px-3 py-1 font-medium", mode === m ? "bg-accent text-accent-fg" : "text-text-muted")}>{MODE_LABEL[m]}</button>)}
+      <header className="tasks-heading">
+        <h1>Дела</h1>
+        {ready && <p>{counts.all} открыто · {counts.overdue} просрочено</p>}
+        <div role="tablist" aria-label="Представление дел" className="task-views">
+          {(["overview", "matrix", "timeline"] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
         </div>
-      </Hero>
+      </header>
       {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : mode === "overview" ? (
         <>
-          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Показатели">
-            <KpiTile label="Открыто" value={counts.all} hint="целей и задач" />
-            <KpiTile label="Сегодня" value={counts.today} hint="по плану или в фокусе дня" />
-            <KpiTile label="Просрочено" value={counts.overdue} hint={counts.overdue ? "перенеси или закрой" : "всё в срок"} className={counts.overdue ? "border-danger-fg/40" : undefined} />
-            <KpiTile label="Готово" value={counts.done} hint="за всё время" gold={counts.done > 0 && counts.all === 0} />
-          </section>
+          <MetricStrip items={[
+            { label: "Сегодня", value: counts.today },
+            { label: "Открыто", value: counts.all },
+            { label: "Готово", value: counts.done },
+            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%" },
+          ]} />
           <section className="space-y-2" aria-labelledby="soon-h">
             <h2 id="soon-h" className="font-display text-base font-semibold">Ближайшие дедлайны</h2>
             {tops.filter((t) => t.status !== "done" && t.due).sort((a, b) => a.due!.date.localeCompare(b.due!.date)).slice(0, 6).map((t) => <TaskCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} onOpen={(x) => setOpenId(x.id)} dense />)}
