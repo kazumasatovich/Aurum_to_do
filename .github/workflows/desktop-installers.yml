@@ -56,12 +56,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: static-export
-          path: ${{ runner.temp }}
+          path: .installer-input
       - name: Restore shared static export
         shell: bash
         run: |
           mkdir out
-          tar -xzf "$RUNNER_TEMP/aurum-web.tgz" -C out
+          tar -xzf .installer-input/aurum-web.tgz -C out
       - run: npm run dist:${{ matrix.platform }} -- --skip-web
       - name: Install and open the DMG on Apple Silicon
         if: runner.os == 'macOS'

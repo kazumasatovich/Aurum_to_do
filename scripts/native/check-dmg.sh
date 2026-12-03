@@ -15,7 +15,7 @@ hdiutil detach "$volume"
 trap 'rm -rf "$scratch"' EXIT
 
 bundle="$scratch/Aurum.app"
-lipo -verify_arch arm64 x86_64 "$bundle/Contents/MacOS/Aurum"
+lipo "$bundle/Contents/MacOS/Aurum" -verify_arch arm64 x86_64
 codesign --verify --deep --strict --verbose=2 "$bundle"
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist")" = ru.aurum.planner
 /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$bundle/Contents/Info.plist"

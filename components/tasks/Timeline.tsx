@@ -7,6 +7,8 @@ import { addISODays, daysBetween, fmtDay, fromISODate, mondayOf, monthKey, toISO
 import { earliestTimelineDay, timelineSpan, type TimelineMode, type TimelinePreset, type TimelineRange, type TimelineScale } from "@/lib/domain/task-calendar";
 import styles from "./Timeline.module.css";
 
+export type { TimelineScale } from "@/lib/domain/task-calendar";
+
 interface TimelineProps {
   tasks: Task[];
   catMap: Map<string, Category>;
