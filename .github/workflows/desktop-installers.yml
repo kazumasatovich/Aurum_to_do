@@ -67,10 +67,19 @@ jobs:
           mkdir out
           tar -xzf .installer-input/aurum-web.tgz -C out
       - run: npm run dist:${{ matrix.platform }} -- --skip-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aurum-${{ matrix.platform }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
       - name: Install and open the DMG on Apple Silicon
+        timeout-minutes: 5
         if: runner.os == 'macOS'
         run: bash scripts/native/check-dmg.sh dist/macos/*.dmg
       - name: Install and open the Windows application
+        timeout-minutes: 5
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -79,13 +88,6 @@ jobs:
           $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S", "/D=$destination" -Wait -PassThru -WindowStyle Hidden
           if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
           node scripts/native/check-installed.mjs (Join-Path $destination "Aurum.exe")
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Aurum-${{ matrix.platform }}
-          path: ${{ matrix.installer }}
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
 
   intel:
     needs: package
