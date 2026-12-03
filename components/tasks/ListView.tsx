@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { SelectTask, TaskSelectionBar, useTaskSelection } from "@/components/tasks/TaskSelection";
-import { taskOnDay } from "@/lib/domain/task-calendar";
+import { taskOnDay, type TimelineMode } from "@/lib/domain/task-calendar";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
-import { Timeline } from "@/components/tasks/Timeline";
+import { Timeline, type TimelineScale } from "@/components/tasks/Timeline";
 import { EisenhowerMatrix } from "@/components/tasks/Matrix";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
@@ -25,13 +25,33 @@ const MODE_LABEL: Record<Mode, string> = { overview: "Обзор", matrix: "Ма
 /** Список: слева лента задач (поиск, фильтры, строки как чаты), справа — выбранная задача или обзор (матрица / таймлайн). */
 export function ListView() {
   const ready = useDbReady();
-  const today = todayISO();
+  const [today, setToday] = useState(() => todayISO());
+  useEffect(() => {
+    const refresh = () => setToday(todayISO());
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const selection = useTaskSelection();
   const tasks = useTasks();
   const categories = useCategories();
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [mode, setMode] = useState<Mode>("overview");
+  const [timelineMode, setTimelineMode] = useState<TimelineMode>("period");
+  const [timelineAnchor, setTimelineAnchor] = useState<string | null>(null);
+  const [timelineScale, setTimelineScale] = useState<TimelineScale>(() => {
+    try { return window.localStorage.getItem("aurum.timeline-scale") === "week" ? "week" : "month"; }
+    catch { return "month"; }
+  });
+  const changeTimelineScale = (scale: TimelineScale) => {
+    setTimelineScale(scale);
+    try { window.localStorage.setItem("aurum.timeline-scale", scale); } catch {}
+  };
+  const [mobileOverview, setMobileOverview] = useState(false);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -82,6 +102,7 @@ export function ListView() {
   const list = (
     <>
       <PaneHeader title="Список" subtitle={ready ? `${counts.all} открытых · просрочено ${counts.overdue}` : "загружаем…"} actions={<Button variant="primary" size="sm" onClick={() => setAdding(true)} disabled={!ready} aria-label="Новое дело (N)"><Plus className="size-4" /></Button>}>
+        <button type="button" className="self-start rounded-pill bg-surface-2 px-3 py-1.5 text-xs font-medium md:hidden" onClick={() => { setMode("timeline"); setMobileOverview(true); }}>Таймлайн</button>
         <label className="pane-search"><Search className="size-4 shrink-0" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (selection.ids) selection.setIds([]); }} placeholder="Поиск по делам" aria-label="Поиск по делам" /></label>
         <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Фильтр">
           {FILTERS.map((f) => <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => { setFilter(f.key); if (selection.ids) selection.setIds([]); }} className={cx("shrink-0 rounded-pill px-2.5 py-1 text-xs font-medium", filter === f.key ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{f.label}{counts[f.key] ? <span className="ml-1 tnum opacity-80">{counts[f.key]}</span> : null}</button>)}
@@ -114,7 +135,7 @@ export function ListView() {
     <div className="space-y-4">
       <Hero art={<Orbital size={140} className="hidden sm:block" />}>
         <h1 className="font-display text-2xl font-bold md:text-3xl">Дела</h1>
-        <p className="text-sm text-text-muted">{ready ? `${summary.total} дел · выполнено ${summary.done} · средний прогресс ${Math.round(summary.avgProgress * 100)}% · просрочено ${summary.overdue}` : "Цели, задачи и подзадачи — загружаем…"}</p>
+        <p className="text-sm text-text-muted">{ready ? [`${summary.total} дел`, `выполнено ${summary.done}`, mode !== "timeline" && `средний прогресс ${Math.round(summary.avgProgress * 100)}%`, `просрочено ${summary.overdue}`].filter(Boolean).join(" · ") : "Цели, задачи и подзадачи — загружаем…"}</p>
         <div role="tablist" className="mt-3 inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
           {(["overview", "matrix", "timeline"] as Mode[]).map((m) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cx("rounded-pill px-3 py-1 font-medium", mode === m ? "bg-accent text-accent-fg" : "text-text-muted")}>{MODE_LABEL[m]}</button>)}
         </div>
@@ -134,7 +155,8 @@ export function ListView() {
           </section>
         </>
       ) : mode === "timeline" ? (
-        <Timeline tasks={tasks.filter((t) => t.status !== "done" || t.parentId)} catMap={catMap} today={today} onOpen={(x) => setOpenId(x.id)} />
+        <Timeline tasks={tasks} catMap={catMap} today={today} mode={timelineMode} onMode={setTimelineMode}
+          scale={timelineScale} onScale={changeTimelineScale} anchor={timelineAnchor} onAnchor={setTimelineAnchor} onOpen={(x) => setOpenId(x.id)} />
       ) : (
         <EisenhowerMatrix tasks={tops} catMap={catMap} today={today} onOpen={(x) => setOpenId(x.id)} />
       )}
@@ -143,7 +165,7 @@ export function ListView() {
 
   return (
     <>
-      <TwoPane list={list} showDetail={open !== null} onBack={() => setOpenId(null)}>
+      <TwoPane list={list} showDetail={open !== null || mobileOverview} onBack={() => open ? setOpenId(null) : setMobileOverview(false)}>
         {open ? <div className="surface h-full min-h-[60dvh]"><TaskDrawer key={open.id} task={open} all={tasks} categories={categories} today={today} onClose={() => setOpenId(null)} mode="pane" /></div> : overview}
       </TwoPane>
       {adding && <QuickAdd onClose={() => setAdding(false)} categories={categories} today={today} />}

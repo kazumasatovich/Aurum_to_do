@@ -1,6 +1,22 @@
 import type { ISODate, Task } from "@/lib/db/types";
 import { addISODays, daysBetween } from "./dates";
 
+export type TimelineMode = "period" | "deadline";
+
+/** Inclusive calendar dates. A recurrence anchor is not the start of the current occurrence. */
+export function timelineSpan(task: Task, mode: TimelineMode, today: ISODate) {
+  const due = task.due?.date;
+  if (mode === "deadline") {
+    if (!due) return null;
+    return due < today ? { start: due, end: today } : { start: today, end: due };
+  }
+  const plannerStart = !task.rrule ? task.start : undefined;
+  const end = due ?? task.slot?.start.slice(0, 10) ?? plannerStart ?? task.focusDate;
+  if (!end) return null;
+  const start = task.periodStart ?? plannerStart ?? end;
+  return { start: start < end ? start : end, end };
+}
+
 export function taskOnDay(task: Task, date: ISODate) {
   return task.focusDate === date || task.slot?.start.slice(0, 10) === date ||
     (!!task.due && (task.periodStart ?? task.due.date) <= date && date <= task.due.date);
