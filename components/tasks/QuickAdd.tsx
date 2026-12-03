@@ -30,6 +30,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const [text, setText] = useState("");
   const [categoryId, setCategoryId] = useState<string | undefined>(defaultCategoryId);
   const [due, setDue] = useState<string | undefined>(defaultDue);
+  const [periodStart, setPeriodStart] = useState("");
   const [time, setTime] = useState("");
   const [priority, setPriority] = useState<Priority | null>(null);
   const [kind, setKind] = useState<"task" | "goal">("task");
@@ -73,12 +74,14 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const effRrule = touched.rrule ? rruleRaw : (parsed.rrule ? (presetKey(parseRRule(parsed.rrule)) || "custom") : rruleRaw);
   const ruleObj = effRrule === "custom" ? parseRRule(parsed.rrule) : (RRULE_PRESETS.find((p) => p.key === effRrule)?.make(effDue) ?? null);
   const title = parsed.title;
+  const periodError = periodStart && (!effDue ? "Выбери последний день периода." : periodStart > effDue ? "Конец периода должен быть в день начала или позже." : "");
 
   const submit = async () => {
-    if (!title) return;
+    if (!title || periodError) return;
     const parent = await createTask({
       title, kind, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
       tags: parsed.tags.filter((t) => !catByTag.has(t)),
+      periodStart: periodStart || undefined,
       due: effDue ? { date: effDue, time: effTime || undefined } : undefined,
       rrule: ruleObj ? formatRRule(ruleObj) : undefined, start: ruleObj ? (effDue ?? today) : undefined,
     });
@@ -106,9 +109,13 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
         {/* Дедлайн: встроенный календарь + время */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="caps text-text-muted"><CalendarDays className="mr-1 inline size-3.5" aria-hidden />Дедлайн</span>
+            <span className="caps text-text-muted"><CalendarDays className="mr-1 inline size-3.5" aria-hidden />{periodStart ? "Конец периода" : "Дедлайн"}</span>
             <button type="button" onClick={() => setShowCal(!showCal)} className="text-[11px] text-text-subtle hover:text-text md:hidden">{showCal ? "свернуть" : "календарь"}</button>
           </div>
+          <label className="flex items-center justify-between gap-2 text-xs text-text-muted">Начало периода
+            <input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} className="rounded-md border border-border bg-surface-1 px-2 py-1 text-text" />
+          </label>
+          {periodError && <p role="alert" className="text-xs text-danger-fg">{periodError}</p>}
           <div className="flex flex-wrap gap-1">{quick("Сегодня", today)}{quick("Завтра", addISODays(today, 1))}{quick("Пн", nextMonday)}{quick("Без даты", undefined)}</div>
           {showCal && <MiniCalendar value={effDue} today={today} compact onChange={(d) => { setDue(d); setTouched((t) => ({ ...t, due: true })); }} />}
           <div className="flex items-center gap-2 text-xs text-text-muted">
@@ -127,7 +134,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             </div>
           </div>
           <div className="space-y-1">
-            <span className="caps text-text-muted"><Repeat className="mr-1 inline size-3.5" aria-hidden />Период</span>
+            <span className="caps text-text-muted"><Repeat className="mr-1 inline size-3.5" aria-hidden />Повтор</span>
             <div className="flex flex-wrap gap-1">
               {RRULE_PRESETS.map((p) => <button key={p.key || "none"} type="button" aria-pressed={effRrule === p.key} onClick={() => { setRrule(p.key); setTouched((t) => ({ ...t, rrule: true })); }} className={cx("rounded-pill px-2 py-0.5 text-[11px] font-medium", effRrule === p.key ? "bg-plasma-fg text-ink-on-fill" : "bg-surface-2 text-text-muted hover:text-text")}>{p.label}</button>)}
               {effRrule === "custom" && <span className="rounded-pill bg-plasma-bg px-2 py-0.5 text-[11px] font-medium text-plasma-fg">↻ {describeRRule(ruleObj)}</span>}
@@ -232,7 +239,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
         <span className="truncate">{title ? <>«{title}»{parsed.tags.filter((t) => !catByTag.has(t)).length ? ` · #${parsed.tags.filter((t) => !catByTag.has(t)).join(" #")}` : ""}</> : "Введи название"}</span>
         <span className="flex shrink-0 gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>Отмена <span className="kbd">Esc</span></Button>
-          <Button type="submit" variant="primary" size="sm" disabled={!title}>Добавить <span className="kbd bg-accent-fg/10 text-accent-fg">↵</span></Button>
+          <Button type="submit" variant="primary" size="sm" disabled={!title || !!periodError}>Добавить <span className="kbd bg-accent-fg/10 text-accent-fg">↵</span></Button>
         </span>
       </div>
     </form>

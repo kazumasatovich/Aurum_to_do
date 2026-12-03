@@ -5,7 +5,7 @@ import { Button, Checkbox, ProgressRing, cx } from "@/components/ui/primitives";
 import { Attachments } from "@/components/tasks/Attachments";
 import { HabitsForTask } from "@/components/today/HabitsForTask";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { FOCUS_LIMIT, createTask, setTaskFocus, toggleTaskDone, updateTask } from "@/lib/db/actions";
+import { FOCUS_LIMIT, createTask, setTaskFocus, setTaskStatus, toggleTaskDone, updateTask } from "@/lib/db/actions";
 import { deleteTaskWithUndo } from "@/components/tasks/undo";
 import type { Category, Task, TaskStatus } from "@/lib/db/types";
 import { taskProgress } from "@/lib/domain/tasks";
@@ -46,7 +46,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
         </div>
         <div className="relative grid grid-cols-2 gap-3 text-sm">
           <label className="flex flex-col gap-1 text-xs text-text-muted">Статус
-            <select value={task.status} onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus, completedAt: e.target.value === "done" ? new Date().toISOString() : undefined })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text">
+            <select value={task.status} onChange={(e) => setTaskStatus(task.id, e.target.value as TaskStatus)} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text">
               {STATUS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
             </select>
           </label>
@@ -55,8 +55,18 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
               <option value="">—</option><option value="A">A · Срочно и важно</option><option value="B">B · Важно, не срочно</option><option value="C">C · Срочно, не важно</option><option value="D">D · Не срочно, не важно</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-text-muted">Дедлайн
-            <input type="date" value={task.due?.date ?? ""} min={today} onChange={(e) => updateTask(task.id, { due: e.target.value ? { date: e.target.value, time: task.due?.time } : undefined })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum" />
+          <label className="flex flex-col gap-1 text-xs text-text-muted">Начало периода
+            <input type="date" max={task.due?.date} value={task.periodStart ?? ""} onChange={(e) => {
+              if (!e.currentTarget.validity.valid) return e.currentTarget.reportValidity();
+              const start = e.target.value || undefined;
+              updateTask(task.id, { periodStart: start, due: task.due ?? (start ? { date: start } : undefined) });
+            }} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-text-muted">{task.periodStart ? "Конец периода" : "Дедлайн"}
+            <input type="date" value={task.due?.date ?? ""} min={task.periodStart} onChange={(e) => {
+              if (!e.currentTarget.validity.valid) return e.currentTarget.reportValidity();
+              updateTask(task.id, { periodStart: e.target.value ? task.periodStart : undefined, due: e.target.value ? { date: e.target.value, time: task.due?.time } : undefined });
+            }} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-text-muted">Время
             <input type="time" step={300} disabled={!task.due} value={task.due?.time ?? ""} onChange={(e) => task.due && updateTask(task.id, { due: { date: task.due.date, time: e.target.value || undefined } })} className="rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm text-text tnum disabled:opacity-50" />

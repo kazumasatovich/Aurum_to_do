@@ -12,8 +12,8 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.p
 export function Timeline({ tasks, catMap, today, onOpen }: { tasks: Task[]; catMap: Map<string, Category>; today: string; onOpen: (t: Task) => void }) {
   const rows = useMemo(() => tasks.filter((t) => !t.parentId && (t.due || t.start)).map((t) => {
     const end = t.due?.date ?? t.start!;
-    const start = t.start ?? (t.createdAt ? t.createdAt.slice(0, 10) : end);
-    return { t, start: start < end ? start : addISODays(end, -1), end };
+    const start = t.periodStart ?? t.start ?? (t.createdAt ? t.createdAt.slice(0, 10) : end);
+    return { t, start: start <= end ? start : end, end };
   }).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)), [tasks]);
   const from = mondayOf(rows.length ? [today, ...rows.map((r) => r.start)].sort()[0] : today);
   const toRaw = rows.length ? [today, ...rows.map((r) => r.end)].sort().at(-1)! : today;

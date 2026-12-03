@@ -1,4 +1,6 @@
 // Мутации: одна функция = одна транзакция. Любая правка задачи со slot пишет Outbox (проекция в календарь).
+import { addISODays, daysBetween } from "@/lib/domain/dates";
+import { groupDateShift, shiftTaskDates } from "@/lib/domain/task-calendar";
 import { nanoid } from "nanoid";
 import { db } from "./index";
 import { nextOccurrence, parseRRule } from "@/lib/domain/recurrence";
@@ -16,8 +18,8 @@ export async function setAttendance(ruleId: string, date: string, status: Attend
 export async function setTaskStatus(id: string, status: TaskStatus) {
   return db.transaction("rw", [db.tasks, db.outbox], async () => {
     const t = await db.tasks.get(id);
-    if (!t) return;
-    const patch: Partial<Task> = { status, updatedAt: now(), completedAt: status === "done" ? now() : undefined };
+    if (!t || t.deletedAt || t.status === status) return;
+    const patch: Partial<Task> = { status, ...(status !== "doing" ? { focus: false } : {}), updatedAt: now(), completedAt: status === "done" ? now() : undefined };
     await db.tasks.update(id, patch);
     if (t.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
     if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence(t);
@@ -38,6 +40,7 @@ async function spawnNextOccurrence(t: Task) {
   const next: Task = {
     ...t, id: nanoid(), seriesId, status: "todo", completedAt: undefined, createdAt: now(), updatedAt: now(),
     due: { ...(t.due ?? {}), date: due },
+    periodStart: t.periodStart && addISODays(t.periodStart, shiftDays),
     slot: t.slot ? { ...t.slot, start: shiftIso(t.slot.start), end: shiftIso(t.slot.end) } : undefined,
     reminders: t.reminders.map((r) => ({ at: shiftIso(r.at), fired: false })),
     attachmentIds: [], sync: undefined,
@@ -69,6 +72,12 @@ export async function createTask(input: Partial<Task> & { title: string }) {
 
 export async function updateTask(id: string, patch: Partial<Task>) {
   return db.transaction("rw", [db.tasks, db.outbox], async () => {
+    const current = await db.tasks.get(id);
+    if (!current || current.deletedAt) return;
+    if ("due" in patch && !("periodStart" in patch) && current.periodStart && current.due) {
+      // A caller rescheduling just the deadline moves the entire period.
+      patch = { ...patch, periodStart: patch.due && addISODays(current.periodStart, daysBetween(current.due.date, patch.due.date)) };
+    }
     await db.tasks.update(id, { ...patch, updatedAt: now() });
     const t = await db.tasks.get(id);
     if (t?.slot || patch.slot) await db.outbox.add({ entity: "task", entityId: id, op: "upsert", attempts: 0, createdAt: now() });
@@ -87,6 +96,25 @@ export async function moveTaskOnBoard(id: string, status: TaskStatus, orderedIds
       if (status === "done" && t.rrule && !t.parentId) await spawnNextOccurrence({ ...t, status });
     }
     await Promise.all(orderedIds.map((tid, i) => db.tasks.update(tid, { order: i })));
+  });
+}
+
+export async function moveSelectedTasks(ids: string[], target: { date: string } | { status: TaskStatus }) {
+  return db.transaction("rw", [db.tasks, db.outbox], async () => {
+    const rows = (await db.tasks.bulkGet([...new Set(ids)])).filter((t): t is Task => !!t && !t.deletedAt);
+    if ("date" in target) {
+      const shift = groupDateShift(rows, target.date);
+      for (const t of rows) await updateTask(t.id, shiftTaskDates(t, shift, target.date));
+    } else {
+      const column = await db.tasks.where("status").equals(target.status).toArray();
+      let order = column.reduce((last, t) => Math.max(last, t.order), -1);
+      for (const t of rows) {
+        if (t.status === target.status) continue;
+        await setTaskStatus(t.id, target.status);
+        await db.tasks.update(t.id, { order: ++order });
+      }
+    }
+    return rows.length;
   });
 }
 
@@ -129,6 +157,21 @@ export async function softDeleteTask(id: string) {
     await db.tasks.where("parentId").equals(id).filter((k) => !k.deletedAt).modify({ deletedAt: stamp, updatedAt: stamp });
   });
   return stamp;
+}
+
+export async function deleteSelectedTasks(ids: string[]) {
+  return db.transaction("rw", db.tasks, async () => {
+    const stamp = now();
+    const roots = (await db.tasks.bulkGet([...new Set(ids)])).filter((t): t is Task => !!t && !t.deletedAt);
+    const children = await db.tasks.where("parentId").anyOf(roots.map((t) => t.id)).filter((t) => !t.deletedAt).primaryKeys();
+    const deleted = [...new Set([...roots.map((t) => t.id), ...children])];
+    await db.tasks.where("id").anyOf(deleted).modify({ deletedAt: stamp, updatedAt: stamp });
+    return { stamp, deleted, count: roots.length };
+  });
+}
+
+export function restoreSelectedTasks(ids: string[], stamp: string) {
+  return db.tasks.where("id").anyOf(ids).filter((t) => t.deletedAt === stamp).modify({ deletedAt: undefined, updatedAt: now() });
 }
 
 /** Отмена удаления (тост «Вернуть»). */

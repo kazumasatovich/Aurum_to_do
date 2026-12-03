@@ -8,6 +8,7 @@ import { LinkEditor, LinkLayer, blockers, collectEdges, hubsOf, linkColorOf, vis
 import { Hero } from "@/components/shell/Hero";
 import { AttachmentBadge, useFileDrop } from "@/components/tasks/Attachments";
 import { EisenhowerMatrix, PriorityChip, PRIORITY_TONE } from "@/components/tasks/Matrix";
+import { SelectTask, TaskSelectionBar, useTaskSelection } from "@/components/tasks/TaskSelection";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { deleteTaskWithUndo } from "@/components/tasks/undo";
@@ -39,6 +40,7 @@ type Cover = { blob: Blob; count: number; name: string };
 export function BoardView() {
   const ready = useDbReady();
   const today = todayISO();
+  const selection = useTaskSelection();
   const tasks = useTasks();
   const categories = useCategories();
   const [view, setView] = usePref<View>(VIEW_KEY, "kanban");
@@ -111,7 +113,7 @@ export function BoardView() {
           <p className="text-sm text-text-muted">{!ready ? "загружаем…" : view === "kanban" ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : `${openCount} открытых дел по квадрантам Эйзенхауэра`}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <div role="tablist" aria-label="Вид доски" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
-              {([["kanban", "Канбан", Columns3], ["matrix", "Матрица", Grid2x2]] as const).map(([v, label, Icon]) => <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} className={cx("inline-flex items-center gap-1 rounded-pill px-3 py-1 font-medium", view === v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}><Icon className="size-3.5" aria-hidden />{label}</button>)}
+              {([["kanban", "Канбан", Columns3], ["matrix", "Матрица", Grid2x2]] as const).map(([v, label, Icon]) => <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => { setView(v); selection.setIds(null); }} className={cx("inline-flex items-center gap-1 rounded-pill px-3 py-1 font-medium", view === v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}><Icon className="size-3.5" aria-hidden />{label}</button>)}
             </div>
             {view === "kanban" && <>
               <Button size="sm" variant={showLinks ? "primary" : "ghost"} onClick={() => setShowLinks(!showLinks)} aria-pressed={showLinks} title="Показать связи между делами"><Waypoints className="size-4" /> Связи{edges.length ? ` · ${edges.length}` : ""}</Button>
@@ -121,8 +123,8 @@ export function BoardView() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 md:justify-end" role="group" aria-label="Фильтр по категории">
-          <button type="button" onClick={() => setCat(null)} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
-          {categories.map((c) => <button key={c.id} type="button" onClick={() => setCat(cat === c.id ? null : c.id)} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
+          <button type="button" onClick={() => { setCat(null); selection.setIds(null); }} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
+          {categories.map((c) => <button key={c.id} type="button" onClick={() => { setCat(cat === c.id ? null : c.id); selection.setIds(null); }} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
         </div>
       </div>
     </Hero>
@@ -142,12 +144,13 @@ export function BoardView() {
         <EisenhowerMatrix tasks={tops} catMap={catMap} today={today} onOpen={setOpen} />
       ) : (
         <>
+          <TaskSelectionBar tasks={Object.values(byCol).flat()} selection={selection} />
           <div role="tablist" aria-label="Колонка" className="flex gap-1 overflow-x-auto md:hidden">
             {COLUMNS.map((c) => <button key={c.id} type="button" role="tab" aria-selected={mcol === c.id} onClick={() => setMobileCol(c.id)} className={cx("shrink-0 rounded-pill px-3 py-1.5 text-xs font-medium", mcol === c.id ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted")}>{c.title} <span className="tnum opacity-80">{byCol[c.id].length}</span></button>)}
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e) => setActiveId(String(e.active.id))} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCol(null); }}>
             <div ref={boardRef} className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick * 4 + COLUMNS.findIndex((c) => c.id === mcol)} />}
+              {selection.ids === null && showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick * 4 + COLUMNS.findIndex((c) => c.id === mcol)} />}
               {COLUMNS.map((col) => {
                 const items = byCol[col.id];
                 const overWip = col.id === "doing" && items.length > WIP_LIMIT && focusCount === 0;
@@ -162,7 +165,7 @@ export function BoardView() {
                       <button type="button" onClick={() => setAdding({ col: col.id, title: "" })} className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-left text-xs text-text-muted hover:bg-surface-2 hover:text-text"><Plus className="size-3.5" /> Добавить</button>
                     )}>
                     <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                      {items.map((t) => cardFor(t, col.id))}
+                      {items.map((t) => selection.ids === null ? cardFor(t, col.id) : <SelectTask key={t.id} task={t} selection={selection} />)}
                     </SortableContext>
                     {items.length === 0 && <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">Пусто — перетащи сюда</p>}
                   </Column>

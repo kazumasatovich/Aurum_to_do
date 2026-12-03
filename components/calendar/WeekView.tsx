@@ -12,6 +12,7 @@ import { useAttendance, useCategories, useClassRules, useCourses, useDbReady, us
 import type { Category, Course, Task } from "@/lib/db/types";
 import { addISODays, fmtDay, hhmmToMinutes, mondayOf, todayISO, currentMinutes } from "@/lib/domain/dates";
 import { expandRules, weekParity, type ClassOccurrence } from "@/lib/domain/schedule";
+import { calendarDays } from "@/lib/domain/task-calendar";
 import { deadlineLabel, deadlineTone } from "@/lib/domain/tasks";
 import { deleteSession, logQuickSession, sessionHasSets, startSession, toggleSkipped, usePlannedWorkouts } from "@/lib/training/store";
 import { DAY_BY_ID } from "@/lib/training/data/program";
@@ -62,7 +63,7 @@ export function WeekView() {
   const courseMap = useMemo(() => new Map(courses.map((c) => [c.code, c])), [courses]);
   const byDay = useMemo(() => { const m = new Map<string, ClassOccurrence[]>(); for (const o of occ) m.set(o.date, [...(m.get(o.date) ?? []), o]); return m; }, [occ]);
   const tops = useMemo(() => tasks.filter((t) => !t.parentId), [tasks]);
-  const dueByDay = useMemo(() => { const m = new Map<string, Task[]>(); for (const t of tops) if (t.due && !t.slot && t.due.date >= from && t.due.date <= to) m.set(t.due.date, [...(m.get(t.due.date) ?? []), t]); return m; }, [tops, from, to]);
+  const allDayByDay = useMemo(() => calendarDays(tops, from, to), [tops, from, to]);
   const slotByDay = useMemo(() => { const m = new Map<string, Task[]>(); for (const t of tops) if (t.slot) { const d = t.slot.start.slice(0, 10); if (d >= from && d <= to) m.set(d, [...(m.get(d) ?? []), t]); } return m; }, [tops, from, to]);
   const unscheduled = useMemo(() => tops.filter((t) => t.status !== "done" && !t.slot).sort((a, b) => (a.due?.date ?? "9") < (b.due?.date ?? "9") ? -1 : 1), [tops]);
   const parity = semester ? weekParity(mode === "week" ? from : anchor, semester.parityAnchor) : 1;
@@ -73,35 +74,31 @@ export function WeekView() {
     : mode === "agenda" ? `${fmtDay(from, "d MMM")} — ${fmtDay(to, "d MMM")}`
     : (() => { const s = fmtDay(monthStart(anchor), "LLLL yyyy"); return s[0].toUpperCase() + s.slice(1); })();
   const parityLabel = ready && semester && mode !== "month" ? ` · ${semester.parityLabels[String(parity) as "1" | "2"]}` : "";
-  const ctx: GridCtx = { today, courseMap, categories, byDay, dueByDay, slotByDay, workouts, setOpen, openClass: (occ, anchor) => setPop({ kind: "class", occ, anchor }), openWorkout: (w, anchor) => setPop({ kind: "workout", w, anchor }) };
+  const ctx: GridCtx = { today, courseMap, categories, byDay, allDayByDay, slotByDay, workouts, setOpen, openClass: (occ, anchor) => setPop({ kind: "class", occ, anchor }), openWorkout: (w, anchor) => setPop({ kind: "workout", w, anchor }) };
 
   const hero = (
     <Hero>
       <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "day" ? title : "Календарь"}</h1>
-      <p className="text-sm text-text-muted">{mode === "day" ? `${ready && semester ? semester.parityLabels[String(parity) as "1" | "2"] : ""} · пар: ${(byDay.get(anchor) ?? []).length} · дедлайнов: ${(dueByDay.get(anchor) ?? []).length}` : `${title}${parityLabel}`}</p>
+      <p className="text-sm text-text-muted">{mode === "day" ? `${ready && semester ? semester.parityLabels[String(parity) as "1" | "2"] : ""} · пар: ${(byDay.get(anchor) ?? []).length} · дел на день: ${(allDayByDay.get(anchor) ?? []).length}` : `${title}${parityLabel}`}</p>
     </Hero>
   );
   // Панель-список слева: дни диапазона (быстрый переход) и «не в календаре» — перетаскиваются на сетку.
   const days = mode === "month" ? [] : mode === "day" ? [anchor] : Array.from({ length: mode === "week" ? 7 : 14 }, (_, i) => addISODays(from, i));
   const list = (
     <>
-      <PaneHeader title="Календарь" subtitle={ready ? `${title}${parityLabel}` : "загружаем…"} actions={<div className="flex gap-1"><Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button><Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button><Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button></div>}>
-        <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
-          {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
-        </div>
-      </PaneHeader>
+      <PaneHeader title="Календарь" subtitle={ready ? `${title}${parityLabel}` : "загружаем…"} />
       <div className="list-scroll">
         {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : (
           <>
             {days.length > 0 && <div className="row-sep">Дни</div>}
-            {days.map((d) => { const cls = byDay.get(d) ?? []; const due = dueByDay.get(d) ?? []; const w = workouts.find((x) => x.date === d); const isToday = d === today; return (
+            {days.map((d) => { const cls = byDay.get(d) ?? []; const due = allDayByDay.get(d) ?? []; const w = workouts.find((x) => x.date === d); const isToday = d === today; return (
               <Row key={d} active={mode === "day" && anchor === d} onClick={() => { setAnchor(d); pick("day"); }}
                 avatar={<span className={cx("grid size-full place-items-center rounded-full text-sm font-bold tnum", isToday ? "bg-accent text-accent-fg" : "bg-surface-3 text-text")} aria-hidden>{d.slice(8, 10)}</span>}
                 title={(() => { const s = fmtDay(d, "EEEE"); return s[0].toUpperCase() + s.slice(1); })()} meta={fmtDay(d, "d MMM")}
-                preview={`${cls.length ? `${cls.length} ${cls.length === 1 ? "пара" : cls.length < 5 ? "пары" : "пар"}` : "пар нет"}${due.length ? ` · ${due.length} дедл.` : ""}${w ? " · тренировка" : ""}`}
+                preview={`${cls.length ? `${cls.length} ${cls.length === 1 ? "пара" : cls.length < 5 ? "пары" : "пар"}` : "пар нет"}${due.length ? ` · дел: ${due.length}` : ""}${w ? " · тренировка" : ""}`}
                 badge={due.some((t) => t.status !== "done" && t.due!.date < today) ? <span className="text-[10px] font-medium text-danger-fg">просрочено</span> : null} />
             ); })}
-            <div className="row-sep">Не в календаре · {unscheduled.length}</div>
+            <div className="row-sep">Без времени · {unscheduled.length}</div>
             <p className="px-3 pb-1 text-xs text-text-muted">Перетащи задачу на день и время. Без мыши: открой задачу → «Запланировать».</p>
             {unscheduled.map((t) => (
               <DraggableTask key={t.id} task={t} handle className="mx-1 my-0.5 flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm">
@@ -123,6 +120,16 @@ export function WeekView() {
       <TwoPane list={list} showDetail>
         <div className="space-y-4">
           {hero}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
+              {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
+            </div>
+            <div className="flex gap-1">
+              <Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button>
+              <Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button>
+              <Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button>
+            </div>
+          </div>
           {!ready ? <div className="h-96 animate-pulse rounded-lg bg-surface-2" /> : mode === "month" ? (
             <MonthGrid ctx={ctx} first={from} month={anchor.slice(0, 7)} onPickDay={(d) => { setAnchor(d); pick("day"); }} />
           ) : mode === "agenda" ? (
@@ -142,7 +149,7 @@ export function WeekView() {
 
 interface GridCtx {
   today: string; courseMap: Map<string, Course>; categories: Category[];
-  byDay: Map<string, ClassOccurrence[]>; dueByDay: Map<string, Task[]>; slotByDay: Map<string, Task[]>; workouts: PlannedWorkout[];
+  byDay: Map<string, ClassOccurrence[]>; allDayByDay: Map<string, Task[]>; slotByDay: Map<string, Task[]>; workouts: PlannedWorkout[];
   setOpen: (t: Task) => void;
   openClass: (o: ClassOccurrence, anchor: DOMRect) => void;
   openWorkout: (w: PlannedWorkout, anchor: DOMRect) => void;
@@ -150,7 +157,7 @@ interface GridCtx {
 
 /** Временная сетка на N дней (1 — день, 7 — неделя): пары, слоты задач (dnd), дедлайны и тренировки в шапке. */
 function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
-  const { today, courseMap, categories, byDay, dueByDay, slotByDay, workouts, setOpen } = ctx;
+  const { today, courseMap, categories, byDay, allDayByDay, slotByDay, workouts, setOpen } = ctx;
   const hours = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START / 60 + i);
   const nowMin = currentMinutes();
   const top = (min: number) => ((min - DAY_START) / 60) * HOUR_H;
@@ -168,8 +175,8 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
                 <div className={cx("font-display text-lg font-semibold tnum", isToday && "text-accent-text")}>{fmtDay(date, "d")}</div>
                 <div className="mt-1 flex flex-wrap justify-center gap-1">
                   {workouts.filter((w) => w.date === date).map((w) => <button type="button" key={w.date} onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} title={`Тренировка · день ${w.day} · ~${w.durationMin} мин${w.done ? " · выполнена" : w.skipped ? " · пропущена" : ""}`} className={cx("rounded-sm px-1 text-[10px] font-medium hover:underline", w.done ? "bg-ok-bg text-ok-fg" : w.skipped ? "bg-surface-3 text-text-subtle line-through" : "bg-cat-health-fill/25 text-cat-health")}>🏋 {w.day}{w.done ? " ✓" : w.skipped ? " ✗" : ""}</button>)}
-                  {(dueByDay.get(date) ?? []).slice(0, days.length > 1 ? 3 : 8).map((t) => (
-                    <button key={t.id} type="button" onClick={() => setOpen(t)} title={`${t.title} — дедлайн`} className={cx("max-w-full cursor-pointer truncate rounded-sm px-1 text-[10px] font-medium underline-offset-2 hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : date < today ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{t.title}</button>
+                  {(allDayByDay.get(date) ?? []).map((t) => (
+                    <button key={t.id} type="button" onClick={() => setOpen(t)} title={`${t.title} · ${calendarLabel(t, date)}`} className={cx("max-w-full cursor-pointer truncate rounded-sm px-1 text-[10px] font-medium underline-offset-2 hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}>{t.title}</button>
                   ))}
                 </div>
               </div>
@@ -226,9 +233,17 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
   );
 }
 
+function tasksForDate(date: string, allDay: Map<string, Task[]>, slots: Map<string, Task[]>) {
+  return [...new Set([...(allDay.get(date) ?? []), ...(slots.get(date) ?? [])])];
+}
+
+function calendarLabel(t: Task, date: string) {
+  return t.periodStart && t.due?.date !== date ? "весь день" : "дедлайн";
+}
+
 /** Месяц: 6 недель, в ячейке — число, пары (счётчик), дедлайны (до 2 названий), тренировка. Клик — режим «День». */
 function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: string; month: string; onPickDay: (d: string) => void }) {
-  const { today, byDay, dueByDay, slotByDay, workouts } = ctx;
+  const { today, byDay, allDayByDay, slotByDay, workouts } = ctx;
   const cells = Array.from({ length: 42 }, (_, i) => addISODays(first, i));
   return (
     <div className="surface overflow-x-auto" tabIndex={0} aria-label="Сетка месяца (прокручивается)">
@@ -238,7 +253,7 @@ function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: stri
           {cells.map((date, i) => {
             const inMonth = date.startsWith(month), isToday = date === today;
             const classes = (byDay.get(date) ?? []).filter((o) => o.attendance !== "skipping");
-            const due = [...(dueByDay.get(date) ?? []), ...(slotByDay.get(date) ?? [])];
+            const due = tasksForDate(date, allDayByDay, slotByDay);
             const w = workouts.find((x) => x.date === date);
             return (
               <div key={date} className={cx("flex min-h-24 flex-col gap-1 border-b border-border p-1.5 text-left", i % 7 !== 0 && "border-l", !inMonth && "opacity-45", isToday && "bg-accent-soft/50")}>
@@ -247,7 +262,7 @@ function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: stri
                   {w && <button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="text-[10px]" title={`Тренировка · день ${w.day}${w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}`} aria-label={`Тренировка, день ${w.day}`}>{w.done ? "🏋✓" : w.skipped ? "🏋✗" : "🏋"}</button>}
                 </div>
                 {classes.length > 0 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-muted hover:underline">{classes.length} {classes.length === 1 ? "пара" : classes.length < 5 ? "пары" : "пар"} · {classes[0].start}–{classes[classes.length - 1].end}</button>}
-                {due.slice(0, 2).map((t) => <button type="button" key={t.id} onClick={() => ctx.setOpen(t)} title={`${t.title} — открыть`} className={cx("truncate rounded-sm px-1 text-left text-[10px] font-medium hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : date < today ? "bg-danger-bg text-danger-fg" : "bg-warning-bg text-warning-fg")}>{t.title}</button>)}
+                {due.slice(0, 2).map((t) => <button type="button" key={t.id} onClick={() => ctx.setOpen(t)} title={`${t.title} — открыть`} className={cx("truncate rounded-sm px-1 text-left text-[10px] font-medium hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}>{t.title}</button>)}
                 {due.length > 2 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-subtle hover:underline">+{due.length - 2}</button>}
               </div>
             );
@@ -260,13 +275,15 @@ function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: stri
 
 /** Повестка: 14 дней списком — пары, задачи (дедлайн/слот), тренировки; пустые дни свёрнуты в одну строку. */
 function Agenda({ ctx, from, to }: { ctx: GridCtx; from: string; to: string }) {
-  const { today, courseMap, byDay, dueByDay, slotByDay, workouts, setOpen } = ctx;
+  const { today, courseMap, byDay, allDayByDay, slotByDay, workouts, setOpen } = ctx;
   const days: string[] = []; for (let d = from; d <= to; d = addISODays(d, 1)) days.push(d);
   return (
     <div className="space-y-2">
       {days.map((date) => {
         const classes = byDay.get(date) ?? [];
-        const items = [...(slotByDay.get(date) ?? []).map((t) => ({ t, time: t.slot!.start.slice(11, 16) })), ...(dueByDay.get(date) ?? []).map((t) => ({ t, time: t.due?.time ?? "" }))].sort((a, b) => (a.time < b.time ? -1 : 1));
+        const items = tasksForDate(date, allDayByDay, slotByDay).map((t) => ({
+          t, time: t.slot?.start.slice(0, 10) === date ? t.slot.start.slice(11, 16) : t.due?.date === date ? t.due.time ?? "" : "",
+        })).sort((a, b) => a.time.localeCompare(b.time));
         const w = workouts.find((x) => x.date === date);
         const isToday = date === today;
         const label = (() => { const s = fmtDay(date, "EEEE, d MMMM"); return s[0].toUpperCase() + s.slice(1); })();
@@ -286,8 +303,8 @@ function Agenda({ ctx, from, to }: { ctx: GridCtx; from: string; to: string }) {
               {w && <li className="flex items-center gap-2"><span className="w-24 shrink-0 tnum text-text-muted">~{w.durationMin} мин</span><span>🏋</span><button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="min-w-0 flex-1 truncate text-left hover:underline">Тренировка · день {w.day}{w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}</button></li>}
               {items.map(({ t, time }) => (
                 <li key={t.id} className="flex items-center gap-2">
-                  <span className="w-24 shrink-0 tnum text-text-muted">{time || "дедлайн"}</span>
-                  <span className={cx("size-2 shrink-0 rounded-full", t.status === "done" ? "bg-surface-3" : date < today ? "bg-danger-fg" : "bg-accent")} aria-hidden />
+                  <span className="w-24 shrink-0 tnum text-text-muted">{time || calendarLabel(t, date)}</span>
+                  <span className={cx("size-2 shrink-0 rounded-full", t.status === "done" ? "bg-surface-3" : t.due && t.due.date < today ? "bg-danger-fg" : "bg-accent")} aria-hidden />
                   <button type="button" onClick={() => setOpen(t)} className={cx("min-w-0 flex-1 truncate text-left hover:underline", t.status === "done" && "text-text-subtle line-through")}>{t.title}</button>
                 </li>
               ))}
