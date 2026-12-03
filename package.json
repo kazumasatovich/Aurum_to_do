@@ -1,6 +1,6 @@
 {
   "name": "aurum",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -23,6 +23,7 @@
     "figma:plugin": "node scripts/figma-variables-payload.mjs > .figma-payload.json && node scripts/build-figma-plugin.mjs",
     "build:native": "node scripts/native/export.mjs",
     "dist:win": "node scripts/native/build-desktop.mjs",
+    "dist:mac": "node scripts/native/build-desktop.mjs --mac",
     "dist:android": "node scripts/native/build-android.mjs",
     "dist": "npm run dist:win && npm run dist:android",
     "toolchain:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/native/install-android-toolchain.ps1",

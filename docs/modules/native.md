@@ -1,15 +1,16 @@
-# Aurum как приложение: Windows (.exe) и Android (.apk)
+# Aurum для Windows, macOS и Android
 
 Зачем: данные живут в IndexedDB того браузера, где открыт `localhost` — профиль браузера или вкладки Claude Desktop может очищаться, и «память заданий» пропадала. У нативной оболочки свой профиль: Windows — `%APPDATA%\Aurum`, Android — песочница приложения `ru.aurum.planner`. Переживают перезапуск, обновление приложения и перезагрузку.
 
 ## Как устроено
 
-Один код, три цели. `AURUM_TARGET=native next build` делает статический экспорт в `out/` (`output: "export"`, без `/api/*`, без заголовков сервера). Его оборачивают:
+Настольные приложения и Android используют один статический экспорт Next.js. Команда `npm run build:native` создаёт его в `out/`.
 
 | Цель | Оболочка | Откуда страницы | Где данные | Ментор |
 |---|---|---|---|---|
 | Веб (`npm run dev`, Vercel) | Next-сервер | `/` | IndexedDB браузера | `/api/mentor`, ключ в `.env.local`, знания из `claude/` |
 | Windows | Electron (`desktop/`) | `app://aurum/…` из `desktop/app` (копия `out/`) | `%APPDATA%\Aurum` | прямой вызов `api.anthropic.com`, ключ и `.md` — в IndexedDB устройства |
+| macOS | Electron (`desktop/`) | `app://aurum/…` | `~/Library/Application Support/Aurum` | то же |
 | Android | Capacitor (`android/`) | `https://localhost/…` из assets | `/data/data/ru.aurum.planner` | то же |
 
 Платформа определяется в `lib/native.ts`: Electron кладёт `window.aurumNative` через preload, Capacitor — `window.Capacitor`. От неё зависят: транспорт ментора (`lib/mentor/client.ts`), регистрация service worker (в нативных сборках не нужна), корневой редирект (`/` → `/today` на клиенте, потому что Capacitor отдаёт `index.html` на любой путь без расширения).
@@ -20,11 +21,15 @@
 
 ```bash
 npm run dist:win        # → dist/windows/Aurum-Setup-<v>.exe (установщик) и Aurum-<v>-portable.exe
+npm run dist:mac        # → dist/macos/Aurum-<v>-universal.dmg для Apple Silicon и Intel
 npm run dist:android    # → dist/android/Aurum-<v>.apk (release, подписан локальным ключом)
-npm run dist            # оба
+npm run dist            # Windows и Android
 ```
 
-Что нужно один раз:
+Сборка DMG выполняется на Mac с Node.js 22.12+ после `npm ci`. В GitHub Actions процесс **Desktop installers** собирает один экспорт из чистого репозитория и упаковывает его для обеих настольных платформ. Установщики доступны в артефактах запуска.
+
+Среда сборки для остальных платформ
+
 - Windows: ничего кроме Node — `desktop/` ставит Electron и electron-builder сам (`npm install` в `desktop/`; если npm заблокировал postinstall — `node desktop/node_modules/electron/install.js`).
 - Android: JDK 21 и Android SDK. `npm run toolchain:android` ставит их без прав администратора в `%LOCALAPPDATA%\Aurum\toolchain\jdk-21` и `%LOCALAPPDATA%\Android\Sdk` (platform-tools, platforms 35/36, build-tools 35/36), принимает лицензии. Gradle 8.14 скачает wrapper при первой сборке (~10 минут). Уже стоят Android Studio/JDK — задай `JAVA_HOME`/`ANDROID_HOME`, скрипт их уважает.
 
@@ -38,6 +43,7 @@ npm run dist            # оба
 
 ## Установка
 
+- На Mac откройте DMG, перенесите **Aurum** в **Программы** и запустите оттуда. Приложение использует локальную подпись ad hoc. Если Gatekeeper запросит подтверждение разработчика, откройте **Системные настройки → Конфиденциальность и безопасность → Все равно открыть**. [Справка Apple](https://support.apple.com/ru-ru/102445)
 - Windows: `Aurum-Setup-<v>.exe` — обычный установщик (папка на выбор, ярлык на рабочем столе); `Aurum-<v>-portable.exe` — без установки. SmartScreen предупредит «неизвестный издатель» (нет сертификата подписи кода) — «Подробнее → Выполнить в любом случае».
 - Android: скопировать `.apk` на телефон (кабель, Telegram «Избранное», диск), открыть, разрешить установку из этого источника. Минимум Android 7 (API 24).
 
