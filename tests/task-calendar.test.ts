@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Task } from "@/lib/db/types";
-import { calendarDays, groupDateShift, shiftTaskDates, taskOnDay } from "@/lib/domain/task-calendar";
+import { calendarDays, groupDateShift, shiftTaskDates, taskOnDay, timelineSpan } from "@/lib/domain/task-calendar";
 import { buildIcs } from "@/lib/ics/write";
 
 const range: Task = {
@@ -16,6 +16,24 @@ it("shows both endpoints and leap day, clipped to the displayed calendar", () =>
   expect([...calendarDays([range], "2028-02-29", "2028-02-29").keys()]).toEqual(["2028-02-29"]);
   expect(taskOnDay(range, "2028-03-02")).toBe(false);
   expect(taskOnDay(range, "2028-02-29")).toBe(true);
+});
+
+it("plots the explicit period and keeps single dates independent of creation and recurrence", () => {
+  const today = "2028-02-29";
+  expect(timelineSpan(range, "period", today)).toEqual({ start: "2028-02-28", end: "2028-03-01" });
+  const single = { ...range, periodStart: undefined, createdAt: "2026-01-01" };
+  expect(timelineSpan(single, "period", today)).toEqual({ start: "2028-03-01", end: "2028-03-01" });
+  expect(timelineSpan({ ...single, start: "2026-01-01", rrule: "FREQ=WEEKLY" }, "period", today)).toEqual(timelineSpan(single, "period", today));
+  expect(timelineSpan({ ...single, start: "2028-02-01" }, "period", today)?.start).toBe("2028-02-01");
+  expect(timelineSpan({ ...single, due: undefined }, "period", today)).toEqual({ start: today, end: today });
+});
+
+it("uses today and the actual deadline in either order, including a deadline today", () => {
+  const today = "2028-02-29";
+  expect(timelineSpan(range, "deadline", today)).toEqual({ start: today, end: "2028-03-01" });
+  expect(timelineSpan({ ...range, due: { date: today } }, "deadline", today)).toEqual({ start: today, end: today });
+  expect(timelineSpan({ ...range, due: { date: "2027-12-31" } }, "deadline", today)).toEqual({ start: "2027-12-31", end: today });
+  expect(timelineSpan({ ...range, due: undefined }, "deadline", today)).toBeNull();
 });
 
 it("keeps an existing recurrence anchor separate from a calendar range", () => {

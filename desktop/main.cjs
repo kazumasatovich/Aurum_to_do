@@ -1,13 +1,14 @@
-// Aurum для Windows: Electron-оболочка над статическим экспортом Next (desktop/app ← out/).
-// Страницы отдаются по схеме app://aurum/… из папки приложения (serve.cjs); данные — IndexedDB в профиле Electron (%APPDATA%\Aurum), переживают перезапуск и обновление.
-const { app, BrowserWindow, shell, session, nativeTheme } = require("electron");
+// Electron для Windows и macOS. Статический экспорт и IndexedDB используют постоянный origin app://aurum.
+const { app, BrowserWindow, Menu, shell, session, nativeTheme } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { ORIGIN, registerScheme, installProtocol } = require("./serve.cjs");
 
 const START = `${ORIGIN}/${(process.env.AURUM_SMOKE_PATH || "today").replace(/^[/]+/, "")}`;
 const SMOKE = process.env.AURUM_SMOKE === "1";
+const isMac = process.platform === "darwin";
 
+app.setName("Aurum");
 registerScheme();
 
 const boundsFile = () => path.join(app.getPath("userData"), "window.json");
@@ -20,7 +21,7 @@ function createWindow() {
     width: saved?.width ?? 1280, height: saved?.height ?? 820, x: saved?.x, y: saved?.y,
     minWidth: 360, minHeight: 560,
     title: "Aurum", backgroundColor: "#000000", autoHideMenuBar: true, show: false,
-    icon: path.join(__dirname, "build", "icon.ico"),
+    ...(isMac ? {} : { icon: path.join(__dirname, "build", "icon.ico") }),
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, additionalArguments: [`--aurum-version=${app.getVersion()}`] },
   });
   win.once("ready-to-show", () => { if (!SMOKE) win.show(); });
@@ -57,20 +58,32 @@ function smoke(win) {
   });
 }
 
-// Один профиль и в dev (electron .), и в установленном приложении: %APPDATA%\Aurum; smoke — отдельный профиль, чтобы не трогать данные пользователя
-app.setPath("userData", SMOKE ? (process.env.AURUM_SMOKE_PROFILE || path.join(app.getPath("temp"), "aurum-smoke")) : path.join(app.getPath("appData"), "Aurum"));
+function showMainWindow() {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+// Сборки используют общий профиль Aurum при обновлении. Проверки передают отдельный каталог.
+app.setPath("userData", process.env.AURUM_SMOKE_PROFILE || (SMOKE ? path.join(app.getPath("temp"), "aurum-smoke") : path.join(app.getPath("appData"), "Aurum")));
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on("second-instance", () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+  app.on("second-instance", () => { if (app.isReady()) showMainWindow(); });
   app.whenReady().then(() => {
     nativeTheme.themeSource = "dark";
+    if (isMac) Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { role: "appMenu" }, { label: "Файл", submenu: [{ role: "close" }] },
+      { role: "editMenu" }, { role: "viewMenu" }, { role: "windowMenu" },
+    ]));
     installProtocol();
     // Разрешения — только своему origin: уведомления и буфер обмена (кнопка «Из буфера» — вставить скриншот в задачу)
     const ALLOWED = new Set(["notifications", "clipboard-read", "clipboard-sanitized-write"]);
     session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(wc.getURL().startsWith(ORIGIN) && ALLOWED.has(permission)));
     session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => (ALLOWED.has(permission) ? origin.startsWith(ORIGIN) : true)); // остальные проверки — как по умолчанию (persistent-storage и т. п.)
     createWindow();
-    app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+    app.on("activate", showMainWindow);
   });
-  app.on("window-all-closed", () => app.quit());
+  app.on("window-all-closed", () => { if (!isMac) app.quit(); });
 }

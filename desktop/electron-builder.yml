@@ -1,4 +1,4 @@
-# electron-builder: Windows-сборка Aurum. Запуск — npm run dist:win из корня (собирает out/, копирует в desktop/app, пакует).
+# npm run dist:win / npm run dist:mac из корня проекта.
 appId: ru.aurum.planner
 productName: Aurum
 copyright: © 2026 kazumasatovich
@@ -14,6 +14,15 @@ files:
   - build/icon.ico
 asar: true
 compression: normal
+mac:
+  category: public.app-category.productivity
+  icon: ../public/icons/icon-512.png
+  identity: "-"
+  target:
+    - target: dmg
+      arch: [universal]
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
 win:
   target:
     - target: nsis

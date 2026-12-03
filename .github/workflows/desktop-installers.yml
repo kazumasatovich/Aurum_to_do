@@ -1,0 +1,102 @@
+name: Desktop installers
+
+on:
+  push:
+    branches: [codex/macos-port]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:native
+      - run: tar -czf "$RUNNER_TEMP/aurum-web.tgz" -C out .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-export
+          path: ${{ runner.temp }}/aurum-web.tgz
+          retention-days: 1
+
+  package:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: mac
+            installer: dist/macos/*.dmg
+          - os: windows-latest
+            platform: win
+            installer: dist/windows/Aurum-Setup-*.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix desktop
+      - uses: actions/download-artifact@v4
+        with:
+          name: static-export
+          path: .installer-input
+      - name: Restore shared static export
+        shell: bash
+        run: |
+          mkdir out
+          tar -xzf .installer-input/aurum-web.tgz -C out
+      - run: npm run dist:${{ matrix.platform }} -- --skip-web
+      - name: Install and open the DMG on Apple Silicon
+        if: runner.os == 'macOS'
+        run: bash scripts/native/check-dmg.sh dist/macos/*.dmg
+      - name: Install and open the Windows application
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/windows/Aurum-Setup-*.exe
+          $destination = Join-Path $env:RUNNER_TEMP "Aurum-installed"
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S", "/D=$destination" -Wait -PassThru -WindowStyle Hidden
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
+          node scripts/native/check-installed.mjs (Join-Path $destination "Aurum.exe")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aurum-${{ matrix.platform }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  intel:
+    needs: package
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: Aurum-mac
+          path: dist/macos
+      - name: Install and open the same DMG on Intel
+        run: bash scripts/native/check-dmg.sh dist/macos/*.dmg

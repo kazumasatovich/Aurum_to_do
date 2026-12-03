@@ -1,13 +1,14 @@
 {
   "name": "aurum-desktop",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "private": true,
   "description": "Aurum — планер студента: расписание, дедлайны, доска, финансы, тренировки, ментор",
   "author": "kazumasatovich",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win --config electron-builder.yml"
+    "dist": "electron-builder --win --config electron-builder.yml --publish never",
+    "dist:mac": "electron-builder --mac --config electron-builder.yml --config.directories.output=../dist/macos --publish never"
   },
   "devDependencies": {
     "electron": "^44.4.2",

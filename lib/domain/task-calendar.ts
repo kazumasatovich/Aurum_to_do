@@ -1,5 +1,42 @@
 import type { ISODate, Task } from "@/lib/db/types";
-import { addISODays, daysBetween } from "./dates";
+import { addISODays, daysBetween, fromISODate } from "./dates";
+
+export type TimelineMode = "period" | "deadline";
+export type TimelineRange = { start: ISODate; end: ISODate };
+export type TimelinePreset = "week" | "fortnight" | "month";
+export type TimelineScale = TimelinePreset | TimelineRange;
+export const earliestTimelineDay = (today: ISODate) => addISODays(today, -90);
+
+function isCalendarDate(value: unknown): value is ISODate {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(fromISODate(value).getTime());
+}
+
+export function readTimelineScale(value: string | null, today: ISODate): TimelineScale {
+  if (value === "week" || value === "fortnight") return value;
+  if (!value?.startsWith("{")) return "month";
+  try {
+    const { start, end } = JSON.parse(value);
+    const earliest = earliestTimelineDay(today);
+    if (isCalendarDate(start) && isCalendarDate(end) && start <= end && end >= earliest) {
+      return { start: start < earliest ? earliest : start, end };
+    }
+  } catch { /* Повреждённую настройку заменяем обычным месячным видом. */ }
+  return "month";
+}
+
+/** Inclusive calendar dates. A recurrence anchor is not the start of the current occurrence. */
+export function timelineSpan(task: Task, mode: TimelineMode, today: ISODate) {
+  const due = task.due?.date;
+  if (mode === "deadline") {
+    if (!due) return null;
+    return due < today ? { start: due, end: today } : { start: today, end: due };
+  }
+  const plannerStart = !task.rrule ? task.start : undefined;
+  const end = due ?? task.slot?.start.slice(0, 10) ?? plannerStart ?? task.focusDate;
+  if (!end) return null;
+  const start = task.periodStart ?? plannerStart ?? end;
+  return { start: start < end ? start : end, end };
+}
 
 export function taskOnDay(task: Task, date: ISODate) {
   return task.focusDate === date || task.slot?.start.slice(0, 10) === date ||
