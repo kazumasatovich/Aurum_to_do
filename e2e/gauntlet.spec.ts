@@ -26,6 +26,14 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
           page.on("pageerror", (e) => errors.push(e.message));
           // тема хранится в localStorage (useTheme) — выставляем до загрузки, иначе перезапишется на dark
           await page.addInitScript((t) => { try { localStorage.setItem("aurum.theme", t); } catch {} }, theme);
+          if (route.startsWith("/training")) {
+            await page.goto("/settings");
+            if (vpName === "mobile") await page.getByRole("button", { name: "Назад" }).click();
+            await page.getByRole("button", { name: /Оформление и разделы/ }).click();
+            const sport = page.getByRole("switch", { name: "Показывать раздел Спорт" });
+            await sport.click();
+            await expect(sport).toBeChecked();
+          }
           await page.goto(route);
           await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
           await settle(page);

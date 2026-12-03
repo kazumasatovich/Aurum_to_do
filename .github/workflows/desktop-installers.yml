@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: desktop-installers-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -63,10 +67,19 @@ jobs:
           mkdir out
           tar -xzf .installer-input/aurum-web.tgz -C out
       - run: npm run dist:${{ matrix.platform }} -- --skip-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aurum-${{ matrix.platform }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
       - name: Install and open the DMG on Apple Silicon
+        timeout-minutes: 5
         if: runner.os == 'macOS'
         run: bash scripts/native/check-dmg.sh dist/macos/*.dmg
       - name: Install and open the Windows application
+        timeout-minutes: 5
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -75,13 +88,6 @@ jobs:
           $install = Start-Process -FilePath $setup.FullName -ArgumentList "/S", "/D=$destination" -Wait -PassThru -WindowStyle Hidden
           if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
           node scripts/native/check-installed.mjs (Join-Path $destination "Aurum.exe")
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Aurum-${{ matrix.platform }}
-          path: ${{ matrix.installer }}
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
 
   intel:
     needs: package
@@ -100,3 +106,27 @@ jobs:
           path: dist/macos
       - name: Install and open the same DMG on Intel
         run: bash scripts/native/check-dmg.sh dist/macos/*.dmg
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Выпустить Aurum ')
+    needs: intel
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Aurum-*
+          path: installers
+          merge-multiple: true
+      - name: Publish verified installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mv "installers/Aurum-Setup-$version.exe" installers/Aurum-Windows-x64.exe
+          mv "installers/Aurum-$version-universal.dmg" installers/Aurum-macOS-universal.dmg
+          gh release create "v$version" installers/*.exe installers/*.dmg --target "$GITHUB_SHA" --latest --title "Aurum $version" --generate-notes

@@ -142,7 +142,7 @@ export function WeekView() {
       </TwoPane>
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
       {pop?.kind === "class" && <ClassPopover occ={occ.find((o) => o.key === pop.occ.key) ?? pop.occ} course={courseMap.get(pop.occ.courseCode)} anchor={pop.anchor} today={today} onClose={() => setPop(null)} />}
-      {pop?.kind === "workout" && <WorkoutPopover w={workouts.find((x) => x.date === pop.w.date) ?? pop.w} anchor={pop.anchor} today={today} onClose={() => setPop(null)} onOpenSession={() => { setPop(null); router.push("/training"); }} />}
+      {workouts.length > 0 && pop?.kind === "workout" && <WorkoutPopover w={workouts.find((x) => x.date === pop.w.date) ?? pop.w} anchor={pop.anchor} today={today} onClose={() => setPop(null)} onOpenSession={() => { setPop(null); router.push("/training"); }} />}
     </CalendarDnd>
   );
 }

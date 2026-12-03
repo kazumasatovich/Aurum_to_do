@@ -4,7 +4,18 @@
 Local-first (IndexedDB), Next.js 16, Tailwind v4, дизайн-токены ↔ Figma, 3D-акценты на чистом CSS.
 Репозиторий: https://github.com/kazumasatovich/Aurum_to_do
 
-## Запуск
+## Установка
+
+| Система | Установщик последнего выпуска | Как установить |
+|---|---|---|
+| Windows x64 | [Скачать для Windows](https://github.com/kazumasatovich/Aurum_to_do/releases/latest/download/Aurum-Windows-x64.exe) | Откройте скачанный файл и нажмите «Установить». |
+| macOS 13 и новее, Apple Silicon и Intel | [Скачать для Mac](https://github.com/kazumasatovich/Aurum_to_do/releases/latest/download/Aurum-macOS-universal.dmg) | Откройте образ, перетащите Aurum в «Программы» и запустите оттуда. |
+
+Сборки для самостоятельной установки могут вызвать предупреждение об издателе. На Mac для первого запуска доступно подтверждение в «Конфиденциальность и безопасность». [Справка Apple](https://support.apple.com/ru-ru/102445)
+
+Спорт включается в **Настройки → Оформление и разделы → Спорт**. Переключатель сохраняет выбор на устройстве.
+
+## Запуск для разработки
 ```bash
 npm install
 npm run dev   # http://localhost:3000 (tokens.css собирается автоматически в predev)

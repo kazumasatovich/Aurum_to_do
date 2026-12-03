@@ -1,5 +1,6 @@
 "use client";
 // Данные модуля «Тренировки»: настройки в settings (ключи training.*), сессии/подходы в trSessions/trSets.
+import { useSportEnabled } from "@/lib/db/hooks";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/db";
 import type { BodyWeight, Measurement, NutritionDay, TrainingDayId, TrainingSession, TrainingSet, TrainingSettings } from "@/lib/db/types";
@@ -122,7 +123,8 @@ export async function importMassanaborBackup(json: unknown) {
 export function usePlannedWorkouts(from: string, to: string) {
   const settings = useTrainingSettings();
   const sessions = useSessions();
-  return plannedWorkouts(settings, sessions, from, to);
+  const enabled = useSportEnabled();
+  return enabled ? plannedWorkouts(settings, sessions, from, to) : [];
 }
 
 // ---------- Рацион: пользовательская правка плана ----------

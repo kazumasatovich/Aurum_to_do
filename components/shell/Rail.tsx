@@ -1,4 +1,5 @@
 "use client";
+import { useSportEnabled } from "@/lib/db/hooks";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -35,6 +36,7 @@ function useRailBadges() {
 export function Rail() {
   const path = usePathname();
   const { theme, toggle } = useTheme();
+  const sport = useSportEnabled();
   const badges = useRailBadges();
   useNavHotkeys();
   const openPalette = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
@@ -42,7 +44,7 @@ export function Rail() {
     <aside className="rail hidden md:flex" aria-label="Разделы">
       <Link href="/today" className="rail-brand" aria-label="Aurum — Мой день"><span>Au</span><strong>Aurum</strong></Link>
       <nav className="flex w-full flex-1 flex-col gap-0.5">
-        {RAIL_NAV.map(({ href, label, key, icon: Icon }) => {
+        {RAIL_NAV.filter(item => sport || item.href !== "/training").map(({ href, label, key, icon: Icon }) => {
           const active = path?.startsWith(href);
           const badge = badges[href];
           const cls = cx("rail-item", active && "rail-item--active");

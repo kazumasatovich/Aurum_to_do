@@ -1,4 +1,5 @@
 "use client";
+import { useSportEnabled } from "@/lib/db/hooks";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -39,6 +40,7 @@ export function useTheme() {
 /** Хоткеи навигации в стиле Linear: G затем T/C/L/F; ? — подсказка. */
 export function useNavHotkeys() {
   const router = useRouter();
+  const sport = useSportEnabled();
   useEffect(() => {
     let armed = false, timer: ReturnType<typeof setTimeout> | undefined;
     const onKey = (e: KeyboardEvent) => {
@@ -48,16 +50,17 @@ export function useNavHotkeys() {
       if (!armed) return;
       const map: Record<string, string> = { t: "/today", c: "/calendar", l: "/list", b: "/board", f: "/finance", s: "/settings", w: "/training", m: "/mentor" };
       const to = map[e.key.toLowerCase()];
-      if (to) { e.preventDefault(); router.push(to); }
+      if (to && (to !== "/training" || sport)) { e.preventDefault(); router.push(to); }
       armed = false;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, sport]);
 }
 
 export function Sidebar() {
   const path = usePathname();
+  const sport = useSportEnabled();
   const { theme, toggle } = useTheme();
   useNavHotkeys();
   return (
@@ -68,7 +71,7 @@ export function Sidebar() {
           <span className="font-display text-lg font-bold tracking-display">Aurum</span>
         </Link>
         <nav className="flex flex-col gap-0.5">
-          {NAV.map(({ href, label, key, icon: Icon }) => {
+          {NAV.filter(item => sport || item.href !== "/training").map(({ href, label, key, icon: Icon }) => {
             const active = path?.startsWith(href);
             return (
               <Link key={href} href={href} aria-current={active ? "page" : undefined}
@@ -108,6 +111,7 @@ const MOBILE_MORE = [
 ];
 export function MobileNav() {
   const path = usePathname();
+  const sport = useSportEnabled();
   const { theme, toggle } = useTheme();
   const [more, setMore] = useState(false);
   const moreActive = MOBILE_MORE.some((n) => path?.startsWith(n.href));
@@ -123,7 +127,7 @@ export function MobileNav() {
       {more && (
         <div className="fixed inset-0 z-[var(--z-sidebar)] md:hidden" role="presentation" onClick={() => setMore(false)}>
           <div role="dialog" aria-modal="true" aria-label="Ещё разделы" onClick={(e) => e.stopPropagation()} className="surface anim-drawer absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] grid grid-cols-4 gap-1 p-2 shadow-3">
-            {MOBILE_MORE.map(({ href, label, icon: Icon }) => {
+            {MOBILE_MORE.filter(item => sport || item.href !== "/training").map(({ href, label, icon: Icon }) => {
               const active = path?.startsWith(href);
               return <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active ? "page" : undefined} className={cx(item, "py-2.5", active ? "bg-accent-soft text-accent-text" : "text-text-muted hover:bg-surface-2 hover:text-text")}><Icon className="size-5" aria-hidden />{label}</Link>;
             })}

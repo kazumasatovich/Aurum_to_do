@@ -8,13 +8,17 @@ const executablePath = resolve(process.argv[2]);
 const profile = await mkdtemp(join(tmpdir(), "aurum-installed-"));
 const version = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8")).version;
 const platform = process.platform === "darwin" ? "macos" : "windows";
-const launch = () => _electron.launch({ executablePath, env: { ...process.env, AURUM_SMOKE_PROFILE: profile } });
+const launch = () => _electron.launch({ executablePath, timeout: 30000, env: { ...process.env, AURUM_SMOKE_PROFILE: profile } });
 let app;
 async function openTimeline() {
-  const page = await app.firstWindow();
+  const page = await app.firstWindow({ timeout: 30000 });
+  page.setDefaultTimeout(20000);
   await expect(page).toHaveURL("app://aurum/today");
   await expect.poll(() => page.evaluate(() => window.aurumNative)).toEqual({ platform, version });
   await page.goto("app://aurum/list");
+  if (await page.evaluate(() => window.matchMedia("(max-width: 767px)").matches)) {
+    await page.getByRole("button", { name: "Таймлайн", exact: true }).click();
+  }
   await page.getByRole("tab", { name: "Таймлайн" }).click();
   return page.getByRole("region", { name: "Таймлайн задач" });
 }
