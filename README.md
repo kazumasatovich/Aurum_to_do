@@ -6,12 +6,12 @@ Local-first (IndexedDB), Next.js 16, Tailwind v4, дизайн-токены ↔ 
 
 ## Установка
 
-В [Aurum 0.9.4](https://github.com/kazumasatovich/Aurum_to_do/releases/tag/v0.9.4) выбранный цвет задаёт фон задачи. В настройках «Мой распорядок» можно указать имя, время подъёма и отбоя и минимальную длительность свободного окна.
+В [Aurum 0.9.5](https://github.com/kazumasatovich/Aurum_to_do/releases/tag/v0.9.5) для каждой задачи можно выбрать, куда применить RGB-цвет: к точке, аватарке или фону карточки. В настройках «Мой распорядок» можно указать имя, время подъёма и отбоя и минимальную длительность свободного окна.
 
-| Система | Установщик 0.9.4 | Как установить |
+| Система | Установщик 0.9.5 | Как установить |
 |---|---|---|
-| Windows x64 | [Скачать для Windows](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.4/Aurum-Windows-x64.exe) | Откройте скачанный файл и нажмите «Установить». |
-| macOS 13 и новее, Apple Silicon и Intel | [Скачать для Mac](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.4/Aurum-macOS-universal.dmg) | Откройте образ, перетащите Aurum в «Программы» и запустите оттуда. |
+| Windows x64 | [Скачать для Windows](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.5/Aurum-Windows-x64.exe) | Откройте скачанный файл и нажмите «Установить». |
+| macOS 13 и новее, Apple Silicon и Intel | [Скачать для Mac](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.5/Aurum-macOS-universal.dmg) | Откройте образ, перетащите Aurum в «Программы» и запустите оттуда. |
 
 Сборки для самостоятельной установки могут вызвать предупреждение об издателе. На Mac для первого запуска доступно подтверждение в «Конфиденциальность и безопасность». [Справка Apple](https://support.apple.com/ru-ru/102445)
 
