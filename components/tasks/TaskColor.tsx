@@ -1,5 +1,10 @@
 import { validTaskColor } from "@/lib/domain/task-color";
 
+export function taskBackground(color?: string) {
+  const rgb = validTaskColor(color);
+  return rgb ? { backgroundColor: `color-mix(in srgb, ${rgb} 16%, var(--color-surface-1))`, color: "var(--color-text)" } : undefined;
+}
+
 export function TaskColorMark({ color }: { color?: string }) {
   const rgb = validTaskColor(color);
   return rgb ? <span aria-hidden className="mr-1.5 inline-block size-2.5 rounded-full border border-text-muted align-baseline" style={{ backgroundColor: rgb }} /> : null;

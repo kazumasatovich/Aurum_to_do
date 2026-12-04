@@ -1,4 +1,5 @@
 "use client";
+import { useDayPreferences } from "@/lib/db/day-preferences";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button, Chip, cx } from "@/components/ui/primitives";
@@ -29,9 +30,10 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-type SectionKey = "courses" | "theme" | "import" | "notify" | "categories" | "data";
+type SectionKey = "day" | "courses" | "theme" | "import" | "notify" | "categories" | "data";
 
 export function SettingsView() {
+  const day = useDayPreferences();
   const ready = useDbReady();
   const semester = useSemester();
   const courses = useCourses();
@@ -62,6 +64,7 @@ export function SettingsView() {
   const enabledRules = rules.filter((r) => r.enabled).length;
   const SECTIONS: { key: SectionKey; label: string; hint: string; icon: LucideIcon }[] = [
     { key: "courses", label: "Предметы и потоки", hint: `${courses.filter((c) => c.enabled).length} из ${courses.length} · ${enabledRules} пар в неделю`, icon: GraduationCap },
+    { key: "day", label: "Мой распорядок", hint: `${day.wake}–${day.bed} · свободные окна`, icon: Bell },
     { key: "theme", label: "Оформление и разделы", hint: pref === "system" ? "как в системе" : pref === "dark" ? "тёмная" : "светлая", icon: Palette },
     { key: "import", label: "Импорт расписания", hint: ".ics ЛЭТИ, выбор потока", icon: Download },
     { key: "notify", label: "Напоминания", hint: "уведомления браузера", icon: Bell },
@@ -80,6 +83,19 @@ export function SettingsView() {
     <TwoPane list={list} showDetail={section !== null} onBack={() => setSection(null)}>
     <div className="space-y-6">
       {section === null && <div className="surface p-6 text-sm text-text-muted">Выбери раздел слева.</div>}
+      {section === "day" && <section className="space-y-4">
+        <h2 className="font-display text-xl font-semibold">Мой распорядок</h2>
+        <div className="surface grid gap-4 p-4">
+          <label>Имя для приветствия <input className="rounded border border-border px-2" defaultValue={day.name} maxLength={60} onBlur={e => void putSetting("day.name", e.currentTarget.value.trim())} /></label>
+          {([["wake", "Подъём"], ["bed", "Отбой"]] as const).map(([key, label]) =>
+            <label key={key}>{label} <input aria-label={label} type="time" value={day[key]} onChange={e => { if (e.target.value) void putSetting("day." + key, e.target.value); }} /></label>)}
+          <label>Минимальное свободное окно <select value={day.minimum} onChange={e => void putSetting("day.minimumWindow", Number(e.target.value))}>
+            {[15, 30, 45, 60].map(n => <option key={n} value={n}>{n} мин</option>)}
+          </select></label>
+          {day.wake === day.bed && <p role="status">Укажите разное время подъёма и отбоя, чтобы видеть свободные окна.</p>}
+          <p className="text-sm text-text-muted">«Мой день» ищет окна между парами только в часы бодрствования.</p>
+        </div>
+      </section>}
       {section === "courses" && <section aria-labelledby="courses-h" className="space-y-3">
         <div className="flex items-baseline justify-between">
           <h2 id="courses-h" className="font-display text-xl font-semibold">Предметы и потоки</h2>

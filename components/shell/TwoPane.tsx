@@ -1,4 +1,5 @@
 "use client";
+import { taskBackground } from "@/components/tasks/TaskColor";
 import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui/primitives";
@@ -21,9 +22,9 @@ export function TwoPane({ list, children, showDetail, onBack, listClassName, mob
 }
 
 /** Строка списка в стиле чата: аватар-кружок, заголовок, превью, справа время/бейдж. */
-export function Row({ avatar, title, preview, meta, badge, active, onClick, strike, tone }: { avatar: ReactNode; title: ReactNode; preview?: ReactNode; meta?: ReactNode; badge?: ReactNode; active?: boolean; onClick?: () => void; strike?: boolean; tone?: "default" | "danger" | "plasma" }) {
+export function Row({ taskColor, avatar, title, preview, meta, badge, active, onClick, strike, tone }: { taskColor?: string; avatar: ReactNode; title: ReactNode; preview?: ReactNode; meta?: ReactNode; badge?: ReactNode; active?: boolean; onClick?: () => void; strike?: boolean; tone?: "default" | "danger" | "plasma" }) {
   return (
-    <button type="button" onClick={onClick} aria-current={active ? "true" : undefined}
+    <button type="button" onClick={onClick} style={taskBackground(taskColor)} aria-current={active ? "true" : undefined}
       className={cx("row", active && "row--active")}>
       <span className="row-avatar">{avatar}</span>
       <span className="min-w-0 flex-1">

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BookHeart, Bot, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
-import { TaskColorMark } from "@/components/tasks/TaskColor";
+import { taskBackground, TaskColorMark } from "@/components/tasks/TaskColor";
 import { startFocus } from "@/lib/focus/store";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
@@ -79,7 +79,7 @@ export function CommandPalette() {
               <div className="caps px-2.5 pb-1 pt-2 text-text-subtle">{g}</div>
               <ul role="group" aria-label={g}>
                 {items.filter((i) => i.group === g).map((it) => { flat += 1; const active = flat === idx; const I = it.icon; return (
-                  <li key={it.id} id={`cmdk-${it.id}`} role="option" aria-selected={active} onMouseEnter={() => setIdx(items.indexOf(it))} onClick={it.run}
+                  <li style={taskBackground(it.color)} key={it.id} id={`cmdk-${it.id}`} role="option" aria-selected={active} onMouseEnter={() => setIdx(items.indexOf(it))} onClick={it.run}
                     className={cx("flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm", active ? "bg-accent text-accent-fg" : "text-text hover:bg-surface-2")}>
                     {I && <I className={cx("size-4", active ? "text-accent-fg" : "text-text-muted")} />}
                     <span className="min-w-0 flex-1 truncate"><TaskColorMark color={it.color} />{it.label}</span>
