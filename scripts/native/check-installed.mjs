@@ -10,6 +10,7 @@ const version = JSON.parse(await readFile(new URL("../../package.json", import.m
 const platform = process.platform === "darwin" ? "macos" : "windows";
 const launch = () => _electron.launch({ executablePath, timeout: 30000, env: { ...process.env, AURUM_SMOKE_PROFILE: profile } });
 let app;
+let stage = "first launch";
 async function openTimeline() {
   const page = await app.firstWindow({ timeout: 30000 });
   page.setDefaultTimeout(20000);
@@ -25,6 +26,7 @@ async function openTimeline() {
 
 try {
   app = await launch();
+  stage = "opening the timeline";
   let chart = await openTimeline();
   await chart.getByRole("button", { name: "2 недели" }).click();
   const dates = chart.locator("time");
@@ -47,14 +49,31 @@ try {
     await app.evaluate(({ app }) => { app.emit("activate"); });
     await expect((await openTimeline()).locator("time")).toHaveCount(4);
   }
-  await app.close();
+  stage = "closing for restart";
+  console.log(stage);
+  await Promise.all([
+    app.waitForEvent("close", { timeout: 20000 }),
+    app.evaluate(({ app }) => { setImmediate(() => app.quit()); }),
+  ]);
+  app = undefined;
+  stage = "relaunching the installed application";
+  console.log(stage);
   app = await launch();
   chart = await openTimeline();
   await expect(chart.getByRole("button", { name: "Свой период" })).toHaveAttribute("aria-pressed", "true");
   await expect(chart.locator("time").first()).toHaveAttribute("datetime", start);
   await expect(chart.locator("time").last()).toHaveAttribute("datetime", end);
   console.log(`Aurum ${version} ${platform}/${process.arch}: custom dates survived restart.`);
+} catch (error) {
+  console.error(`Installer check failed during ${stage}:`, error);
+  throw error;
 } finally {
+  // Playwright may still be waiting on its transport after Electron exits.
+  // Fail the check explicitly if teardown itself cannot finish.
+  const teardownDeadline = setTimeout(() => {
+    console.error("Installer check could not finish cleanup within 30 seconds.");
+    process.exit(1);
+  }, 30000);
   try {
     if (app) {
       // Only the isolated test instance may be terminated during final cleanup.
@@ -67,12 +86,18 @@ try {
         }
       }, 15000);
       try {
-        await app.close();
+        if (child.exitCode === null && child.signalCode === null) {
+          await Promise.all([
+            app.waitForEvent("close", { timeout: 25000 }),
+            app.evaluate(({ app }) => { setImmediate(() => app.quit()); }),
+          ]);
+        }
       } finally {
         clearTimeout(watchdog);
       }
     }
   } finally {
     await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+    clearTimeout(teardownDeadline);
   }
 }
