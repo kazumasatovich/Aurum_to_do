@@ -1,4 +1,5 @@
 "use client";
+import type { TaskColorMode } from "@/lib/db/types";
 import { taskBackground, TaskColorMark, TaskColorPicker } from "@/components/tasks/TaskColor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
@@ -51,7 +52,7 @@ export function BoardView() {
   const [cat, setCat] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<TaskStatus | null>(null);
-  const [adding, setAdding] = useState<{ col: TaskStatus; title: string; color?: string } | null>(null);
+  const [adding, setAdding] = useState<{ col: TaskStatus; title: string; color?: string; colorMode?: TaskColorMode } | null>(null);
   const [quickAdd, setQuickAdd] = useState(false);
   const [mobileCol, setMobileCol] = useState<TaskStatus | null>(null);
   const [linkFor, setLinkFor] = useState<Task | null>(null);
@@ -103,7 +104,7 @@ export function BoardView() {
     await moveTaskOnBoard(id, toCol, list);
     setTick((n) => n + 1);
   };
-  const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, color: adding.color, categoryId: cat ?? undefined }); setAdding(null); };
+  const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, color: adding.color, colorMode: adding.colorMode, categoryId: cat ?? undefined }); setAdding(null); };
   const openCount = tops.filter((t) => t.status !== "done").length;
 
   const hero = (
@@ -159,7 +160,7 @@ export function BoardView() {
                   <Column key={col.id} id={col.id} title={col.title} className={col.id !== mcol ? "max-md:hidden" : undefined} hint={col.id === "doing" ? `фокус ${focusCount} / ${FOCUS_LIMIT}${items.length > WIP_LIMIT ? ` · ещё ${items.length - focusCount} без фокуса` : ""}` : col.hint} count={items.length} highlight={overCol === col.id} warn={overWip}
                     footer={adding?.col === col.id ? (
                       <form onSubmit={(e) => { e.preventDefault(); submitAdd(); }} className="flex gap-1.5">
-                        <TaskColorPicker compact value={adding.color} onChange={color => setAdding({ ...adding, color })} />
+                        <TaskColorPicker compact mode={adding.colorMode} onModeChange={colorMode => setAdding({ ...adding, colorMode })} value={adding.color} onChange={color => setAdding({ ...adding, color })} />
                         <input autoFocus value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setAdding(null)} placeholder="Название" aria-label={`Новое дело в «${col.title}»`} className="min-w-0 flex-1 rounded-md border border-border bg-surface-1 px-2 py-1.5 text-sm outline-none focus:border-accent" />
                         <button type="submit" className="rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg">Добавить</button>
                       </form>
@@ -221,12 +222,12 @@ function BoardCard({ task, all, category, today, cover, onOpen, onLink, onMove, 
   const onKey = (e: React.KeyboardEvent) => { if (e.key === "Delete") { e.preventDefault(); deleteTaskWithUndo(task); } };
   const pick = (fn: () => void) => () => { setMenu(null); fn(); };
   return (
-    <article ref={setNodeRef} data-task-id={task.id} {...handlers} style={{ ...taskBackground(task.color), transform: CSS.Translate.toString(transform), transition }}
+    <article ref={setNodeRef} data-task-id={task.id} {...handlers} style={{ ...taskBackground(task.color, task.colorMode), transform: CSS.Translate.toString(transform), transition }}
       className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40", task.focus && task.status === "doing" && "border-accent/70 shadow-glow", over && "border-accent bg-accent-soft")}>
       <button type="button" {...listeners} {...attributes} onKeyDown={(e) => { onKey(e); listeners?.onKeyDown?.(e); }} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} onKeyDown={onKey} className="min-w-0 flex-1 text-left">
         {cover && <span className="relative mb-1.5 block overflow-hidden rounded-sm border border-border"><BlobImg blob={cover.blob} alt="" loading="lazy" className="h-24 w-full object-cover" />{cover.count > 1 && <span className="absolute bottom-1 right-1 rounded-sm bg-surface-2 px-1 text-[10px] font-medium tnum text-text">+{cover.count - 1}</span>}</span>}
-        <span className={cx("block font-medium leading-snug", done && "text-text-muted line-through decoration-text-subtle")}><TaskColorMark color={task.color} />{task.title}</span>
+        <span className={cx("block font-medium leading-snug", done && "text-text-muted line-through decoration-text-subtle")}><TaskColorMark mode={task.colorMode} color={task.color} />{task.title}</span>
         <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
           {task.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 font-medium text-plasma-fg">цель</span>}
           {task.priority && <PriorityChip p={task.priority} />}

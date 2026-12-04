@@ -6,6 +6,7 @@ import type { Category, Task } from "@/lib/db/types";
 import { addISODays, daysBetween, fmtDay, fromISODate, mondayOf, monthKey, toISODate, weekdayOf } from "@/lib/domain/dates";
 import { earliestTimelineDay, timelineSpan, type TimelineMode, type TimelinePreset, type TimelineRange, type TimelineScale } from "@/lib/domain/task-calendar";
 import { validTaskColor } from "@/lib/domain/task-color";
+import { taskBackground, TaskColorMark } from "./TaskColor";
 import styles from "./Timeline.module.css";
 
 export type { TimelineScale } from "@/lib/domain/task-calendar";
@@ -204,8 +205,8 @@ export function Timeline({ tasks, catMap, today, mode, onMode, scale, onScale, a
             const label = `${task.title} · ${dates}${overdue ? " · Просрочено" : ""}`;
             return <button type="button" key={task.id} className={styles.row} title={label} aria-label={label}
               style={{ "--ink": color } as CSSProperties} onClick={() => onOpen(task)}>
-              <span className={styles.name}>
-                <span className={styles.dot} />
+              <span className={styles.name} style={taskBackground(task.color, task.colorMode)}>
+                {validTaskColor(task.color) ? <TaskColorMark color={task.color} mode={task.colorMode} /> : <span className={styles.dot} />}
                 <span className={styles.nameText}><strong>{task.title}</strong><small>{overdue ? "Просрочено · " : task.kind === "goal" ? "Цель · " : ""}{detail}</small></span>
               </span>
               <span className={styles.track} aria-hidden data-pan>
