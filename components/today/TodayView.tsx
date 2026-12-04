@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useDayPreferences } from "@/lib/db/day-preferences";
 import Link from "next/link";
-import { BookHeart, CheckCheck, Dumbbell, LayoutDashboard, Plus, Sparkles } from "lucide-react";
+import { BookHeart, ChartNoAxesColumn, CheckCheck, Clock, Dumbbell, LayoutDashboard, ListChecks, Plus, Sparkles } from "lucide-react";
 import { Reflection } from "@/components/today/Reflection";
 import { ClassCard, type ClassState } from "@/components/calendar/ClassCard";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
@@ -123,17 +123,21 @@ export function TodayView() {
       {!ready ? <div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div> : (
         <>
           <MetricStrip items={[
-            { label: "Всего дел", value: summary.total },
-            { label: "Выполнено", value: summary.done },
-            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%" },
-            { label: "Просрочено", value: summary.overdue, urgent: summary.overdue > 0 },
+            { label: "Всего дел", value: summary.total, icon: ListChecks },
+            { label: "Выполнено", value: summary.done, icon: CheckCheck },
+            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%", icon: ChartNoAxesColumn },
+            { label: "Просрочено", value: summary.overdue, urgent: summary.overdue > 0, icon: Clock },
           ]} />
           {windows.length > 0 && (
-            <div className="surface flex flex-wrap items-center gap-2 px-3.5 py-2.5 text-sm">
-              <Sparkles className="size-4 text-comet-fg" aria-hidden />
-              <span className="text-text-muted">Окна для дел:</span>
-              {windows.map((w) => <span key={w.start} className="rounded-pill bg-comet-bg px-2 py-0.5 text-xs font-medium tnum text-comet-fg">{w.start}–{w.end} · {Math.round(w.minutes / 60 * 10) / 10} ч</span>)}
-            </div>
+            <section className="day-windows surface" aria-labelledby="windows-title">
+              <header><h2 id="windows-title"><Sparkles size={16} aria-hidden />Окна для дел</h2>
+                <Link href="/calendar">В календарь →</Link></header>
+              <div className="day-track" aria-hidden="true">
+                {windows.map((w) => <span key={w.start} style={{ left: `${hhmmToMinutes(w.start) / 1440 * 100}%`, width: `${w.minutes / 1440 * 100}%` }} />)}
+                <i style={{ left: `${minutes / 1440 * 100}%` }} />
+              </div>
+              <div className="window-times">{windows.map((w) => <span key={w.start}>{w.start}–{w.end} <small>{w.minutes} мин</small></span>)}</div>
+            </section>
           )}
           {overdue.length > 0 && <p className={cx("rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg")}>Просрочено: {overdue.length}. Начни с самой старой — «{overdue[0].title}».</p>}
           <div className="grid gap-5 lg:grid-cols-2">

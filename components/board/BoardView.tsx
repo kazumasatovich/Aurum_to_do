@@ -105,15 +105,23 @@ export function BoardView() {
     setTick((n) => n + 1);
   };
   const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, color: adding.color, colorMode: adding.colorMode, categoryId: cat ?? undefined }); setAdding(null); };
-  const openCount = tops.filter((t) => t.status !== "done").length;
+  const completed = tops.filter((t) => t.status === "done").length;
+  const openCount = tops.length - completed;
 
   const hero = (
-    <Hero>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold md:text-3xl">Доска</h1>
-          <p className="text-sm text-text-muted">{!ready ? "загружаем…" : view === "kanban" ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : `${openCount} открытых дел по квадрантам Эйзенхауэра`}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+    <Hero className="board-heading">
+      <div className="board-titlebar">
+        <div>
+          <h1>Доска</h1>
+          <p className="text-sm text-text-muted">{ready ? `Открытые дела · ${openCount}` : "Загружаем дела…"}</p>
+        </div>
+        {ready && tops.length > 0 && <div className="board-progress">
+          <div><span>Выполнено</span><strong>{completed} / {tops.length}</strong></div>
+          <progress value={completed} max={tops.length} aria-label="Выполнено дел" />
+        </div>}
+      </div>
+      <div className="board-toolbar">
+          <div className="flex flex-wrap items-center gap-2">
             <div role="tablist" aria-label="Вид доски" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
               {([["kanban", "Канбан", Columns3], ["matrix", "Матрица", Grid2x2]] as const).map(([v, label, Icon]) => <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => { setView(v); selection.setIds(null); }} className={cx("inline-flex items-center gap-1 rounded-pill px-3 py-1 font-medium", view === v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}><Icon className="size-3.5" aria-hidden />{label}</button>)}
             </div>
@@ -123,11 +131,13 @@ export function BoardView() {
             </>}
             <Button size="sm" variant="primary" onClick={() => setQuickAdd(true)} disabled={!ready}><Plus className="size-4" /> Новое дело</Button>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 md:justify-end" role="group" aria-label="Фильтр по категории">
-          <button type="button" onClick={() => { setCat(null); selection.setIds(null); }} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
-          {categories.map((c) => <button key={c.id} type="button" onClick={() => { setCat(cat === c.id ? null : c.id); selection.setIds(null); }} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
-        </div>
+          <select className="board-category" aria-label="Фильтр по категории" value={cat ?? ""} onChange={(event) => {
+            setCat(event.target.value || null);
+            selection.setIds(null);
+          }}>
+            <option value="">Все категории</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
       </div>
     </Hero>
   );
@@ -151,7 +161,7 @@ export function BoardView() {
             {COLUMNS.map((c) => <button key={c.id} type="button" role="tab" aria-selected={mcol === c.id} onClick={() => setMobileCol(c.id)} className={cx("shrink-0 rounded-pill px-3 py-1.5 text-xs font-medium", mcol === c.id ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted")}>{c.title} <span className="tnum opacity-80">{byCol[c.id].length}</span></button>)}
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e) => setActiveId(String(e.active.id))} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCol(null); }}>
-            <div ref={boardRef} className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div ref={boardRef} className="board-canvas relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {selection.ids === null && showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick * 4 + COLUMNS.findIndex((c) => c.id === mcol)} />}
               {COLUMNS.map((col) => {
                 const items = byCol[col.id];
@@ -201,7 +211,7 @@ function Column({ id, title, hint, count, highlight, warn, className, children, 
   const { setNodeRef } = useDroppable({ id });
   return (
     <section ref={setNodeRef} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 overflow-hidden p-0 transition-colors", highlight && "border-accent bg-accent-soft/40", warn && "border-caution-fg/50", className)}>
-      <div className={cx("flex items-baseline justify-between border-b border-border px-3 py-2", COL_TONE[id])}>
+      <div className={cx("board-column-heading", COL_TONE[id])}>
         <h2 id={`col-${id}`} className="font-display text-sm font-semibold"><span className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" aria-hidden />{title} <span className="ml-1 text-xs font-normal tnum opacity-70">{count}</span></h2>
         <span className={cx("text-[11px]", warn ? "text-caution-fg" : "opacity-70")}>{hint}</span>
       </div>

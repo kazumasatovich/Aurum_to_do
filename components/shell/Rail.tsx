@@ -43,6 +43,9 @@ export function Rail() {
   return (
     <aside className="rail hidden md:flex" aria-label="Разделы">
       <Link href="/today" className="rail-brand" aria-label="Aurum — Мой день"><span>Au</span><strong>Aurum</strong></Link>
+      <button type="button" onClick={openPalette} className="rail-item rail-search" title="Поиск и команды · Ctrl+K / ⌘K">
+        <Search className="size-5 shrink-0" aria-hidden /><span className="rail-label">Поиск</span><kbd aria-hidden>Ctrl K</kbd>
+      </button>
       <nav className="flex w-full flex-1 flex-col gap-0.5">
         {RAIL_NAV.filter(item => sport || item.href !== "/training").map(({ href, label, key, icon: Icon }) => {
           const active = path?.startsWith(href);
@@ -52,7 +55,7 @@ export function Rail() {
           return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cls} title={`${label} · G ${key}`}>{inner}</Link>;
         })}
       </nav>
-      <button type="button" onClick={openPalette} className="rail-item" title="Поиск и команды"><Search className="size-[22px]" aria-hidden /><span className="rail-label">Поиск</span></button>
+
       <button type="button" onClick={toggle} className="rail-item" aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>{theme === "dark" ? <SunMedium className="size-[22px]" aria-hidden /> : <Moon className="size-[22px]" aria-hidden />}<span className="rail-label">Тема</span></button>
     </aside>
   );
