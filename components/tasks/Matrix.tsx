@@ -1,4 +1,5 @@
 "use client";
+import { TaskColorMark } from "@/components/tasks/TaskColor";
 import { useMemo, useState, type ReactNode } from "react";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { GripVertical, Sparkles } from "lucide-react";
@@ -100,7 +101,7 @@ function MatrixCard({ task, category, today, tray, suggestion, onOpen, onPriorit
     <article ref={setNodeRef} className={cx("group/m flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40")}>
       <button type="button" {...listeners} {...attributes} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <div className="min-w-0 flex-1">
-        <button type="button" onClick={() => onOpen(task)} className="block w-full text-left font-medium leading-snug hover:text-accent-text">{task.title}</button>
+        <button type="button" onClick={() => onOpen(task)} className="block w-full text-left font-medium leading-snug hover:text-accent-text"><TaskColorMark color={task.color} />{task.title}</button>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
           {task.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 font-medium text-plasma-fg">цель</span>}
           {category && <Chip color={category.color}>{category.name}</Chip>}

@@ -1,3 +1,4 @@
+import { TaskColorMark } from "@/components/tasks/TaskColor";
 import { useState } from "react";
 import { Button } from "@/components/ui/primitives";
 import { deleteSelectedTasks, moveSelectedTasks, restoreSelectedTasks } from "@/lib/db/actions";
@@ -18,7 +19,7 @@ export function SelectTask({ task, selection }: { task: Task; selection: ReturnT
   return (
     <label className={`flex cursor-pointer items-center gap-3 rounded-md border p-2 text-sm ${checked ? "border-accent bg-accent-soft" : "border-border bg-surface-1"}`}>
       <input type="checkbox" checked={checked} onChange={() => selection.toggle(task.id)} className="size-4 shrink-0 accent-accent" />
-      <span className="min-w-0 break-words">{task.title}</span>
+      <span className="min-w-0 break-words"><TaskColorMark color={task.color} />{task.title}</span>
       {task.due && <span className="ml-auto shrink-0 text-xs text-text-muted">{fmtDay(task.due.date, "d MMM")}</span>}
     </label>
   );

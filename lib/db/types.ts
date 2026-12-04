@@ -19,6 +19,7 @@ export interface Task {
   completedAt?: ISODateTime;
   priority: Priority;
   categoryId?: Id;
+  color?: string; // #RRGGBB; отсутствие значения — автоматический цвет
   tags: string[];
   courseCode?: string;
   parentId?: Id;

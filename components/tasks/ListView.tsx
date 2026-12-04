@@ -118,7 +118,7 @@ export function ListView() {
           const kids = tasks.filter((k) => k.parentId === t.id && !k.deletedAt).length;
           return (
             <Row key={t.id} active={openId === t.id} onClick={() => setOpenId(t.id)} strike={done}
-              avatar={<CatAvatar category={cat} done={done} goal={t.kind === "goal"} />}
+              avatar={<CatAvatar color={t.color} category={cat} done={done} goal={t.kind === "goal"} />}
               title={<>{t.kind === "goal" && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}{t.title}</>}
               meta={t.due ? fmtDay(t.due.date, "d MMM") : t.slot ? fmtDay(t.slot.start.slice(0, 10), "d MMM") : null}
               preview={<>{cat?.name ?? "без категории"}{kids ? ` · ${p.done}/${p.total} подзадач` : ""}{t.notes ? ` · ${t.notes}` : ""}</>}
