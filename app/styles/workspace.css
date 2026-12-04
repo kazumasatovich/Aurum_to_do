@@ -17,8 +17,7 @@
 .list-pane .pane-header { padding: 1rem .95rem .8rem; }
 .list-pane .pane-search { border-radius: .55rem; }
 .list-pane .row--active { background: var(--color-accent-soft); color: var(--color-text); box-shadow: inset 2px 0 var(--color-accent); }
-.list-pane .row--active .row-preview { color: var(--color-text-muted) !important; }
-.list-pane .row--active :is(.text-text-subtle,.text-text-muted,.text-danger-fg,.text-plasma-fg,.text-accent-text,.text-ok-fg) { color: var(--color-accent-text) !important; }
+.list-pane .row--active :is(.text-text-subtle,.text-text-muted,.text-danger-fg,.text-plasma-fg,.text-accent-text,.text-ok-fg) { color: var(--color-accent-text); }
 .content-pane::before { opacity: .32; }
 [data-theme="light"] .content-pane::before { opacity: .12; }
 .tasks-heading { padding-top: .75rem; }
