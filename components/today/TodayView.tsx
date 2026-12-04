@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useDayPreferences } from "@/lib/db/day-preferences";
 import Link from "next/link";
 import { BookHeart, CheckCheck, Dumbbell, LayoutDashboard, Plus, Sparkles } from "lucide-react";
 import { Reflection } from "@/components/today/Reflection";
@@ -35,6 +36,7 @@ function useClock() {
 }
 
 export function TodayView() {
+  const { name, wake, bed, minimum } = useDayPreferences();
   const ready = useDbReady();
   const mounted = useMounted();
   const now = useClock();
@@ -81,7 +83,8 @@ export function TodayView() {
   const states = occ.map(stateOf);
   const nextIdx = states.indexOf("future");
   if (nextIdx >= 0 && !states.includes("now")) states[nextIdx] = "next";
-  const windows = useMemo(() => freeWindows(occ, "08:00", "23:00"), [occ]);
+  const windows = useMemo(() => wake < bed ? freeWindows(occ, wake, bed, minimum)
+    : wake === bed ? [] : [...freeWindows(occ, "00:00", bed, minimum), ...freeWindows(occ, wake, "24:00", minimum)], [occ, wake, bed, minimum]);
   const tops = tasks.filter((t) => !t.parentId);
   const weekEnd = addISODays(mondayOf(today), 6);
   const focusDay = tops.filter((t) => t.status !== "done" && (t.focusDate === today || t.focus));
@@ -89,7 +92,11 @@ export function TodayView() {
   const overdue = focus.filter((t) => deadlineTone(t.due?.date, today) === "overdue");
   const summary = tasksSummary(tasks, today);
   const parity = semester ? weekParity(today, semester.parityAnchor) : 1;
-  const greeting = minutes < 12 * 60 ? "Доброе утро" : minutes < 18 * 60 ? "Добрый день" : "Добрый вечер";
+  const awakeMinutes = (minutes - hhmmToMinutes(wake) + 1440) % 1440;
+  const wakingDay = (hhmmToMinutes(bed) - hhmmToMinutes(wake) + 1440) % 1440;
+  const morning = awakeMinutes < Math.min(240, wakingDay / 2);
+  const evening = !morning && awakeMinutes < wakingDay && wakingDay - awakeMinutes <= 300;
+  const greeting = awakeMinutes >= wakingDay ? "Доброй ночи" : morning ? "Доброе утро" : evening ? "Добрый вечер" : "Добрый день";
 
   const dateTitle = (() => { const d = fmtDay(today, "EEEE, d MMMM"); return d[0].toUpperCase() + d.slice(1); })();
   const hero = (
@@ -101,7 +108,7 @@ export function TodayView() {
         </time>;
       })}
     </Link>}>
-      <p className="text-sm text-text-muted">{mounted ? `${greeting}, Вячеслав` : "Aurum"}</p>
+      <p className="text-sm text-text-muted">{mounted ? [greeting, name].filter(Boolean).join(", ") : "Aurum"}</p>
       <h1 className="font-display text-2xl font-bold md:text-3xl">{mounted ? dateTitle : "Мой день"}</h1>
       <p className="mt-1 text-sm text-text-muted">{ready ? `${semester?.parityLabels[String(parity) as "1" | "2"] ?? ""} · ${occ.length ? `${occ.length} ${occ.length === 1 ? "пара" : occ.length < 5 ? "пары" : "пар"}` : "пар нет"} · ${focus.length} ${focus.length === 1 ? "дедлайн" : "дедлайнов"} на неделе` : "Расписание, дедлайны и привычки — загружаем…"}</p>
       <div className="mt-3"><Button variant="primary" onClick={() => setAdding(true)} disabled={!ready}><Plus className="size-4" aria-hidden /> Новая задача <span className="kbd bg-accent-fg/10 text-accent-fg" aria-hidden>N</span></Button></div>
@@ -112,7 +119,7 @@ export function TodayView() {
   const dashboard = (
     <div className="space-y-5">
       {hero}
-      {ready && <Review today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />}
+      {ready && <Review isMorning={morning} isEvening={evening} today={today} minutes={minutes} tasks={tasks} windows={windows} classesCount={occ.length} onOpen={setOpen} />}
       {!ready ? <div className="animate-pulse space-y-3"><div className="h-24 rounded-lg bg-surface-2" /><div className="h-40 rounded-lg bg-surface-2" /></div> : (
         <>
           <MetricStrip items={[
@@ -177,7 +184,7 @@ export function TodayView() {
             {focus.length === 0 && <p className="px-3 py-2 text-sm text-text-muted">На этой неделе дедлайнов нет.</p>}
             {focus.map((t) => { const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const tone = deadlineTone(t.due?.date, today); return (
               <Row key={t.id} active={open?.id === t.id} onClick={() => { setSel(null); setOpen(t); }}
-                avatar={<CatAvatar color={t.color} category={cat} goal={t.kind === "goal"} />}
+                taskColor={t.color} avatar={<CatAvatar color={t.color} category={cat} goal={t.kind === "goal"} />}
                 title={<>{t.focusDate === today && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">фокус</span>}{t.title}</>}
                 meta={t.due ? fmtDay(t.due.date, "d MMM") : null} preview={cat?.name ?? "без категории"}
                 badge={t.due ? <span className={cx("text-[11px] font-medium", tone === "overdue" ? "text-danger-fg" : tone === "today" ? "text-accent-text" : "text-text-subtle")}>{deadlineLabel(t.due.date, today)}</span> : null} />

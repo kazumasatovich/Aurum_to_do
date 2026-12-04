@@ -1,5 +1,5 @@
 "use client";
-import { TaskColorPicker, TaskColorMark } from "@/components/tasks/TaskColor";
+import { taskBackground, TaskColorPicker, TaskColorMark } from "@/components/tasks/TaskColor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ClipboardPaste, ImagePlus, Link2, ListTree, Paperclip, Repeat, Search, Trash2, Waypoints, X } from "lucide-react";
 import { BlobImg } from "@/components/ui/BlobImg";
@@ -198,7 +198,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             <label className="pane-search h-9"><Search className="size-4 shrink-0" aria-hidden /><input value={depQ} onChange={(e) => setDepQ(e.target.value)} placeholder="Найти цель или задачу" aria-label="Найти цель или задачу" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (depOptions[0]) { setDeps((prev) => [...prev, { taskId: depOptions[0].id, kind: depKind }]); setDepQ(""); } } }} /></label>
             {depOptions.length > 0 && (
               <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-border bg-surface-2 p-1 text-sm shadow-3">
-                {depOptions.map((t) => <li key={t.id}><button type="button" onClick={() => { setDeps((prev) => [...prev, { taskId: t.id, kind: depKind }]); setDepQ(""); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-3">{t.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}<span className="min-w-0 flex-1 truncate"><TaskColorMark color={t.color} />{t.title}</span><span className="text-[11px] text-text-subtle">{t.status === "done" ? "готово" : t.status === "doing" ? "в работе" : ""}</span></button></li>)}
+                {depOptions.map((t) => <li key={t.id}><button style={taskBackground(t.color)} type="button" onClick={() => { setDeps((prev) => [...prev, { taskId: t.id, kind: depKind }]); setDepQ(""); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-3">{t.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}<span className="min-w-0 flex-1 truncate"><TaskColorMark color={t.color} />{t.title}</span><span className="text-[11px] text-text-subtle">{t.status === "done" ? "готово" : t.status === "doing" ? "в работе" : ""}</span></button></li>)}
               </ul>
             )}
           </div>
