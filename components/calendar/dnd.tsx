@@ -5,6 +5,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { GripVertical } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 import { updateTask } from "@/lib/db/actions";
+import { fmtDay } from "@/lib/domain/dates";
+import { toast } from "@/lib/reminders/toast";
 import type { Task } from "@/lib/db/types";
 
 export const SLOT_MINUTES = 15;
@@ -35,8 +37,14 @@ export function CalendarDnd({ children, dayStart, hourHeight, tasks, onScheduled
     const task = tasks.find((t) => t.id === e.active.id);
     if (!task) return;
     const duration = task.slot ? isoMinutes(task.slot.end) - isoMinutes(task.slot.start) : DEFAULT_DURATION;
-    await updateTask(task.id, { slot: { start: minutesToIso(date, start), end: minutesToIso(date, start + duration) } });
-    onScheduled?.(task);
+    const slot = { start: minutesToIso(date, start), end: minutesToIso(date, start + duration) };
+    try {
+      await updateTask(task.id, { slot });
+      toast({ title: `Запланировано на ${fmtDay(date, "d MMM")}, ${slot.start.slice(11, 16)}`, body: task.title, tone: "ok" }, 3200);
+      onScheduled?.(task);
+    } catch {
+      toast({ title: "Не удалось запланировать задачу", body: "Попробуй ещё раз или задай время в карточке.", tone: "warn" });
+    }
   };
   return (
     <DndContext sensors={sensors} onDragStart={(e) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>

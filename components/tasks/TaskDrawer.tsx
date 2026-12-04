@@ -146,7 +146,7 @@ export function TaskDrawer({ task, all, categories, today, onClose, mode = "over
         </div>
     </>
   );
-  if (mode === "pane") return <section aria-label={task.title} className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-5">{body}</section>;
+  if (mode === "pane") return <section aria-label={task.title} className="detail-arrive flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-5">{body}</section>;
   return (
     <div className="fixed inset-0 z-[var(--z-dialog)] flex justify-end bg-bg-0/50" onClick={onClose} role="presentation">
       <aside onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={task.title} className="glass anim-drawer m-3 flex w-full max-w-md flex-col gap-4 overflow-y-auto p-5">{body}</aside>

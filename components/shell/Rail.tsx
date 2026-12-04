@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Bot, CalendarDays, Dumbbell, ListChecks, Moon, Search, Settings, SquareKanban, Sun, SunMedium, Wallet } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { usePref } from "@/lib/prefs";
 import { cx } from "@/components/ui/primitives";
 import { useNavHotkeys, useTheme } from "@/components/shell/Sidebar";
 import { db } from "@/lib/db";
@@ -38,15 +40,17 @@ export function Rail() {
   const { theme, toggle } = useTheme();
   const sport = useSportEnabled();
   const badges = useRailBadges();
+  const [compact, setCompact] = usePref("aurum.rail.compact", false);
+  const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
   useNavHotkeys();
   const openPalette = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
   return (
-    <aside className="rail hidden md:flex" aria-label="Разделы">
+    <aside className="rail hidden md:flex" data-compact={compact} aria-label="Разделы">
       <Link href="/today" className="rail-brand" aria-label="Aurum — Мой день"><span>Au</span><strong>Aurum</strong></Link>
       <button type="button" onClick={openPalette} className="rail-item rail-search" title="Поиск и команды · Ctrl+K / ⌘K">
         <Search className="size-5 shrink-0" aria-hidden /><span className="rail-label">Поиск</span><kbd aria-hidden>Ctrl K</kbd>
       </button>
-      <nav className="flex w-full flex-1 flex-col gap-0.5">
+      <nav className="rail-sections flex w-full flex-1 flex-col gap-0.5">
         {RAIL_NAV.filter(item => sport || item.href !== "/training").map(({ href, label, key, icon: Icon }) => {
           const active = path?.startsWith(href);
           const badge = badges[href];
@@ -57,6 +61,9 @@ export function Rail() {
       </nav>
 
       <button type="button" onClick={toggle} className="rail-item" aria-label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>{theme === "dark" ? <SunMedium className="size-[22px]" aria-hidden /> : <Moon className="size-[22px]" aria-hidden />}<span className="rail-label">Тема</span></button>
+      <button type="button" className="rail-item rail-size" onClick={() => setCompact(!compact)} aria-pressed={compact} aria-label="Компактная навигация" title={compact ? "Развернуть сайдбар" : "Свернуть сайдбар"}>
+        <CollapseIcon size={18} aria-hidden /><span className="rail-label">Свернуть</span>
+      </button>
     </aside>
   );
 }

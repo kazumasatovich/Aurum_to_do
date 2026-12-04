@@ -29,7 +29,10 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
     if (!root) return;
     const enter = (event: PointerEvent) => { if (event.pointerType !== "touch") setHovered(cardId(event.target)); };
     const leave = () => setHovered(null);
-    const focus = (event: FocusEvent) => setFocused(cardId(event.target));
+    const focus = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) setHovered(null);
+      setFocused(cardId(event.target));
+    };
     const blur = (event: FocusEvent) => setFocused(cardId(event.relatedTarget));
     root.addEventListener("pointerover", enter);
     root.addEventListener("pointerleave", leave);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Bot, CalendarDays, ListChecks, LayoutGrid, Sun, Wallet, Moon, SunMedium, ExternalLink, Settings, Dumbbell, SquareKanban } from "lucide-react";
+import { Search } from "lucide-react";
 import { cx } from "@/components/ui/primitives";
 
 const NAV = [
@@ -131,7 +132,8 @@ export function MobileNav() {
               const active = path?.startsWith(href);
               return <Link key={href} href={href} onClick={() => setMore(false)} aria-current={active ? "page" : undefined} className={cx(item, "py-2.5", active ? "bg-accent-soft text-accent-text" : "text-text-muted hover:bg-surface-2 hover:text-text")}><Icon className="size-5" aria-hidden />{label}</Link>;
             })}
-            <button type="button" onClick={toggle} className={cx(item, "col-span-4 flex-row justify-center gap-2 py-2 text-xs text-text-muted hover:bg-surface-2 hover:text-text")}>{theme === "dark" ? <SunMedium className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}{theme === "dark" ? "Светлая тема" : "Тёмная тема"}</button>
+            <button type="button" onClick={() => { setMore(false); window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true })); }} className={cx(item, "col-span-2 flex-row justify-center gap-2 py-2 text-xs text-text-muted hover:bg-surface-2 hover:text-text")}><Search size={16} aria-hidden />Поиск</button>
+            <button type="button" onClick={toggle} className={cx(item, "col-span-2 flex-row justify-center gap-2 py-2 text-xs text-text-muted hover:bg-surface-2 hover:text-text")}>{theme === "dark" ? <SunMedium className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}{theme === "dark" ? "Светлая тема" : "Тёмная тема"}</button>
           </div>
         </div>
       )}

@@ -8,6 +8,7 @@ import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Timeline } from "@/components/tasks/Timeline";
 import { EisenhowerMatrix } from "@/components/tasks/Matrix";
+import { WorkspaceSkeleton } from "@/components/ui/WorkspaceSkeleton";
 import { MetricStrip } from "@/components/ui/MetricStrip";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { CatAvatar } from "@/components/ui/Avatar";
@@ -61,11 +62,14 @@ export function ListView() {
   const open = openId ? tasks.find((t) => t.id === openId) ?? null : null;
   // ?open=<id> из палитры/уведомления, ?new=1 — быстрое добавление; N — новое дело; J/K — по строкам, E — открыть, X — выполнить.
   const [consumed, setConsumed] = useState(false);
-  if (ready && !consumed && tasks.length > 0) {
-    setConsumed(true);
+  if (ready && !consumed) {
     const sp = new URLSearchParams(window.location.search);
-    const id = sp.get("open"); if (id && tasks.some((x) => x.id === id)) setOpenId(id);
-    if (sp.get("new")) setAdding(true);
+    const id = sp.get("open");
+    if (!id || tasks.length > 0) {
+      setConsumed(true);
+      if (id && tasks.some(t => t.id === id)) setOpenId(id);
+      if (sp.get("new")) setAdding(true);
+    }
   }
   useEffect(() => { if (consumed && window.location.search) window.history.replaceState(null, "", "/list"); }, [consumed]);
   useEffect(() => {
@@ -73,7 +77,7 @@ export function ListView() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
-      if (document.querySelector("[role=dialog]")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
       const k = e.key.toLowerCase();
       if (k === "n") { e.preventDefault(); setAdding(true); return; }
       const list = rows(); if (!list.length) return;
@@ -81,8 +85,10 @@ export function ListView() {
       if (k === "j" || k === "k") { e.preventDefault(); const next = k === "j" ? Math.min(list.length - 1, cur + 1) : Math.max(0, cur - 1); list[next].focus(); list[next].scrollIntoView({ block: "nearest" }); }
       else if (k === "e" && cur >= 0) { e.preventDefault(); list[cur].click(); }
     };
+    const showTask = (event: Event) => setOpenId((event as CustomEvent<string>).detail);
+    window.addEventListener("aurum:open-task", showTask);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("aurum:open-task", showTask); };
   }, []);
 
   const tops = useMemo(() => tasks.filter((t) => !t.parentId), [tasks]);
@@ -122,7 +128,7 @@ export function ListView() {
         {ready && <TaskSelectionBar tasks={visible} selection={selection} />}
       </PaneHeader>
       <div className="list-scroll">
-        {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : visible.length === 0 ? (
+        {!ready ? <WorkspaceSkeleton label="Загружаем дела" /> : visible.length === 0 ? (
           <EmptyState icon={<Search size={22} aria-hidden />} title={q ? "Ничего не найдено" : "Здесь пока нет дел"}
             action={q || filter !== "all"
               ? <Button size="sm" onClick={() => { setQ(""); setFilter("all"); selection.setIds(null); }}>Сбросить фильтры</Button>
@@ -157,7 +163,7 @@ export function ListView() {
           </button>)}
         </div>
       </header>
-      {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : mode === "overview" ? (
+      {!ready ? <WorkspaceSkeleton label="Загружаем обзор" /> : mode === "overview" ? (
         <>
           <MetricStrip items={[
             { label: "Сегодня", value: counts.today, icon: CalendarDays },

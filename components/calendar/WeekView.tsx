@@ -2,6 +2,9 @@
 import { taskBackground, TaskColorMark } from "@/components/tasks/TaskColor";
 import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, MapPin, Trash2, X } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
+import { QuickAdd } from "@/components/tasks/QuickAdd";
+import { WorkspaceSkeleton } from "@/components/ui/WorkspaceSkeleton";
 import { Hero } from "@/components/shell/Hero";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
@@ -46,6 +49,7 @@ export function WeekView() {
   const [mode, setMode] = useState<Mode>("week");
   const [anchor, setAnchor] = useState(today);
   const [open, setOpen] = useState<Task | null>(null);
+  const [adding, setAdding] = useState(false);
   const [pop, setPop] = useState<{ kind: "class"; occ: ClassOccurrence; anchor: DOMRect } | { kind: "workout"; w: PlannedWorkout; anchor: DOMRect } | null>(null);
   const router = useRouter();
   const pick = (m: Mode) => { setMode(m); try { localStorage.setItem(MODE_KEY, m); } catch {} };
@@ -78,9 +82,11 @@ export function WeekView() {
   const ctx: GridCtx = { today, courseMap, categories, byDay, allDayByDay, slotByDay, workouts, setOpen, openClass: (occ, anchor) => setPop({ kind: "class", occ, anchor }), openWorkout: (w, anchor) => setPop({ kind: "workout", w, anchor }) };
 
   const hero = (
-    <Hero>
-      <h1 className="font-display text-2xl font-bold md:text-3xl">{mode === "day" ? title : "Календарь"}</h1>
-      <p className="text-sm text-text-muted">{mode === "day" ? `${ready && semester ? semester.parityLabels[String(parity) as "1" | "2"] : ""} · пар: ${(byDay.get(anchor) ?? []).length} · дел на день: ${(allDayByDay.get(anchor) ?? []).length}` : `${title}${parityLabel}`}</p>
+    <Hero className="calendar-heading">
+      <div className="calendar-titlebar">
+        <div><p className="text-sm text-text-muted">Календарь{parityLabel}</p><h1>{title}</h1></div>
+        <Button size="sm" variant="primary" disabled={!ready} onClick={() => setAdding(true)}><CalendarPlus size={16} aria-hidden />Новая задача</Button>
+      </div>
     </Hero>
   );
   // Панель-список слева: дни диапазона (быстрый переход) и «не в календаре» — перетаскиваются на сетку.
@@ -97,7 +103,7 @@ export function WeekView() {
                 avatar={<span className={cx("grid size-full place-items-center rounded-full text-sm font-bold tnum", isToday ? "bg-accent text-accent-fg" : "bg-surface-3 text-text")} aria-hidden>{d.slice(8, 10)}</span>}
                 title={(() => { const s = fmtDay(d, "EEEE"); return s[0].toUpperCase() + s.slice(1); })()} meta={fmtDay(d, "d MMM")}
                 preview={`${cls.length ? `${cls.length} ${cls.length === 1 ? "пара" : cls.length < 5 ? "пары" : "пар"}` : "пар нет"}${due.length ? ` · дел: ${due.length}` : ""}${w ? " · тренировка" : ""}`}
-                badge={due.some((t) => t.status !== "done" && t.due!.date < today) ? <span className="text-[10px] font-medium text-danger-fg">просрочено</span> : null} />
+                badge={due.some((t) => t.status !== "done" && t.due && t.due.date < today) ? <span className="text-[10px] font-medium text-danger-fg">просрочено</span> : null} />
             ); })}
             <div className="row-sep">Без времени · {unscheduled.length}</div>
             <p className="px-3 pb-1 text-xs text-text-muted">Перетащи задачу на день и время. Без мыши: открой задачу → «Запланировать».</p>
@@ -121,26 +127,30 @@ export function WeekView() {
       <TwoPane list={list} showDetail>
         <div className="space-y-4">
           {hero}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div role="tablist" aria-label="Режим календаря" className="flex gap-1">
+          <div className="calendar-toolbar">
+            <div role="tablist" aria-label="Режим календаря" className="calendar-modes">
               {MODES.map((m) => <button key={m.v} role="tab" aria-selected={mode === m.v} onClick={() => pick(m.v)} className={cx("rounded-pill px-2.5 py-1 text-xs font-medium", mode === m.v ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{m.l}</button>)}
             </div>
-            <div className="flex gap-1">
+            <div className="calendar-stepper">
+              <input aria-label="Перейти к дате" type="date" value={anchor} onChange={(event) => {
+                if (event.target.value && event.target.validity.valid) setAnchor(event.target.value);
+              }} />
               <Button size="sm" onClick={() => step(-1)} aria-label="Назад"><ChevronLeft className="size-4" /></Button>
               <Button size="sm" onClick={() => setAnchor(today)}>Сегодня</Button>
               <Button size="sm" onClick={() => step(1)} aria-label="Вперёд"><ChevronRight className="size-4" /></Button>
             </div>
           </div>
-          {!ready ? <div className="h-96 animate-pulse rounded-lg bg-surface-2" /> : mode === "month" ? (
+          {!ready ? <WorkspaceSkeleton label="Загружаем календарь" /> : mode === "month" ? (
             <MonthGrid ctx={ctx} first={from} month={anchor.slice(0, 7)} onPickDay={(d) => { setAnchor(d); pick("day"); }} />
           ) : mode === "agenda" ? (
             <Agenda ctx={ctx} from={from} to={to} />
           ) : (
-            <TimeGrid ctx={ctx} days={mode === "day" ? [anchor] : Array.from({ length: 7 }, (_, i) => addISODays(from, i))} />
+            <TimeGrid ctx={ctx} days={mode === "day" ? [anchor] : Array.from({ length: 7 }, (_, i) => addISODays(from, i))} onPickDay={d => { setAnchor(d); pick("day"); }} />
           )}
           {ready && mode !== "month" && mode !== "agenda" && <p className="text-xs text-text-subtle">Клик по паре — «не пойду» (и обратно). Задачи в сетке можно перетаскивать; × — снять с календаря.</p>}
         </div>
       </TwoPane>
+      {adding && <QuickAdd today={today} categories={categories} defaultDue={anchor} onClose={() => setAdding(false)} />}
       {open && <TaskDrawer task={tasks.find((t) => t.id === open.id) ?? open} all={tasks} categories={categories} today={today} onClose={() => setOpen(null)} />}
       {pop?.kind === "class" && <ClassPopover occ={occ.find((o) => o.key === pop.occ.key) ?? pop.occ} course={courseMap.get(pop.occ.courseCode)} anchor={pop.anchor} today={today} onClose={() => setPop(null)} />}
       {workouts.length > 0 && pop?.kind === "workout" && <WorkoutPopover w={workouts.find((x) => x.date === pop.w.date) ?? pop.w} anchor={pop.anchor} today={today} onClose={() => setPop(null)} onOpenSession={() => { setPop(null); router.push("/training"); }} />}
@@ -157,14 +167,14 @@ interface GridCtx {
 }
 
 /** Временная сетка на N дней (1 — день, 7 — неделя): пары, слоты задач (dnd), дедлайны и тренировки в шапке. */
-function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
+function TimeGrid({ ctx, days, onPickDay }: { ctx: GridCtx; days: string[]; onPickDay: (date: string) => void }) {
   const { today, courseMap, categories, byDay, allDayByDay, slotByDay, workouts, setOpen } = ctx;
   const hours = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START / 60 + i);
   const nowMin = currentMinutes();
   const top = (min: number) => ((min - DAY_START) / 60) * HOUR_H;
   const cols = `56px repeat(${days.length}, minmax(0, 1fr))`;
   return (
-    <div className="surface overflow-x-auto" tabIndex={0} aria-label="Сетка календаря (прокручивается)">
+    <div className="calendar-grid surface overflow-x-auto" tabIndex={0} aria-label="Сетка календаря (прокручивается)">
       <div className={days.length > 1 ? "min-w-[860px]" : "min-w-[320px]"}>
         <div className="grid border-b border-border" style={{ gridTemplateColumns: cols }}>
           <div />
@@ -172,8 +182,10 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
             const isToday = date === today;
             return (
               <div key={date} className={cx("border-l border-border px-2 py-2 text-center", isToday && "bg-accent-soft")}>
-                <div className={cx("caps", isToday ? "text-accent-text" : "text-text-muted")}>{fmtDay(date, "EEEEEE")}</div>
-                <div className={cx("font-display text-lg font-semibold tnum", isToday && "text-accent-text")}>{fmtDay(date, "d")}</div>
+                <button type="button" className="calendar-day-number" disabled={days.length === 1} aria-current={isToday ? "date" : undefined}
+                  aria-label={`Открыть день, ${fmtDay(date, "d MMMM")}`} onClick={() => onPickDay(date)}>
+                  <span>{fmtDay(date, "EEEEEE")}</span><strong>{fmtDay(date, "d")}</strong>
+                </button>
                 <div className="mt-1 flex flex-wrap justify-center gap-1">
                   {workouts.filter((w) => w.date === date).map((w) => <button type="button" key={w.date} onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} title={`Тренировка · день ${w.day} · ~${w.durationMin} мин${w.done ? " · выполнена" : w.skipped ? " · пропущена" : ""}`} className={cx("rounded-sm px-1 text-[10px] font-medium hover:underline", w.done ? "bg-ok-bg text-ok-fg" : w.skipped ? "bg-surface-3 text-text-subtle line-through" : "bg-cat-health-fill/25 text-cat-health")}>🏋 {w.day}{w.done ? " ✓" : w.skipped ? " ✗" : ""}</button>)}
                   {(allDayByDay.get(date) ?? []).map((t) => (
