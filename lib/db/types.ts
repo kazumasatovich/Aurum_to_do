@@ -5,6 +5,7 @@ export type ISODateTime = string; // '2026-09-16T15:00:00+03:00'
 export type HHMM = string; // '13:40'
 
 export type TaskStatus = "todo" | "doing" | "done" | "deferred";
+export type TaskColorMode = "dot" | "avatar" | "background";
 export type TaskKind = "task" | "goal";
 export type Priority = "A" | "B" | "C" | "D" | null; // квадрант Эйзенхауэра
 export type DepKind = "after" | "part";
@@ -19,6 +20,7 @@ export interface Task {
   completedAt?: ISODateTime;
   priority: Priority;
   categoryId?: Id;
+  colorMode?: TaskColorMode;
   color?: string; // #RRGGBB; отсутствие значения — автоматический цвет
   tags: string[];
   courseCode?: string;
