@@ -1,5 +1,5 @@
 import { FocusWidget } from "@/components/focus/FocusWidget";
-import { CommandPalette } from "@/components/shell/CommandPalette";
+
 import { Rail } from "@/components/shell/Rail";
 import { MobileNav } from "@/components/shell/Sidebar";
 
@@ -10,7 +10,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <Rail />
       <div className="app-main">{children}</div>
       <MobileNav />
-      <CommandPalette />
+
       <FocusWidget />
     </div>
   );

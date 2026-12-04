@@ -8,18 +8,18 @@ const ITEMS = "[role=menuitem],[role=menuitemradio]";
 
 /** Всплывающее меню у кнопки «⋯»: в портале (колонки доски обрезают overflow, карточки двигает dnd-kit),
     позиция — под кнопкой с переворотом вверх у нижнего края. Стрелки ↑↓, Esc, клик мимо — закрыть. */
-export function PopMenu({ anchor, label, onClose, children }: { anchor: HTMLElement; label: string; onClose: () => void; children: ReactNode }) {
+export function PopMenu({ anchor, point, label, onClose, children }: { anchor: HTMLElement; point?: { x: number; y: number }; label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     const a = anchor.getBoundingClientRect(), m = el.getBoundingClientRect();
-    const left = Math.min(Math.max(8, a.right - m.width), window.innerWidth - m.width - 8);
-    const below = a.bottom + 4, above = a.top - m.height - 4;
+    const left = Math.max(8, Math.min(point?.x ?? a.right - m.width, window.innerWidth - m.width - 8));
+    const below = (point?.y ?? a.bottom) + 4, above = (point?.y ?? a.top) - m.height - 4;
     el.style.left = `${left}px`;
     el.style.top = `${below + m.height > window.innerHeight - 8 && above > 8 ? above : Math.min(below, window.innerHeight - m.height - 8)}px`;
     el.style.visibility = "visible";
     el.querySelector<HTMLElement>(ITEMS)?.focus();
-  }, [anchor]);
+  }, [anchor, point]);
   useEffect(() => {
     const close = () => { onClose(); anchor.focus(); };
     const onKey = (e: KeyboardEvent) => {

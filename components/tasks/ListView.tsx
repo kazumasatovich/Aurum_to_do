@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { CalendarDays, CheckCheck, ChartNoAxesColumn, Grid2x2, LayoutDashboard, ListChecks, ListTree, Plus, Search, X } from "lucide-react";
 import { SelectTask, TaskSelectionBar, useTaskSelection } from "@/components/tasks/TaskSelection";
 import { readTimelineScale, taskOnDay, type TimelineMode, type TimelineScale } from "@/lib/domain/task-calendar";
 import { TaskCard } from "@/components/tasks/TaskCard";
@@ -8,6 +8,7 @@ import { QuickAdd } from "@/components/tasks/QuickAdd";
 import { TaskDrawer } from "@/components/tasks/TaskDrawer";
 import { Timeline } from "@/components/tasks/Timeline";
 import { EisenhowerMatrix } from "@/components/tasks/Matrix";
+import { WorkspaceSkeleton } from "@/components/ui/WorkspaceSkeleton";
 import { MetricStrip } from "@/components/ui/MetricStrip";
 import { PaneHeader, Row, TwoPane } from "@/components/shell/TwoPane";
 import { CatAvatar } from "@/components/ui/Avatar";
@@ -19,7 +20,11 @@ import { deadlineLabel, deadlineTone, taskProgress, tasksSummary } from "@/lib/d
 type Filter = "all" | "goals" | "tasks" | "today" | "overdue" | "done";
 const FILTERS: { key: Filter; label: string }[] = [{ key: "all", label: "Все" }, { key: "goals", label: "Цели" }, { key: "tasks", label: "Задачи" }, { key: "today", label: "Сегодня" }, { key: "overdue", label: "Просрочено" }, { key: "done", label: "Готово" }];
 type Mode = "overview" | "matrix" | "timeline";
-const MODE_LABEL: Record<Mode, string> = { overview: "Обзор", matrix: "Матрица", timeline: "Таймлайн" };
+const VIEWS = [
+  { mode: "overview", label: "Обзор", icon: LayoutDashboard },
+  { mode: "matrix", label: "Матрица", icon: Grid2x2 },
+  { mode: "timeline", label: "Таймлайн", icon: ListTree },
+] as const;
 
 /** Список: слева лента задач (поиск, фильтры, строки как чаты), справа — выбранная задача или обзор (матрица / таймлайн). */
 export function ListView() {
@@ -57,11 +62,14 @@ export function ListView() {
   const open = openId ? tasks.find((t) => t.id === openId) ?? null : null;
   // ?open=<id> из палитры/уведомления, ?new=1 — быстрое добавление; N — новое дело; J/K — по строкам, E — открыть, X — выполнить.
   const [consumed, setConsumed] = useState(false);
-  if (ready && !consumed && tasks.length > 0) {
-    setConsumed(true);
+  if (ready && !consumed) {
     const sp = new URLSearchParams(window.location.search);
-    const id = sp.get("open"); if (id && tasks.some((x) => x.id === id)) setOpenId(id);
-    if (sp.get("new")) setAdding(true);
+    const id = sp.get("open");
+    if (!id || tasks.length > 0) {
+      setConsumed(true);
+      if (id && tasks.some(t => t.id === id)) setOpenId(id);
+      if (sp.get("new")) setAdding(true);
+    }
   }
   useEffect(() => { if (consumed && window.location.search) window.history.replaceState(null, "", "/list"); }, [consumed]);
   useEffect(() => {
@@ -69,7 +77,7 @@ export function ListView() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
-      if (document.querySelector("[role=dialog]")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("[role=dialog]")) return;
       const k = e.key.toLowerCase();
       if (k === "n") { e.preventDefault(); setAdding(true); return; }
       const list = rows(); if (!list.length) return;
@@ -77,8 +85,10 @@ export function ListView() {
       if (k === "j" || k === "k") { e.preventDefault(); const next = k === "j" ? Math.min(list.length - 1, cur + 1) : Math.max(0, cur - 1); list[next].focus(); list[next].scrollIntoView({ block: "nearest" }); }
       else if (k === "e" && cur >= 0) { e.preventDefault(); list[cur].click(); }
     };
+    const showTask = (event: Event) => setOpenId((event as CustomEvent<string>).detail);
+    window.addEventListener("aurum:open-task", showTask);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("aurum:open-task", showTask); };
   }, []);
 
   const tops = useMemo(() => tasks.filter((t) => !t.parentId), [tasks]);
@@ -101,16 +111,28 @@ export function ListView() {
   const list = (
     <>
       <PaneHeader title="Список" subtitle={ready ? `${counts.all} открытых · просрочено ${counts.overdue}` : "загружаем…"} actions={<Button variant="primary" size="sm" onClick={() => setAdding(true)} disabled={!ready} aria-label="Новое дело (N)"><Plus className="size-4" /></Button>}>
-        <button type="button" className="self-start rounded-pill bg-surface-2 px-3 py-1.5 text-xs font-medium md:hidden" onClick={() => { setMode("timeline"); setMobileOverview(true); }}>Таймлайн</button>
-        <label className="pane-search"><Search className="size-4 shrink-0" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (selection.ids) selection.setIds([]); }} placeholder="Поиск по делам" aria-label="Поиск по делам" /></label>
+        <div className="mobile-task-views md:hidden">
+          {VIEWS.map(({ mode: value, label, icon: Icon }) => <button key={value} type="button" onClick={() => { setMode(value); setMobileOverview(true); }}>
+            <Icon size={15} aria-hidden />{label}
+          </button>)}
+        </div>
+        <div className="pane-search"><Search className="size-4 shrink-0" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (selection.ids) selection.setIds([]); }} placeholder="Поиск по делам" aria-label="Поиск по делам" />
+          {q && <button type="button" className="search-clear" aria-label="Очистить поиск" onClick={(event) => {
+            setQ(""); if (selection.ids) selection.setIds([]);
+            event.currentTarget.parentElement?.querySelector("input")?.focus();
+          }}><X size={15} aria-hidden /></button>}
+        </div>
         <div className="flex gap-1 overflow-x-auto" role="tablist" aria-label="Фильтр">
           {FILTERS.map((f) => <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => { setFilter(f.key); if (selection.ids) selection.setIds([]); }} className={cx("shrink-0 rounded-pill px-2.5 py-1 text-xs font-medium", filter === f.key ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{f.label}{counts[f.key] ? <span className="ml-1 tnum opacity-80">{counts[f.key]}</span> : null}</button>)}
         </div>
         {ready && <TaskSelectionBar tasks={visible} selection={selection} />}
       </PaneHeader>
       <div className="list-scroll">
-        {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : visible.length === 0 ? (
-          <p className="px-3 py-10 text-center text-sm text-text-muted">{q ? "Ничего не найдено" : "Пусто — добавь дело (N)"}</p>
+        {!ready ? <WorkspaceSkeleton label="Загружаем дела" /> : visible.length === 0 ? (
+          <EmptyState icon={<Search size={22} aria-hidden />} title={q ? "Ничего не найдено" : "Здесь пока нет дел"}
+            action={q || filter !== "all"
+              ? <Button size="sm" onClick={() => { setQ(""); setFilter("all"); selection.setIds(null); }}>Сбросить фильтры</Button>
+              : <Button size="sm" onClick={() => setAdding(true)}>Добавить дело</Button>} />
         ) : visible.map((t) => {
           if (selection.ids !== null) return <SelectTask key={t.id} task={t} selection={selection} />;
           const p = taskProgress(t, tasks); const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const done = t.status === "done";
@@ -136,16 +158,18 @@ export function ListView() {
         <h1>Дела</h1>
         {ready && <p>{counts.all} открыто · {counts.overdue} просрочено</p>}
         <div role="tablist" aria-label="Представление дел" className="task-views">
-          {(["overview", "matrix", "timeline"] as Mode[]).map(m => <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>)}
+          {VIEWS.map(({ mode: value, label, icon: Icon }) => <button key={value} role="tab" aria-selected={mode === value} onClick={() => setMode(value)}>
+            <Icon size={16} aria-hidden />{label}
+          </button>)}
         </div>
       </header>
-      {!ready ? <div className="h-64 animate-pulse rounded-lg bg-surface-2" /> : mode === "overview" ? (
+      {!ready ? <WorkspaceSkeleton label="Загружаем обзор" /> : mode === "overview" ? (
         <>
           <MetricStrip items={[
-            { label: "Сегодня", value: counts.today },
-            { label: "Открыто", value: counts.all },
-            { label: "Готово", value: counts.done },
-            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%" },
+            { label: "Сегодня", value: counts.today, icon: CalendarDays },
+            { label: "Открыто", value: counts.all, icon: ListChecks },
+            { label: "Готово", value: counts.done, icon: CheckCheck },
+            { label: "Средний прогресс", value: Math.round(summary.avgProgress * 100) + "%", icon: ChartNoAxesColumn },
           ]} />
           <section className="space-y-2" aria-labelledby="soon-h">
             <h2 id="soon-h" className="font-display text-base font-semibold">Ближайшие дедлайны</h2>

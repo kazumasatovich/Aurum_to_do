@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+
+test("создание нескольких дел на дату, контекстное меню и поиск с клавиатуры", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/calendar");
+  await page.getByLabel("Перейти к дате").fill("2027-03-15");
+  await page.getByRole("button", { name: "Открыть день, 15 марта" }).click();
+  await page.getByRole("button", { name: "Новая задача", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Новая задача" });
+  const title = form.getByLabel("Название", { exact: true });
+  await title.fill("Отправить макет");
+  await form.getByLabel("Создать ещё").check();
+  await title.press("Control+Enter");
+  await expect(title).toHaveValue("");
+  await expect(title).toBeFocused();
+  await title.fill("Обсудить макет");
+  await form.getByLabel("Создать ещё").uncheck();
+  await title.press("Enter");
+  await expect(form).toHaveCount(0);
+  const grid = page.getByLabel("Сетка календаря (прокручивается)");
+  await expect(grid.getByRole("button", { name: "Отправить макет", exact: true })).toBeVisible();
+  await expect(grid.getByRole("button", { name: "Обсудить макет", exact: true })).toBeVisible();
+
+  await page.goto("/board");
+  const card = page.locator("article").filter({ hasText: "Отправить макет" });
+  await card.click({ button: "right" });
+  await expect(page.getByRole("menu", { name: "Действия: Отправить макет" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card.getByRole("button", { name: "Действия: Отправить макет" })).toBeFocused();
+  await card.getByRole("checkbox", { name: "Выполнить: Отправить макет" }).click();
+  await expect(card.getByRole("checkbox")).toBeChecked();
+  const compact = page.getByRole("button", { name: "Компактная навигация" });
+  await compact.click();
+  await page.reload();
+  await expect(compact).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/list");
+  await expect(page.getByRole("button", { name: "Новое дело (N)" })).toBeEnabled();
+  await page.keyboard.press("/");
+  const search = page.getByRole("combobox", { name: "Поиск команд и задач" });
+  await search.fill("Обсудить макет");
+  await search.press("Enter");
+  await expect(page.getByLabel("Название", { exact: true })).toHaveValue("Обсудить макет");
+});

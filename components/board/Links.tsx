@@ -9,7 +9,9 @@ import { hubsOf, type Edge } from "@/lib/domain/links";
 export { blockers, collectEdges, hubsOf, visibleEdges, type Edge } from "@/lib/domain/links";
 
 type Pt = { x: number; y: number; w: number; h: number };
-const PAD = 72; // запас вокруг сетки: скобки у первой колонки уходят влево за её край
+function cardId(target: EventTarget | null) {
+  return target instanceof Element ? target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId ?? null : null;
+}
 
 /** Палитра связей: каждой «точке схода» (предшественник / общее задание) — свой цвет, чтобы линии не сливались. */
 export const LINK_COLORS = ["plasma-fg", "comet-fg", "star-fg", "ember-fg", "caution-fg", "ok-fg", "nebula-fg", "chart-6"] as const;
@@ -20,13 +22,38 @@ export const linkColorOf = (hubId: string, hubs: string[]) => `var(--color-${LIN
     под каждой линией — тёмный ореол, поэтому пересечения читаются. after → стрелка (пунктир, пока предшественник открыт); part → линия с кружками. */
 export function LinkLayer({ container, edges, tick }: { container: RefObject<HTMLDivElement | null>; edges: Edge[]; tick: number }) {
   const [rects, setRects] = useState<Map<string, Pt>>(new Map());
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+    const enter = (event: PointerEvent) => { if (event.pointerType !== "touch") setHovered(cardId(event.target)); };
+    const leave = () => setHovered(null);
+    const focus = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) setHovered(null);
+      setFocused(cardId(event.target));
+    };
+    const blur = (event: FocusEvent) => setFocused(cardId(event.relatedTarget));
+    root.addEventListener("pointerover", enter);
+    root.addEventListener("pointerleave", leave);
+    root.addEventListener("focusin", focus);
+    root.addEventListener("focusout", blur);
+    return () => {
+      root.removeEventListener("pointerover", enter);
+      root.removeEventListener("pointerleave", leave);
+      root.removeEventListener("focusin", focus);
+      root.removeEventListener("focusout", blur);
+    };
+  }, [container]);
   const measure = () => {
     const root = container.current; if (!root) return;
     const base = root.getBoundingClientRect();
     const m = new Map<string, Pt>();
-    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => { const r = el.getBoundingClientRect(); if (!r.width || !r.height) return; m.set(el.dataset.taskId!, { x: r.left - base.left + root.scrollLeft + PAD, y: r.top - base.top + root.scrollTop + PAD, w: r.width, h: r.height }); });
-    setRects(m); setSize({ w: root.scrollWidth + PAD * 2, h: root.scrollHeight + PAD * 2 });
+    root.querySelectorAll<HTMLElement>("[data-task-id]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height) m.set(el.dataset.taskId!, { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height });
+    });
+    setRects(m);
   };
   useEffect(() => {
     const root = container.current; if (!root) return;
@@ -90,13 +117,15 @@ export function LinkLayer({ container, edges, tick }: { container: RefObject<HTM
     });
   }, [edges, rects, hubs]);
   if (!paths.length) return null;
+  const active = hovered ?? focused;
+  const connected = paths.some((p) => p.from === active || p.to === active);
   return (
-    <svg className="pointer-events-none absolute z-[6]" style={{ left: -PAD, top: -PAD }} width={size.w} height={size.h} aria-hidden>
+    <svg className="board-links pointer-events-none absolute inset-0 z-[6]" width="100%" height="100%" aria-hidden>
       <defs>
         {LINK_COLORS.map((c, i) => <marker key={c} id={`arrow-${i}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill={`var(--color-${c})`} /></marker>)}
       </defs>
       {paths.map((p) => (
-        <g key={`${p.kind}:${p.from}>${p.to}`}>
+        <g key={`${p.kind}:${p.from}>${p.to}`} data-emphasis={connected ? p.from === active || p.to === active ? "active" : "muted" : undefined}>
           <path d={p.d} fill="none" stroke="var(--color-bg-0)" strokeWidth={5} opacity={0.85} />
           {p.kind === "after" ? (
             <path d={p.d} fill="none" stroke={p.color} strokeWidth={2} strokeDasharray={p.done ? undefined : "6 4"} markerEnd={`url(#arrow-${p.hubIdx % LINK_COLORS.length})`} opacity={0.95} />

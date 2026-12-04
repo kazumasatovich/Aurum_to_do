@@ -9,7 +9,8 @@ import { fmtSize, isImageMime } from "@/lib/attachments/naming";
 import { Button, DeadlineBadge, cx } from "@/components/ui/primitives";
 import { MiniCalendar } from "@/components/ui/MiniCalendar";
 import { CategoryPicker } from "@/components/tasks/CategoryPicker";
-import { MAX_ATTACHMENT_BYTES, addAttachments, addLink, createTask, linkTasks } from "@/lib/db/actions";
+import { MAX_ATTACHMENT_BYTES, createTaskWithDetails } from "@/lib/db/actions";
+import { toast } from "@/lib/reminders/toast";
 import { useTasks } from "@/lib/db/hooks";
 import type { DepKind } from "@/lib/db/types";
 import type { Category, Priority } from "@/lib/db/types";
@@ -28,7 +29,19 @@ const PRIORITIES: { v: Priority | null; l: string; hint: string; cls: string }[]
 
 /** Форма нового дела: строка на естественном языке + встроенный календарь, время, приоритет, повтор, вид, категория.
     Текст по-прежнему распознаётся (дата, !A, «каждую неделю», #тег) — распознанное подставляется в контролы, пока их не тронули руками. */
-export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaultDue, defaultStatus, defaultDeps }: { onClose: () => void; categories: Category[]; today: string; defaultCategoryId?: string; defaultDue?: string; defaultStatus?: "todo" | "doing" | "deferred" | "done"; defaultDeps?: { taskId: string; kind: DepKind }[] }) {
+type QuickAddProps = { onClose: () => void; categories: Category[]; today: string; defaultCategoryId?: string; defaultDue?: string; defaultStatus?: "todo" | "doing" | "deferred" | "done"; defaultDeps?: { taskId: string; kind: DepKind }[] };
+
+export function QuickAdd(props: QuickAddProps) {
+  const [sequence, setSequence] = useState(0);
+  return <QuickAddForm key={sequence} {...props} continuing={sequence > 0} onNext={() => setSequence(n => n + 1)} />;
+}
+
+function QuickAddForm({ onClose, categories, today, defaultCategoryId, defaultDue, defaultStatus, defaultDeps, continuing, onNext }: QuickAddProps & { continuing: boolean; onNext: () => void }) {
+  const [another, setAnother] = useState(continuing);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const saving = useRef(false);
+  const close = () => { if (!saving.current) onClose(); };
   const [text, setText] = useState("");
   const [colorMode, setColorMode] = useState<TaskColorMode>("avatar");
   const [color, setColor] = useState<string>();
@@ -81,29 +94,42 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const periodError = periodStart && (!effDue ? "Выбери последний день периода." : periodStart > effDue ? "Конец периода должен быть в день начала или позже." : "");
 
   const submit = async () => {
-    if (!title || periodError) return;
-    const parent = await createTask({
-      title, kind, color, colorMode, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
-      tags: parsed.tags.filter((t) => !catByTag.has(t)),
-      periodStart: periodStart || undefined,
-      due: effDue ? { date: effDue, time: effTime || undefined } : undefined,
-      rrule: ruleObj ? formatRRule(ruleObj) : undefined, start: ruleObj ? (effDue ?? today) : undefined,
-    });
-    const pending = [...subs, ...(subDraft.trim() ? [subDraft.trim()] : [])];
-    for (const [i, st] of pending.entries()) await createTask({ title: st, parentId: parent.id, categoryId: effectiveCat, order: i });
-    for (const d of deps) await linkTasks(parent.id, d.taskId, d.kind);
-    for (const u of [...urls, ...(urlDraft.trim() ? [urlDraft.trim()] : [])]) await addLink(parent.id, u);
-    if (files.length) await addAttachments(parent.id, files);
-    onClose();
+    if (!title || periodError || saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await createTaskWithDetails({
+        title, kind, color, colorMode, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
+        tags: parsed.tags.filter(t => !catByTag.has(t)), periodStart: periodStart || undefined,
+        due: effDue ? { date: effDue, time: effTime || undefined } : undefined,
+        rrule: ruleObj ? formatRRule(ruleObj) : undefined, start: ruleObj ? (effDue ?? today) : undefined,
+      }, {
+        subtasks: [...subs, ...(subDraft.trim() ? [subDraft.trim()] : [])], dependencies: deps,
+        urls: [...urls, ...(urlDraft.trim() ? [urlDraft.trim()] : [])], files,
+      });
+      toast({ title: kind === "goal" ? "Цель добавлена" : "Задача добавлена", body: title, tone: "ok" }, 2400);
+      if (another) onNext(); else onClose();
+    } catch {
+      setError("Не удалось сохранить дело. Проверь свободное место и нажми «Добавить» ещё раз.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
   const quick = (label: string, d: string | undefined) => <button key={label} type="button" onClick={() => { setDue(d); setTouched((t) => ({ ...t, due: true })); }} className={cx("rounded-pill px-2 py-0.5 text-[11px] font-medium", effDue === d && d ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted hover:text-text")}>{label}</button>;
   const nextMonday = addISODays(mondayOf(today), 7);
 
   return (
-    <div className="fixed inset-0 z-[var(--z-dialog)] flex items-start justify-center overflow-y-auto bg-bg-0/60 p-3 pt-[8vh] md:p-6" role="presentation" onClick={onClose}>
-    <form onSubmit={(e) => { e.preventDefault(); submit(); }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" className="glass anim-drawer w-full max-w-2xl space-y-3 p-3 md:p-4" aria-label={kind === "goal" ? "Новая цель" : "Новая задача"}>
+    <div className="quick-overlay fixed inset-0 z-[var(--z-dialog)] flex items-center justify-center bg-bg-0/60 p-3 md:p-6" role="presentation" onClick={close}>
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }} onKeyDown={(e) => {
+      if (e.key === "Escape" && !e.defaultPrevented) close();
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); }
+    }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-busy={busy} className="quick-form glass anim-drawer w-full max-w-2xl p-3 md:p-4" aria-label={kind === "goal" ? "Новая цель" : "Новая задача"}>
+      <fieldset disabled={busy} className="min-w-0 space-y-3">
+      <legend className="font-display text-lg font-semibold">{kind === "goal" ? "Новая цель" : "Новая задача"}</legend>
       <div className="relative flex items-center gap-2">
-        <input ref={ref} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onClose()}
+        <input ref={ref} value={text} onChange={(e) => setText(e.target.value)}
           placeholder="Сдать лабу по АиСД · можно писать «в среду в 15:00 !A #учёба каждую неделю»" aria-label="Название"
           className="w-full rounded-md border border-border bg-surface-1 px-3 py-2.5 text-[15px] outline-none placeholder:text-text-subtle focus:border-accent" />
         <button type="button" onClick={onClose} aria-label="Закрыть" className="rounded-md p-1.5 text-text-muted hover:bg-surface-2 hover:text-text"><X className="size-4" /></button>
@@ -240,13 +266,15 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
         {fileNote && <p role="alert" className="text-[11px] text-danger-fg">{fileNote}</p>}
       </div>
 
-      <div className="relative flex items-center justify-between gap-2 text-xs text-text-muted">
-        <span className="truncate">{title ? <>«{title}»{parsed.tags.filter((t) => !catByTag.has(t)).length ? ` · #${parsed.tags.filter((t) => !catByTag.has(t)).join(" #")}` : ""}</> : "Введи название"}</span>
+      <footer className="quick-footer">
+        {error && <p role="alert" className="w-full text-danger-fg">{error}</p>}
+        <label><input type="checkbox" checked={another} onChange={e => setAnother(e.target.checked)} />Создать ещё</label>
         <span className="flex shrink-0 gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={onClose}>Отмена <span className="kbd">Esc</span></Button>
-          <Button type="submit" variant="primary" size="sm" disabled={!title || !!periodError}>Добавить <span className="kbd bg-accent-fg/10 text-accent-fg">↵</span></Button>
+          <Button type="submit" variant="primary" size="sm" disabled={!title || !!periodError || busy}>{busy ? "Сохраняем…" : "Добавить"} <span className="kbd bg-accent-fg/10 text-accent-fg">↵</span></Button>
         </span>
-      </div>
+      </footer>
+      </fieldset>
     </form>
     </div>
   );

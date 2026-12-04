@@ -7,6 +7,8 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { CircleHelp, Columns3, Grid2x2, GripVertical, Link2, Lock, MoreHorizontal, PanelRightOpen, Plus, Star, Trash2, Waypoints } from "lucide-react";
 import { LinkEditor, LinkLayer, blockers, collectEdges, hubsOf, linkColorOf, visibleEdges } from "@/components/board/Links";
+import { WorkspaceSkeleton } from "@/components/ui/WorkspaceSkeleton";
+import { Checkbox } from "@/components/ui/primitives";
 import { Hero } from "@/components/shell/Hero";
 import { AttachmentBadge, useFileDrop } from "@/components/tasks/Attachments";
 import { EisenhowerMatrix, PriorityChip, PRIORITY_TONE } from "@/components/tasks/Matrix";
@@ -64,6 +66,11 @@ export function BoardView() {
     if (v === "matrix" || v === "kanban") { setPref(VIEW_KEY, v); window.history.replaceState(null, "", "/board"); }
   }, []);
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks]);
+  const incomingLinks = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const task of tasks) for (const dep of task.deps ?? []) counts.set(dep.taskId, (counts.get(dep.taskId) ?? 0) + 1);
+    return counts;
+  }, [tasks]);
   const allEdges = useMemo(() => collectEdges(tasks.filter((t) => !t.parentId)), [tasks]);
   const edges = useMemo(() => visibleEdges(allEdges, showDoneLinks), [allEdges, showDoneLinks]);
   const closedLinks = allEdges.length - visibleEdges(allEdges, false).length;
@@ -101,19 +108,33 @@ export function BoardView() {
     const list = byCol[toCol].filter((t) => t.id !== id).map((t) => t.id);
     const idx = COLUMNS.some((c) => c.id === overId) ? list.length : Math.max(0, list.indexOf(overId));
     list.splice(idx, 0, id);
-    await moveTaskOnBoard(id, toCol, list);
-    setTick((n) => n + 1);
+    try {
+      await moveTaskOnBoard(id, toCol, list);
+      setTick(n => n + 1);
+      const task = byId.get(id);
+      if (task && task.status !== toCol) toast({ title: `Перемещено в «${COL_TITLE[toCol]}»`, body: task.title, tone: "ok" }, 2800);
+    } catch {
+      toast({ title: "Не удалось переместить задачу", body: "Попробуй ещё раз или выбери статус в меню карточки.", tone: "warn" });
+    }
   };
   const submitAdd = async () => { if (!adding?.title.trim()) return; await createTask({ title: adding.title.trim(), status: adding.col, color: adding.color, colorMode: adding.colorMode, categoryId: cat ?? undefined }); setAdding(null); };
-  const openCount = tops.filter((t) => t.status !== "done").length;
+  const completed = tops.filter((t) => t.status === "done").length;
+  const openCount = tops.length - completed;
 
   const hero = (
-    <Hero>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-2xl font-bold md:text-3xl">Доска</h1>
-          <p className="text-sm text-text-muted">{!ready ? "загружаем…" : view === "kanban" ? `${byCol.todo.length} в бэклоге · ${byCol.doing.length} в работе · ${byCol.deferred.length} отложено · ${tops.filter((t) => t.status === "done").length} готово` : `${openCount} открытых дел по квадрантам Эйзенхауэра`}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+    <Hero className="board-heading">
+      <div className="board-titlebar">
+        <div>
+          <h1>Доска</h1>
+          <p className="text-sm text-text-muted">{ready ? `Открытые дела · ${openCount}` : "Загружаем дела…"}</p>
+        </div>
+        {ready && tops.length > 0 && <div className="board-progress">
+          <div><span>Выполнено</span><strong>{completed} / {tops.length}</strong></div>
+          <progress value={completed} max={tops.length} aria-label="Выполнено дел" />
+        </div>}
+      </div>
+      <div className="board-toolbar">
+          <div className="flex flex-wrap items-center gap-2">
             <div role="tablist" aria-label="Вид доски" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
               {([["kanban", "Канбан", Columns3], ["matrix", "Матрица", Grid2x2]] as const).map(([v, label, Icon]) => <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => { setView(v); selection.setIds(null); }} className={cx("inline-flex items-center gap-1 rounded-pill px-3 py-1 font-medium", view === v ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}><Icon className="size-3.5" aria-hidden />{label}</button>)}
             </div>
@@ -123,20 +144,22 @@ export function BoardView() {
             </>}
             <Button size="sm" variant="primary" onClick={() => setQuickAdd(true)} disabled={!ready}><Plus className="size-4" /> Новое дело</Button>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 md:justify-end" role="group" aria-label="Фильтр по категории">
-          <button type="button" onClick={() => { setCat(null); selection.setIds(null); }} aria-pressed={cat === null} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>Все</button>
-          {categories.map((c) => <button key={c.id} type="button" onClick={() => { setCat(cat === c.id ? null : c.id); selection.setIds(null); }} aria-pressed={cat === c.id} className={cx("rounded-pill border px-2.5 py-1 text-xs font-medium", cat === c.id ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface-2 text-text-muted hover:text-text")}>{c.name}</button>)}
-        </div>
+          <select className="board-category" aria-label="Фильтр по категории" value={cat ?? ""} onChange={(event) => {
+            setCat(event.target.value || null);
+            selection.setIds(null);
+          }}>
+            <option value="">Все категории</option>
+            {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </select>
       </div>
     </Hero>
   );
-  if (!ready) return <div className="space-y-4">{hero}<div className="h-96 animate-pulse rounded-lg bg-surface-2" /></div>;
+  if (!ready) return <div className="space-y-4">{hero}<WorkspaceSkeleton label="Загружаем доску" /></div>;
 
   const cardFor = (t: Task, col: TaskStatus) => (
     <BoardCard key={t.id} task={t} all={tasks} category={t.categoryId ? catMap.get(t.categoryId) : undefined} today={today} cover={covers?.get(t.id)}
       onOpen={setOpen} onLink={setLinkFor} onMove={moveTo} onFocus={col === "doing" ? toggleFocus : undefined} focusFull={focusCount >= FOCUS_LIMIT}
-      blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + tasks.filter((x) => x.deps?.some((d) => d.taskId === t.id)).length} linkColor={showLinks && hubs.includes(t.id) ? linkColorOf(t.id, hubs) : undefined} />
+      blocked={blockers(t, byId)} links={(t.deps?.length ?? 0) + (incomingLinks.get(t.id) ?? 0)} linkColor={showLinks && hubs.includes(t.id) ? linkColorOf(t.id, hubs) : undefined} />
   );
 
   return (
@@ -151,8 +174,8 @@ export function BoardView() {
             {COLUMNS.map((c) => <button key={c.id} type="button" role="tab" aria-selected={mcol === c.id} onClick={() => setMobileCol(c.id)} className={cx("shrink-0 rounded-pill px-3 py-1.5 text-xs font-medium", mcol === c.id ? "bg-accent text-accent-fg" : "bg-surface-2 text-text-muted")}>{c.title} <span className="tnum opacity-80">{byCol[c.id].length}</span></button>)}
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={(e) => setActiveId(String(e.active.id))} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => { setActiveId(null); setOverCol(null); }}>
-            <div ref={boardRef} className="relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {selection.ids === null && showLinks && <LinkLayer container={boardRef} edges={edges} tick={tick * 4 + COLUMNS.findIndex((c) => c.id === mcol)} />}
+            <div ref={boardRef} className="board-canvas relative grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              {selection.ids === null && showLinks && edges.length > 0 && <LinkLayer container={boardRef} edges={edges} tick={tick * 4 + COLUMNS.findIndex((c) => c.id === mcol)} />}
               {COLUMNS.map((col) => {
                 const items = byCol[col.id];
                 const overWip = col.id === "doing" && items.length > WIP_LIMIT && focusCount === 0;
@@ -200,10 +223,10 @@ export function BoardView() {
 function Column({ id, title, hint, count, highlight, warn, className, children, footer }: { id: TaskStatus; title: string; hint: string; count: number; highlight: boolean; warn: boolean; className?: string; children: React.ReactNode; footer: React.ReactNode }) {
   const { setNodeRef } = useDroppable({ id });
   return (
-    <section ref={setNodeRef} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 overflow-hidden p-0 transition-colors", highlight && "border-accent bg-accent-soft/40", warn && "border-caution-fg/50", className)}>
-      <div className={cx("flex items-baseline justify-between border-b border-border px-3 py-2", COL_TONE[id])}>
+    <section ref={setNodeRef} data-drop={highlight || undefined} aria-labelledby={`col-${id}`} className={cx("surface flex min-h-64 flex-col gap-2 overflow-hidden p-0 transition-colors", warn && "border-caution-fg/50", className)}>
+      <div className={cx("board-column-heading", COL_TONE[id])}>
         <h2 id={`col-${id}`} className="font-display text-sm font-semibold"><span className="mr-1.5 inline-block size-2 rounded-full bg-current align-middle" aria-hidden />{title} <span className="ml-1 text-xs font-normal tnum opacity-70">{count}</span></h2>
-        <span className={cx("text-[11px]", warn ? "text-caution-fg" : "opacity-70")}>{hint}</span>
+        <span className={cx("text-[11px]", warn ? "text-caution-fg" : "opacity-70")}>{highlight ? "Отпусти здесь" : hint}</span>
       </div>
       <div className="flex flex-1 flex-col gap-2 px-2.5 pb-2.5">
         <div className="flex flex-1 flex-col gap-2">{children}</div>
@@ -217,12 +240,23 @@ function BoardCard({ task, all, category, today, cover, onOpen, onLink, onMove, 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const { over, handlers } = useFileDrop(task.id);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [point, setPoint] = useState<{ x: number; y: number }>();
   const progress = taskProgress(task, all);
   const done = task.status === "done";
   const onKey = (e: React.KeyboardEvent) => { if (e.key === "Delete") { e.preventDefault(); deleteTaskWithUndo(task); } };
   const pick = (fn: () => void) => () => { setMenu(null); fn(); };
   return (
-    <article ref={setNodeRef} data-task-id={task.id} {...handlers} style={{ ...taskBackground(task.color, task.colorMode), transform: CSS.Translate.toString(transform), transition }}
+    <article ref={setNodeRef} data-task-id={task.id} data-done={done || undefined} {...handlers} onContextMenu={e => {
+      if (!e.currentTarget.contains(e.target as Node)) return;
+      e.preventDefault();
+      setPoint(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : undefined);
+      setMenu(trigger.current);
+    }} onKeyDown={e => {
+      if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+        e.preventDefault(); setPoint(undefined); setMenu(trigger.current);
+      }
+    }} style={{ ...taskBackground(task.color, task.colorMode), transform: CSS.Translate.toString(transform), transition }}
       className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40", task.focus && task.status === "doing" && "border-accent/70 shadow-glow", over && "border-accent bg-accent-soft")}>
       <button type="button" {...listeners} {...attributes} onKeyDown={(e) => { onKey(e); listeners?.onKeyDown?.(e); }} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} onKeyDown={onKey} className="min-w-0 flex-1 text-left">
@@ -239,15 +273,16 @@ function BoardCard({ task, all, category, today, cover, onOpen, onLink, onMove, 
         </span>
       </button>
       <span className="flex shrink-0 flex-col items-center gap-1">
-        <span className="flex items-center">
+        <span className="board-card-tools flex items-center">
+          <Checkbox checked={done} label={done ? `Вернуть в работу: ${task.title}` : `Выполнить: ${task.title}`} onChange={() => onMove(task, done ? "todo" : "done")} />
           {onFocus && <button type="button" onClick={() => onFocus(task)} aria-pressed={!!task.focus} disabled={!task.focus && focusFull} aria-label={task.focus ? `Снять фокус: ${task.title}` : `В фокус: ${task.title}`} title={task.focus ? "В фокусе" : focusFull ? `Фокус — не больше ${FOCUS_LIMIT}` : "В фокус"} className={cx("rounded-md p-0.5", task.focus ? "text-accent-text" : "text-text-subtle hover:text-text disabled:opacity-40")}><Star className="size-3.5" fill={task.focus ? "currentColor" : "none"} /></button>}
           {links > 0 && <button type="button" onClick={() => onLink(task)} aria-label={`Связи «${task.title}»: ${links}`} title="Связи" style={linkColor ? { color: linkColor } : undefined} className="rounded-md p-0.5 text-text-muted hover:bg-surface-2 hover:text-text"><Link2 className="size-3.5" /><span className="ml-0.5 align-middle text-[10px] tnum">{links}</span></button>}
-          <button type="button" onClick={(e) => setMenu(menu ? null : e.currentTarget)} aria-haspopup="menu" aria-expanded={!!menu} aria-label={`Действия: ${task.title}`} title="Действия" className="rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text aria-expanded:bg-surface-2 aria-expanded:text-text"><MoreHorizontal className="size-4" /></button>
+          <button ref={trigger} type="button" onClick={(e) => { setPoint(undefined); setMenu(menu ? null : e.currentTarget); }} aria-haspopup="menu" aria-expanded={!!menu} aria-label={`Действия: ${task.title}`} title="Действия" className="rounded-md p-0.5 text-text-subtle hover:bg-surface-2 hover:text-text aria-expanded:bg-surface-2 aria-expanded:text-text"><MoreHorizontal className="size-4" /></button>
         </span>
         {progress.total > 0 && <ProgressRing ratio={progress.ratio} size={30} stroke={3} label={`${task.title}: ${progress.done} из ${progress.total} подзадач`} />}
       </span>
       {menu && (
-        <PopMenu anchor={menu} label={`Действия: ${task.title}`} onClose={() => setMenu(null)}>
+        <PopMenu anchor={menu} point={point} label={`Действия: ${task.title}`} onClose={() => setMenu(null)}>
           <MenuItem icon={<PanelRightOpen />} onSelect={pick(() => onOpen(task))}>Открыть</MenuItem>
           <MenuItem icon={<Link2 />} onSelect={pick(() => onLink(task))} hint={links ? String(links) : undefined}>Связи…</MenuItem>
           {task.status === "doing" && onFocus && <MenuItem icon={<Star />} disabled={!task.focus && focusFull} onSelect={pick(() => onFocus(task))}>{task.focus ? "Снять фокус" : "В фокус"}</MenuItem>}

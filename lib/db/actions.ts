@@ -242,12 +242,16 @@ export async function ensureMonthPlan(month: string) {
 // ---------- Вложения и ссылки ----------
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
-export async function addAttachments(taskId: string, files: FileList | File[]) {
+async function prepareAttachments(files: FileList | File[]) {
   const list = [...files];
   const tooBig = list.filter((f) => f.size > MAX_ATTACHMENT_BYTES).map((f) => f.name);
   const ok = list.filter((f) => f.size <= MAX_ATTACHMENT_BYTES);
   // превью считаем до транзакции: await не-IndexedDB промиса внутри неё закрыл бы транзакцию
   const previews = await Promise.all(ok.map((f) => (f.type.startsWith("image/") ? makeThumb(f) : Promise.resolve({}))));
+  return { ok, tooBig, previews };
+}
+
+async function storeAttachments(taskId: string, { ok, tooBig, previews }: Awaited<ReturnType<typeof prepareAttachments>>) {
   const ids: string[] = [];
   await db.transaction("rw", [db.attachments, db.tasks], async () => {
     for (const [i, f] of ok.entries()) {
@@ -259,6 +263,26 @@ export async function addAttachments(taskId: string, files: FileList | File[]) {
     if (t) await db.tasks.update(taskId, { attachmentIds: [...t.attachmentIds, ...ids], updatedAt: now() });
   });
   return { added: ok.length, tooBig, ids };
+}
+
+export async function addAttachments(taskId: string, files: FileList | File[]) {
+  return storeAttachments(taskId, await prepareAttachments(files));
+}
+
+export async function createTaskWithDetails(input: Parameters<typeof createTask>[0], details: {
+  subtasks: string[]; dependencies: { taskId: string; kind: DepKind }[]; urls: string[]; files: File[];
+}) {
+  const prepared = await prepareAttachments(details.files);
+  return db.transaction("rw", [db.tasks, db.outbox, db.attachments], async () => {
+    const parent = await createTask(input);
+    for (const [order, title] of details.subtasks.entries()) {
+      await createTask({ title, parentId: parent.id, categoryId: input.categoryId, order });
+    }
+    for (const dep of details.dependencies) await linkTasks(parent.id, dep.taskId, dep.kind);
+    for (const url of details.urls) await addLink(parent.id, url);
+    if (prepared.ok.length) await storeAttachments(parent.id, prepared);
+    return parent;
+  });
 }
 
 /** Удаляет вложение и возвращает его запись — для «Вернуть» в тосте. */

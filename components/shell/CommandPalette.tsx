@@ -16,7 +16,7 @@ type Item = { id: string; color?: string; colorMode?: TaskColorMode; label: stri
 /** ⌘K / Ctrl+K: переходы, действия и поиск по задачам. Выбор задачи открывает её в «Списке» (?open=id). */
 export function CommandPalette() {
   const router = useRouter();
-  const path = usePathname();
+  const path = usePathname()?.replace(/\/$/, "");
   const { theme, toggle } = useTheme();
   const tasks = useTasks();
   const sport = useSportEnabled();
@@ -28,7 +28,9 @@ export function CommandPalette() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); setQ(""); setIdx(0); }
+      const editing = e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]");
+      const slash = e.key === "/" && !editing && !e.altKey && !e.ctrlKey && !e.metaKey && !document.querySelector("[role=dialog]");
+      if (slash || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); setOpen(o => !o); setQ(""); setIdx(0); }
       else if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
@@ -47,19 +49,34 @@ export function CommandPalette() {
       { id: "mentor", label: "Ментор", hint: "G M", icon: Bot, run: go("/mentor"), group: "Переходы" },
       { id: "finance", label: "Финансы (отдельное окно)", hint: "G F", icon: Wallet, run: go("/finance"), group: "Переходы" },
       { id: "settings", label: "Настройки", hint: "G S", icon: Settings, run: go("/settings"), group: "Переходы" },
-      { id: "new", label: "Новая задача", hint: "N", icon: Plus, run: () => { setOpen(false); if (path === "/today" || path === "/list") window.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })); else router.push("/list?new=1"); }, group: "Действия" },
+      { id: "new", label: "Новая задача", hint: "N", icon: Plus, run: () => {
+        setOpen(false);
+        if (path === "/today" || path === "/list") requestAnimationFrame(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "n" })));
+        else router.push("/list?new=1");
+      }, group: "Действия" },
       { id: "focus", label: "Помидор 25 минут", hint: "фокус", icon: Timer, run: () => { setOpen(false); startFocus({ minutes: 25 }); }, group: "Действия" },
       { id: "reflect", label: "Рефлексия — дневник с мыслями", hint: "сегодня", icon: BookHeart, run: go("/today?sel=reflect"), group: "Действия" },
       { id: "theme", label: theme === "dark" ? "Светлая тема" : "Тёмная тема", icon: theme === "dark" ? Sun : Moon, run: () => { setOpen(false); toggle(); }, group: "Действия" },
     ];
     const needle = q.trim().toLowerCase();
-    const found = needle.length >= 2
-      ? tasks.filter((t) => !t.parentId && t.status !== "done" && t.title.toLowerCase().includes(needle)).slice(0, 8).map<Item>((t) => ({ id: `task:${t.id}`, label: t.title, color: t.color, colorMode: t.colorMode, hint: t.due ? deadlineLabel(t.due.date, today) : undefined, icon: ListChecks, run: go(`/list?open=${t.id}`), group: "Задачи" }))
-      : [];
+    const found = needle.length >= 2 ? tasks.filter(t => !t.parentId && t.status !== "done" &&
+      [t.title, t.notes, ...t.tags].some(value => value?.toLowerCase().includes(needle))).slice(0, 8).map<Item>(t => ({
+        id: `task:${t.id}`, label: t.title, color: t.color, colorMode: t.colorMode, group: "Задачи", icon: ListChecks,
+        hint: t.due ? deadlineLabel(t.due.date, today) : undefined,
+        run: () => {
+          setOpen(false);
+          if (path === "/list") window.dispatchEvent(new CustomEvent("aurum:open-task", { detail: t.id }));
+          else router.push(`/list?open=${encodeURIComponent(t.id)}`);
+        },
+      })) : [];
     const filtered = base.filter(b => (sport || b.id !== "training") && b.label.toLowerCase().includes(needle));
     return [...filtered, ...found];
   }, [q, tasks, router, path, theme, toggle, today, sport]);
 
+  const selected = items[idx]?.id;
+  useEffect(() => {
+    if (open && selected) document.getElementById(`cmdk-${selected}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, selected]);
   if (!open) return null;
   const groups = [...new Set(items.map((i) => i.group))];
   let flat = -1;
@@ -91,6 +108,7 @@ export function CommandPalette() {
             </li>
           ))}
         </ul>
+        <div className="palette-keys"><span><kbd>↑ ↓</kbd> Выбрать</span><span><kbd>Enter</kbd> Открыть</span><span><kbd>/</kbd> Поиск</span></div>
       </div>
     </div>
   );
