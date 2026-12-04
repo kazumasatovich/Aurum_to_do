@@ -6,19 +6,12 @@ Local-first (IndexedDB), Next.js 16, Tailwind v4, дизайн-токены ↔ 
 
 ## Установка
 
-| Система | Установщик последнего выпуска | Как установить |
+В [Aurum 0.9.3](https://github.com/kazumasatovich/Aurum_to_do/releases/tag/v0.9.3) вернулся красный акцент, появился выбор любого RGB-цвета для задач и улучшилась читаемость выбранной строки в светлой теме.
+
+| Система | Установщик 0.9.3 | Как установить |
 |---|---|---|
-| Windows x64 | [Скачать для Windows](https://github.com/kazumasatovich/Aurum_to_do/releases/latest/download/Aurum-Windows-x64.exe) | Откройте скачанный файл и нажмите «Установить». |
-| macOS 13 и новее, Apple Silicon и Intel | [Скачать для Mac](https://github.com/kazumasatovich/Aurum_to_do/releases/latest/download/Aurum-macOS-universal.dmg) | Откройте образ, перетащите Aurum в «Программы» и запустите оттуда. |
-
-### Предварительная версия 0.9.3
-
-Чтобы попробовать RGB-палитру задач, скачайте архив для своей системы и распакуйте его. Для скачивания нужен вход в GitHub. Архивы этой сборки доступны до 3 января 2027 года.
-
-| Система | Архив установщика |
-|---|---|
-| Windows x64 | [Скачать 0.9.3 для Windows](https://github.com/kazumasatovich/Aurum_to_do/actions/runs/47269857684/artifacts/15810547471) |
-| macOS 13 и новее, Apple Silicon и Intel | [Скачать 0.9.3 для Mac](https://github.com/kazumasatovich/Aurum_to_do/actions/runs/47269857684/artifacts/15810663786) |
+| Windows x64 | [Скачать для Windows](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.3/Aurum-Windows-x64.exe) | Откройте скачанный файл и нажмите «Установить». |
+| macOS 13 и новее, Apple Silicon и Intel | [Скачать для Mac](https://github.com/kazumasatovich/Aurum_to_do/releases/download/v0.9.3/Aurum-macOS-universal.dmg) | Откройте образ, перетащите Aurum в «Программы» и запустите оттуда. |
 
 Сборки для самостоятельной установки могут вызвать предупреждение об издателе. На Mac для первого запуска доступно подтверждение в «Конфиденциальность и безопасность». [Справка Apple](https://support.apple.com/ru-ru/102445)
 
