@@ -1,4 +1,5 @@
 "use client";
+import { TaskColorPicker, TaskColorMark } from "@/components/tasks/TaskColor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ClipboardPaste, ImagePlus, Link2, ListTree, Paperclip, Repeat, Search, Trash2, Waypoints, X } from "lucide-react";
 import { BlobImg } from "@/components/ui/BlobImg";
@@ -28,6 +29,7 @@ const PRIORITIES: { v: Priority | null; l: string; hint: string; cls: string }[]
     Текст по-прежнему распознаётся (дата, !A, «каждую неделю», #тег) — распознанное подставляется в контролы, пока их не тронули руками. */
 export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaultDue, defaultStatus, defaultDeps }: { onClose: () => void; categories: Category[]; today: string; defaultCategoryId?: string; defaultDue?: string; defaultStatus?: "todo" | "doing" | "deferred" | "done"; defaultDeps?: { taskId: string; kind: DepKind }[] }) {
   const [text, setText] = useState("");
+  const [color, setColor] = useState<string>();
   const [categoryId, setCategoryId] = useState<string | undefined>(defaultCategoryId);
   const [due, setDue] = useState<string | undefined>(defaultDue);
   const [periodStart, setPeriodStart] = useState("");
@@ -79,7 +81,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
   const submit = async () => {
     if (!title || periodError) return;
     const parent = await createTask({
-      title, kind, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
+      title, kind, color, priority: effPriority, categoryId: effectiveCat, ...(defaultStatus ? { status: defaultStatus } : {}),
       tags: parsed.tags.filter((t) => !catByTag.has(t)),
       periodStart: periodStart || undefined,
       due: effDue ? { date: effDue, time: effTime || undefined } : undefined,
@@ -145,6 +147,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             <div role="radiogroup" aria-label="Вид" className="inline-flex rounded-pill border border-border bg-surface-2 p-0.5 text-xs">
               {(["task", "goal"] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cx("rounded-pill px-3 py-1 font-medium", kind === k ? "bg-accent text-accent-fg" : "text-text-muted")}>{k === "task" ? "Задача" : "Цель"}</button>)}
             </div>
+            <TaskColorPicker value={color} onChange={setColor} />
             <CategoryPicker categories={categories} value={effectiveCat} onChange={setCategoryId} />
           </div>
         </div>
@@ -195,7 +198,7 @@ export function QuickAdd({ onClose, categories, today, defaultCategoryId, defaul
             <label className="pane-search h-9"><Search className="size-4 shrink-0" aria-hidden /><input value={depQ} onChange={(e) => setDepQ(e.target.value)} placeholder="Найти цель или задачу" aria-label="Найти цель или задачу" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (depOptions[0]) { setDeps((prev) => [...prev, { taskId: depOptions[0].id, kind: depKind }]); setDepQ(""); } } }} /></label>
             {depOptions.length > 0 && (
               <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-48 overflow-y-auto rounded-md border border-border bg-surface-2 p-1 text-sm shadow-3">
-                {depOptions.map((t) => <li key={t.id}><button type="button" onClick={() => { setDeps((prev) => [...prev, { taskId: t.id, kind: depKind }]); setDepQ(""); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-3">{t.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}<span className="min-w-0 flex-1 truncate">{t.title}</span><span className="text-[11px] text-text-subtle">{t.status === "done" ? "готово" : t.status === "doing" ? "в работе" : ""}</span></button></li>)}
+                {depOptions.map((t) => <li key={t.id}><button type="button" onClick={() => { setDeps((prev) => [...prev, { taskId: t.id, kind: depKind }]); setDepQ(""); }} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-surface-3">{t.kind === "goal" && <span className="rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">цель</span>}<span className="min-w-0 flex-1 truncate"><TaskColorMark color={t.color} />{t.title}</span><span className="text-[11px] text-text-subtle">{t.status === "done" ? "готово" : t.status === "doing" ? "в работе" : ""}</span></button></li>)}
               </ul>
             )}
           </div>

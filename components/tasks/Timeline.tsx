@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/primitives";
 import type { Category, Task } from "@/lib/db/types";
 import { addISODays, daysBetween, fmtDay, fromISODate, mondayOf, monthKey, toISODate, weekdayOf } from "@/lib/domain/dates";
 import { earliestTimelineDay, timelineSpan, type TimelineMode, type TimelinePreset, type TimelineRange, type TimelineScale } from "@/lib/domain/task-calendar";
+import { validTaskColor } from "@/lib/domain/task-color";
 import styles from "./Timeline.module.css";
 
 export type { TimelineScale } from "@/lib/domain/task-calendar";
@@ -193,7 +194,7 @@ export function Timeline({ tasks, catMap, today, mode, onMode, scale, onScale, a
             const single = start === end;
             const overdue = !!task.due && task.due.date < today;
             const category = task.categoryId && catMap.get(task.categoryId);
-            const color = overdue ? "var(--color-danger-fg)" : task.kind === "goal" ? "var(--color-nebula-fg)" : category ? `var(--color-cat-${category.color}-fill)` : "var(--color-star-fg)";
+            const color = validTaskColor(task.color) ?? (overdue ? "var(--color-danger-fg)" : task.kind === "goal" ? "var(--color-nebula-fg)" : category ? `var(--color-cat-${category.color}-fill)` : "var(--color-star-fg)");
             const startIndex = Math.max(0, daysBetween(earliest, start));
             const endIndex = daysBetween(earliest, end);
             const barWidth = single ? Math.max(2, Math.min(16, dayWidth * 0.6)) : Math.max(2, (endIndex - startIndex + 1) * dayWidth - 2);

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BookHeart, Bot, CalendarDays, Dumbbell, ListChecks, Moon, Plus, Search, Settings, SquareKanban, Sun, Timer, Wallet } from "lucide-react";
+import { TaskColorMark } from "@/components/tasks/TaskColor";
 import { startFocus } from "@/lib/focus/store";
 import { cx } from "@/components/ui/primitives";
 import { useTheme } from "@/components/shell/Sidebar";
@@ -9,7 +10,7 @@ import { useTasks, useSportEnabled } from "@/lib/db/hooks";
 import { deadlineLabel } from "@/lib/domain/tasks";
 import { todayISO } from "@/lib/domain/dates";
 
-type Item = { id: string; label: string; hint?: string; icon?: React.ComponentType<{ className?: string }>; run: () => void; group: "Переходы" | "Действия" | "Задачи" };
+type Item = { id: string; color?: string; label: string; hint?: string; icon?: React.ComponentType<{ className?: string }>; run: () => void; group: "Переходы" | "Действия" | "Задачи" };
 
 /** ⌘K / Ctrl+K: переходы, действия и поиск по задачам. Выбор задачи открывает её в «Списке» (?open=id). */
 export function CommandPalette() {
@@ -52,7 +53,7 @@ export function CommandPalette() {
     ];
     const needle = q.trim().toLowerCase();
     const found = needle.length >= 2
-      ? tasks.filter((t) => !t.parentId && t.status !== "done" && t.title.toLowerCase().includes(needle)).slice(0, 8).map<Item>((t) => ({ id: `task:${t.id}`, label: t.title, hint: t.due ? deadlineLabel(t.due.date, today) : undefined, icon: ListChecks, run: go(`/list?open=${t.id}`), group: "Задачи" }))
+      ? tasks.filter((t) => !t.parentId && t.status !== "done" && t.title.toLowerCase().includes(needle)).slice(0, 8).map<Item>((t) => ({ id: `task:${t.id}`, label: t.title, color: t.color, hint: t.due ? deadlineLabel(t.due.date, today) : undefined, icon: ListChecks, run: go(`/list?open=${t.id}`), group: "Задачи" }))
       : [];
     const filtered = base.filter(b => (sport || b.id !== "training") && b.label.toLowerCase().includes(needle));
     return [...filtered, ...found];
@@ -81,7 +82,7 @@ export function CommandPalette() {
                   <li key={it.id} id={`cmdk-${it.id}`} role="option" aria-selected={active} onMouseEnter={() => setIdx(items.indexOf(it))} onClick={it.run}
                     className={cx("flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm", active ? "bg-accent text-accent-fg" : "text-text hover:bg-surface-2")}>
                     {I && <I className={cx("size-4", active ? "text-accent-fg" : "text-text-muted")} />}
-                    <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                    <span className="min-w-0 flex-1 truncate"><TaskColorMark color={it.color} />{it.label}</span>
                     {it.hint && <span className={cx("text-xs tnum", active ? "text-accent-fg/80" : "text-text-subtle")}>{it.hint}</span>}
                   </li>
                 ); })}

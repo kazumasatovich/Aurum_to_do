@@ -177,7 +177,7 @@ export function TodayView() {
             {focus.length === 0 && <p className="px-3 py-2 text-sm text-text-muted">На этой неделе дедлайнов нет.</p>}
             {focus.map((t) => { const cat = t.categoryId ? catMap.get(t.categoryId) : undefined; const tone = deadlineTone(t.due?.date, today); return (
               <Row key={t.id} active={open?.id === t.id} onClick={() => { setSel(null); setOpen(t); }}
-                avatar={<CatAvatar category={cat} goal={t.kind === "goal"} />}
+                avatar={<CatAvatar color={t.color} category={cat} goal={t.kind === "goal"} />}
                 title={<>{t.focusDate === today && <span className="mr-1 rounded-sm bg-plasma-bg px-1 text-[10px] font-semibold text-plasma-fg">фокус</span>}{t.title}</>}
                 meta={t.due ? fmtDay(t.due.date, "d MMM") : null} preview={cat?.name ?? "без категории"}
                 badge={t.due ? <span className={cx("text-[11px] font-medium", tone === "overdue" ? "text-danger-fg" : tone === "today" ? "text-accent-text" : "text-text-subtle")}>{deadlineLabel(t.due.date, today)}</span> : null} />

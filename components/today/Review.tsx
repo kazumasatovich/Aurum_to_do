@@ -1,4 +1,5 @@
 "use client";
+import { TaskColorMark } from "@/components/tasks/TaskColor";
 import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Moon, Sun, Sparkles, ArrowRight } from "lucide-react";
@@ -70,7 +71,7 @@ export function Review({ today, minutes, tasks, windows, classesCount, onOpen }:
             {candidates.map((t) => { const on = t.focusDate === today; const full = !on && focusDay.length >= MAX_FOCUS; return (
               <li key={t.id} className={cx("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", on && "bg-accent-soft", full && "opacity-60")}>
                 <Checkbox checked={on} onChange={() => !full && setFocusDay(t.id, on ? undefined : today)} label={`${on ? "Убрать из фокуса" : "В фокус дня"}: ${t.title}`} />
-                <button type="button" onClick={() => onOpen(t)} className="min-w-0 flex-1 truncate text-left hover:underline">{t.title}</button>
+                <button type="button" onClick={() => onOpen(t)} className="min-w-0 flex-1 truncate text-left hover:underline"><TaskColorMark color={t.color} />{t.title}</button>
                 {t.due && <span className={cx("text-xs tnum", deadlineTone(t.due.date, today) === "overdue" ? "text-danger-fg" : "text-text-muted")}>{fmtDay(t.due.date, "d MMM")}</span>}
               </li>
             ); })}
