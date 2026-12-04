@@ -40,7 +40,7 @@ export function Rail() {
   const { theme, toggle } = useTheme();
   const sport = useSportEnabled();
   const badges = useRailBadges();
-  const [compact, setCompact] = usePref("aurum.rail.compact", false);
+  const [compact, setCompact] = usePref<boolean>("aurum.rail.compact", false);
   const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
   useNavHotkeys();
   const openPalette = () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
