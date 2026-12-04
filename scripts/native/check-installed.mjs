@@ -55,6 +55,24 @@ try {
   await expect(chart.locator("time").last()).toHaveAttribute("datetime", end);
   console.log(`Aurum ${version} ${platform}/${process.arch}: custom dates survived restart.`);
 } finally {
-  await app?.close();
-  await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+  try {
+    if (app) {
+      // Only the isolated test instance may be terminated during final cleanup.
+      // The restart above still requires a normal shutdown and persisted data.
+      const child = app.process();
+      const watchdog = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          console.warn("Stopping the remaining Electron test process.");
+          child.kill("SIGKILL");
+        }
+      }, 15000);
+      try {
+        await app.close();
+      } finally {
+        clearTimeout(watchdog);
+      }
+    }
+  } finally {
+    await rm(profile, { recursive: true, force: true, maxRetries: 3 });
+  }
 }
