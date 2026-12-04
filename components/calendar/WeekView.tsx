@@ -1,5 +1,5 @@
 "use client";
-import { TaskColorMark } from "@/components/tasks/TaskColor";
+import { taskBackground, TaskColorMark } from "@/components/tasks/TaskColor";
 import { useMemo, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, MapPin, Trash2, X } from "lucide-react";
 import { Hero } from "@/components/shell/Hero";
@@ -102,7 +102,7 @@ export function WeekView() {
             <div className="row-sep">Без времени · {unscheduled.length}</div>
             <p className="px-3 pb-1 text-xs text-text-muted">Перетащи задачу на день и время. Без мыши: открой задачу → «Запланировать».</p>
             {unscheduled.map((t) => (
-              <DraggableTask key={t.id} task={t} handle className="mx-1 my-0.5 flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm">
+              <DraggableTask key={t.id} task={t} style={taskBackground(t.color)} handle className="mx-1 my-0.5 flex items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2 py-1.5 text-sm">
                 <button type="button" onClick={() => setOpen(t)} className="min-w-0 flex-1 text-left">
                   <div className="truncate"><TaskColorMark color={t.color} />{t.title}</div>
                   {t.due && <DeadlineBadge tone={deadlineTone(t.due.date, today)} label={deadlineLabel(t.due.date, today)} />}
@@ -177,7 +177,7 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
                 <div className="mt-1 flex flex-wrap justify-center gap-1">
                   {workouts.filter((w) => w.date === date).map((w) => <button type="button" key={w.date} onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} title={`Тренировка · день ${w.day} · ~${w.durationMin} мин${w.done ? " · выполнена" : w.skipped ? " · пропущена" : ""}`} className={cx("rounded-sm px-1 text-[10px] font-medium hover:underline", w.done ? "bg-ok-bg text-ok-fg" : w.skipped ? "bg-surface-3 text-text-subtle line-through" : "bg-cat-health-fill/25 text-cat-health")}>🏋 {w.day}{w.done ? " ✓" : w.skipped ? " ✗" : ""}</button>)}
                   {(allDayByDay.get(date) ?? []).map((t) => (
-                    <button key={t.id} type="button" onClick={() => setOpen(t)} title={`${t.title} · ${calendarLabel(t, date)}`} className={cx("max-w-full cursor-pointer truncate rounded-sm px-1 text-[10px] font-medium underline-offset-2 hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}><TaskColorMark color={t.color} />{t.title}</button>
+                    <button style={taskBackground(t.color)} key={t.id} type="button" onClick={() => setOpen(t)} title={`${t.title} · ${calendarLabel(t, date)}`} className={cx("max-w-full cursor-pointer truncate rounded-sm px-1 text-[10px] font-medium underline-offset-2 hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}><TaskColorMark color={t.color} />{t.title}</button>
                   ))}
                 </div>
               </div>
@@ -213,7 +213,7 @@ function TimeGrid({ ctx, days }: { ctx: GridCtx; days: string[] }) {
                   const cat = categories.find((c) => c.id === t.categoryId);
                   return (
                     <DraggableTask key={t.id} task={t} className="absolute inset-x-1.5 z-[5]" style={{ top: top(s) + 1, height: Math.max(22, top(e) - top(s) - 2) }}>
-                      <div role="button" tabIndex={0} aria-label={`${t.title}, ${t.slot!.start.slice(11, 16)}–${t.slot!.end.slice(11, 16)}: открыть`}
+                      <div style={taskBackground(t.color)} role="button" tabIndex={0} aria-label={`${t.title}, ${t.slot!.start.slice(11, 16)}–${t.slot!.end.slice(11, 16)}: открыть`}
                         onClick={() => { if (!justDragged()) setOpen(t); }} onKeyDown={(e) => { if (e.key === "Enter") setOpen(t); }}
                         className={cx("group flex h-full cursor-pointer flex-col overflow-hidden rounded-md border border-accent/60 bg-accent-soft px-1.5 py-1 text-[11px] leading-tight shadow-1 transition-colors hover:border-accent hover:bg-accent-soft/80 active:cursor-grabbing", t.status === "done" && "opacity-60 line-through")}>
                         <div className="flex items-start gap-1">
@@ -263,7 +263,7 @@ function MonthGrid({ ctx, first, month, onPickDay }: { ctx: GridCtx; first: stri
                   {w && <button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="text-[10px]" title={`Тренировка · день ${w.day}${w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}`} aria-label={`Тренировка, день ${w.day}`}>{w.done ? "🏋✓" : w.skipped ? "🏋✗" : "🏋"}</button>}
                 </div>
                 {classes.length > 0 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-muted hover:underline">{classes.length} {classes.length === 1 ? "пара" : classes.length < 5 ? "пары" : "пар"} · {classes[0].start}–{classes[classes.length - 1].end}</button>}
-                {due.slice(0, 2).map((t) => <button type="button" key={t.id} onClick={() => ctx.setOpen(t)} title={`${t.title} — открыть`} className={cx("truncate rounded-sm px-1 text-left text-[10px] font-medium hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}><TaskColorMark color={t.color} />{t.title}</button>)}
+                {due.slice(0, 2).map((t) => <button style={taskBackground(t.color)} type="button" key={t.id} onClick={() => ctx.setOpen(t)} title={`${t.title} — открыть`} className={cx("truncate rounded-sm px-1 text-left text-[10px] font-medium hover:underline", t.status === "done" ? "bg-surface-3 text-text-subtle line-through" : t.due && t.due.date < today ? "bg-danger-bg text-danger-fg" : t.periodStart && t.due?.date !== date ? "bg-accent-soft text-accent-text" : "bg-warning-bg text-warning-fg")}><TaskColorMark color={t.color} />{t.title}</button>)}
                 {due.length > 2 && <button type="button" onClick={() => onPickDay(date)} className="text-left text-[10px] text-text-subtle hover:underline">+{due.length - 2}</button>}
               </div>
             );
@@ -303,7 +303,7 @@ function Agenda({ ctx, from, to }: { ctx: GridCtx; from: string; to: string }) {
               ))}
               {w && <li className="flex items-center gap-2"><span className="w-24 shrink-0 tnum text-text-muted">~{w.durationMin} мин</span><span>🏋</span><button type="button" onClick={(e) => ctx.openWorkout(w, e.currentTarget.getBoundingClientRect())} className="min-w-0 flex-1 truncate text-left hover:underline">Тренировка · день {w.day}{w.done ? " · сделано" : w.skipped ? " · пропущена" : ""}</button></li>}
               {items.map(({ t, time }) => (
-                <li key={t.id} className="flex items-center gap-2">
+                <li style={taskBackground(t.color)} key={t.id} className="flex items-center gap-2">
                   <span className="w-24 shrink-0 tnum text-text-muted">{time || calendarLabel(t, date)}</span>
                   <span className={cx("size-2 shrink-0 rounded-full", t.status === "done" ? "bg-surface-3" : t.due && t.due.date < today ? "bg-danger-fg" : "bg-accent")} aria-hidden />
                   <button type="button" onClick={() => setOpen(t)} className={cx("min-w-0 flex-1 truncate text-left hover:underline", t.status === "done" && "text-text-subtle line-through")}><TaskColorMark color={t.color} />{t.title}</button>

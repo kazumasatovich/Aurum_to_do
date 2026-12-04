@@ -76,6 +76,7 @@ export function freeWindows(
   let cursor = hhmmToMinutes(dayStart);
   const end = hhmmToMinutes(dayEnd);
   for (const [s, e] of busy) {
+    if (s >= end) break;
     if (s - cursor >= minMinutes) windows.push({ start: minutesToHHMM(cursor), end: minutesToHHMM(s), minutes: s - cursor });
     cursor = Math.max(cursor, e);
   }

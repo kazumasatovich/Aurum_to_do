@@ -1,5 +1,5 @@
 "use client";
-import { TaskColorMark, TaskColorPicker } from "@/components/tasks/TaskColor";
+import { taskBackground, TaskColorMark, TaskColorPicker } from "@/components/tasks/TaskColor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent, type DragOverEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -221,7 +221,7 @@ function BoardCard({ task, all, category, today, cover, onOpen, onLink, onMove, 
   const onKey = (e: React.KeyboardEvent) => { if (e.key === "Delete") { e.preventDefault(); deleteTaskWithUndo(task); } };
   const pick = (fn: () => void) => () => { setMenu(null); fn(); };
   return (
-    <article ref={setNodeRef} data-task-id={task.id} {...handlers} style={{ transform: CSS.Translate.toString(transform), transition }}
+    <article ref={setNodeRef} data-task-id={task.id} {...handlers} style={{ ...taskBackground(task.color), transform: CSS.Translate.toString(transform), transition }}
       className={cx("group/card relative flex items-start gap-1.5 rounded-md border border-border bg-surface-1 px-2 py-2 text-sm shadow-1", isDragging && "opacity-40", blocked.length > 0 && !done && "border-nebula-fg/40", task.focus && task.status === "doing" && "border-accent/70 shadow-glow", over && "border-accent bg-accent-soft")}>
       <button type="button" {...listeners} {...attributes} onKeyDown={(e) => { onKey(e); listeners?.onKeyDown?.(e); }} aria-label={`Перетащить «${task.title}»`} className="mt-0.5 shrink-0 cursor-grab touch-none text-text-subtle hover:text-text active:cursor-grabbing"><GripVertical className="size-4" /></button>
       <button type="button" onClick={() => onOpen(task)} onKeyDown={onKey} className="min-w-0 flex-1 text-left">
